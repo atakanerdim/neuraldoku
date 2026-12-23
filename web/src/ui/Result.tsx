@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { DailyCard } from '../daily/DailyCard';
 import type { GameRecord } from '../game/events';
 import type { GameState } from '../game/state';
 import type { GameStore } from '../game/storage';
 import { attemptsInGame } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
+import { ForecastResult } from './Forecast';
 import { RaceResult } from './RaceResult';
 import { formatPercent, formatTime, LEVEL_NAMES, TECHNIQUE_NAMES } from './labels';
 
@@ -51,6 +53,9 @@ export function Result({ record, state, store, preparing, onNewGame }: Props) {
     : record.choice
       ? [personal, manual]
       : [manual, personal];
+  const firstButton = useRef<HTMLButtonElement>(null);
+  // Without scrolling, which would take a phone past the outcome.
+  useEffect(() => firstButton.current?.focus({ preventScroll: true }), []);
   return (
     <section className="result" aria-label="Game result">
       <h2>Solved</h2>
@@ -62,6 +67,7 @@ export function Result({ record, state, store, preparing, onNewGame }: Props) {
         <dt>Hints</dt>
         <dd>{state.hints}</dd>
       </dl>
+      <ForecastResult record={record} state={state} />
       <RaceResult record={record} state={state} />
       <ChoiceOutcome record={record} />
       {record.daily && <DailyCard record={{ ...record, daily: record.daily }} store={store} />}
@@ -75,10 +81,9 @@ export function Result({ record, state, store, preparing, onNewGame }: Props) {
       </ul>
       <div className="hint-actions">
         <button
+          ref={firstButton}
           type="button"
           className="primary"
-          // Focus would scroll a phone past the share card or the outcome of the race.
-          autoFocus={!record.daily && !record.race}
           disabled={preparing}
           onClick={() => onNewGame(first.choice)}
         >

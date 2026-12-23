@@ -197,6 +197,20 @@ says nothing yet about real players.
 **The ghost** runs the models in reverse. It takes a player's estimated speed and chances and writes
 an event log from them, which you then race against.
 
+**Forecasting the time.** Before each game the app says how long it will probably take, and at the
+end it puts the real time next to that and says whether the forecast held. The forecast multiplies
+two numbers: the measured seconds of all moves on the easiest path (section 5), and how many times
+longer than that the player's finished games took. On a logarithmic scale these ratios are treated
+as normally distributed with unknown mean and spread, which start from a guess about new players and
+are updated by Bayes' rule after every game. Games at another level count a quarter. The range shown
+should hold in 8 of 10 games.
+
+On the 1,478 puzzles of Cloud Sudoku that the engine solves, the mean human time grows in
+proportion to the expected time: the slope between their logarithms is 1.00. For made-up players
+who follow the model's assumptions, 80% of the ranges hold, after 0, 1, 5 and 20 games. How often
+they hold for real players is not measured; the starting guess was chosen by hand. Only finished
+games count, so the forecast is about games that get finished.
+
 ## 7. The solver network
 
 The solver is a simplified version of the Tiny Recursive Model [6]. It carries a draft answer and a

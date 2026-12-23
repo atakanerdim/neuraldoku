@@ -101,6 +101,20 @@ export type GameRecord = {
     chance: number;
   };
   /**
+   * How long the model named in `model` said the game would take, before the first move; the
+   * player saw it. All times in ms of active time, rounded as shown. Absent in older records.
+   */
+  forecast?: {
+    model: string;
+    expected: number;
+    /** The time should fall within this range in 8 of 10 games. */
+    low: number;
+    high: number;
+    /** How many finished games of the player it rests on, and how many of them at this level. */
+    games: number;
+    sameLevel: number;
+  };
+  /**
    * Present if the game was a race against a ghost: a simulated player, not a person. `ghost` is
    * its whole game, drawn before the player's first move; it is never the player's own data.
    */
