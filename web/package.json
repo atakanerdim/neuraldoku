@@ -10,6 +10,7 @@
   "scripts": {
     "make-bank": "node scripts/make-bank.mjs",
     "measure-arena": "node scripts/measure-arena.mjs",
+    "measure-loop": "node scripts/measure-loop.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:android": "vite build --mode android --outDir dist-android && cap sync android",

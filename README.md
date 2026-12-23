@@ -114,6 +114,9 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
   says more than the hardest technique. The measured time per move now sets the ghost's pace and the
   moment of the hint offer.
+- **Getting to know a player.** With 1,000 simulated players, one game removes almost half of the
+  model's error, and the puzzles it picks land almost as close to the target as they could. But it
+  rarely tries a technique the player has not met.
 - **Not measured yet.** The starting numbers of the player models and the 85% target were chosen by
   hand. They need records of real games.
 
