@@ -59,6 +59,50 @@ def seconds_rows() -> list[str]:
     ]
 
 
+def loop_rounds(kind: str, picker: str, group: str, games: str) -> dict[str, Any]:
+    """The results of one kind of simulated player with one picker, over some of their games."""
+    results = load("loop.json")["results"]
+    [groups] = [r["groups"] for r in results if (r["kind"], r["picker"]) == (kind, picker)]
+    rounds: dict[str, Any] = groups[group]["games"][games]
+    return rounds
+
+
+def knowledge_rows() -> list[str]:
+    """How wrong the game is about steady players before some of their games, in points."""
+    rows = []
+    for game in ("1", "2", "5", "10", "30"):
+        rounds = loop_rounds("steady", "game", "all", game)
+        cells = [
+            points(rounds["errorNamed"]),
+            f"{100 * rounds['errorUnmet']['value']:.1f}",
+            f"{rounds['met']['value']:.1f}",
+        ]
+        rows.append(f"| {game} | {' | '.join(cells)} |")
+    return rows
+
+
+def picker_rows() -> list[str]:
+    """How far the picks for steady players are from the target in games 21 to 30, in points."""
+    pickers = [
+        ("Nothing: everyone is average", "nothing", "offTarget"),
+        ("What the game's model reads from the log", "game", "offTarget"),
+        ("The same log, and how players are spread", "informed", "offTarget"),
+        ("The player's true chances", "game", "bestOffTarget"),
+    ]
+    rows = []
+    for label, picker, metric in pickers:
+        cells = [
+            f"{100 * loop_rounds('steady', picker, group, '21-30')[metric]['value']:.1f}"
+            for group in ("all", "weakest", "middle", "strongest")
+        ]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+    return rows
+
+
+def points(share: dict[str, float]) -> str:
+    return interval({key: 100 * value for key, value in share.items()}, ".1f")
+
+
 def interval(estimate: dict[str, float], digits: str) -> str:
     value, low, high = (format(estimate[key], digits) for key in ("value", "low", "high"))
     return f"{value} ({low} to {high})"
@@ -112,6 +156,34 @@ def test_human_time_tables_match_the_report() -> None:
     text = TECHNICAL_REPORT.read_text(encoding="utf-8")
     assert "\n".join(score_rows()) in text
     assert "\n".join(seconds_rows()) in text
+
+
+def test_loop_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(knowledge_rows()) in text
+    assert "\n".join(picker_rows()) in text
+
+
+def test_loop_text_matches_the_report() -> None:
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    [steady] = [
+        r["groups"]
+        for r in load("loop.json")["results"]
+        if (r["kind"], r["picker"]) == ("steady", "game")
+    ]
+    strongest = steady["strongest"]["games"]["21-30"]
+    assert f"{100 * steady['all']['everHard']['value']:.0f}% ever get a Hard" in text
+    assert f"succeed {100 * strongest['success']['value']:.0f}% of the time" in text
+    assert f"{100 * strongest['easierThanBest']['value']:.0f}% of their puzzles" in text
+
+    def off_target(kind: str, picker: str) -> str:
+        rounds = loop_rounds(kind, picker, "all", "21-30")
+        return f"{100 * rounds['offTarget']['value']:.1f}"
+
+    learning = [off_target("learning", picker) for picker in ("game", "nothing")]
+    assert "{} points off, against {} without a model".format(*learning) in text
+    all_or_nothing = [off_target("all-or-nothing", picker) for picker in ("game", "nothing")]
+    assert "({} against {})".format(*all_or_nothing) in text
 
 
 def test_solver_summary_matches_the_report() -> None:

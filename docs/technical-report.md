@@ -11,6 +11,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   assumption comes second every time if it has 300 players to learn from.
 - No player model has been tested on real players. The results show that the models and the measuring
   tool work, not which model describes people.
+- With simulated players, one game removes almost half of the model's error about them, and the picker
+  stays near its target. It rarely gives a player a technique they have not met yet.
 - The difficulty rating has been tested on people, with solving times for 1,533 puzzles. Harder
   ratings do take people longer, but the rating misses most of what makes a puzzle slow.
 - A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
@@ -183,6 +185,51 @@ of 85% is borrowed from a theoretical result on learning by gradient descent in 
 [5]. Whether it suits people playing sudoku is untested. Until there are player records, the models
 in the game start from parameters chosen by hand.
 
+**Does the game get to know a player?** The whole loop was run with 1,000 simulated players. Each
+plays 30 “Pick for me” games in a row on the game's own puzzles, and the game's own code writes the
+log, updates the model and picks the next puzzle. The players are built the way Elo sees them: an
+overall ability and a skill per technique, spread at random around the player the game starts from.
+They never improve, so the right answer does not move. The table shows how far the model's chances
+are from the true ones, in percentage points: for the technique it names as the player's weakest in
+the next puzzle, and for techniques the player has not met yet.
+
+| Before game | Error, named technique (95% interval) | Error, techniques not met | Techniques met |
+|---|---|---|---|
+| 1 | 11.8 (11.2 to 12.6) | 16.6 | 0.0 |
+| 2 | 6.5 (6.2 to 6.8) | 12.9 | 2.0 |
+| 5 | 4.7 (4.5 to 5.0) | 12.4 | 2.4 |
+| 10 | 3.6 (3.4 to 3.9) | 12.3 | 2.5 |
+| 30 | 2.0 (1.9 to 2.2) | 12.1 | 2.7 |
+
+One game removes almost half of the error: it already holds about 50 moves. After ten games the
+model is within 4 points on average. The other column hardly moves after the first game: about what
+the player has never tried, the model learns little more.
+
+The second table shows how far the picks land from the 85% target: the distance, in points, between
+the target and the player's true chance with their weakest technique in the puzzle. It covers games
+21 to 30, for all players and for each third by ability.
+
+| What the picker knows | All | Weakest third | Middle third | Strongest third |
+|---|---|---|---|---|
+| Nothing: everyone is average | 12.4 | 23.4 | 5.6 | 7.8 |
+| What the game's model reads from the log | 7.8 | 13.6 | 4.3 | 5.5 |
+| The same log, and how players are spread | 7.6 | 13.5 | 4.3 | 4.9 |
+| The player's true chances | 6.7 | 13.5 | 3.5 | 2.9 |
+
+- **The picker stays near the target.** Even with the player's true chances it would miss by 6.7
+  points: puzzles come in steps, and the weakest players find even the easiest ones too hard.
+- **A better model would gain little.** A picker that is also told how the simulated players are
+  spread, which no real game can know, comes only 0.2 points closer. So the rule stayed as it was.
+- **It rarely tries anything new.** By game 30 the average player has met 2.7 of the ten techniques,
+  and 4% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
+  85%, and 54% of their puzzles are of an easier level than the best pick. A Medium puzzle
+  comes close enough to the target, so the model often does not find out that they can do more.
+
+Two other kinds of players show where this ends. If players improve with every move, the picks are
+8.6 points off, against 9.5 without a model. If a player either knows a technique or does not, no
+puzzle fits an 85% target, and the model does not help the picks at all (10.3 against 10.1). All of
+this is about simulated players; how real ones are spread is not known.
+
 **Offering a hint.** A second hidden Markov model with two states, making progress and stuck, runs
 once per second. It sees a digit, an undo or erase, a note, or silence. Time is measured in the
 player's own move length, since a minute of silence means something different before a naked single
@@ -283,8 +330,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 
 - There are no records of real players' moves. Every result about the player models comes from
   simulated players. Only the difficulty rating has been compared with people.
-- The simulated players use four techniques, not ten, and meet them equally often. In real games
-  most moves are hidden singles.
+- In the comparison of the models (section 4), the simulated players use four techniques, not ten, and
+  meet them equally often. In real games most moves are hidden singles.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
@@ -297,10 +344,12 @@ cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
+cd ../web
+npm run measure-loop
 ```
 
-The last command also needs the web dependencies (`cd web && npm ci`), because it rates the puzzles
-with the game's own engine. The training log of the solver is [`solver-early.json`](../ml/reports/solver-early.json); the
+The last two commands need the web dependencies (`cd web && npm ci`), because they use the game's own
+engine. The training log of the solver is [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
 report is stamped with the version of the tool, its settings and a checksum of the source.
 

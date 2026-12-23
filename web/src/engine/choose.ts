@@ -21,7 +21,7 @@ export type PuzzleRequest = { seed: number; fresh?: readonly FreshPuzzle[] } & (
 );
 
 /** How many candidate puzzles to generate and compare per level. */
-const CANDIDATES_PER_LEVEL = 3;
+export const CANDIDATES_PER_LEVEL = 3;
 
 /** The techniques a puzzle demands when placing digits. */
 export function demandsOf(givens: Grid): Set<Technique> {
@@ -30,11 +30,32 @@ export function demandsOf(givens: Grid): Set<Technique> {
   return new Set(moves);
 }
 
+type Demands = Iterable<Technique>;
+
 /** The demanded technique with which the player is least likely to succeed. */
-export const weakestDemand = (givens: Grid, chances: Chances) =>
-  [...demandsOf(givens)]
+const weakestOf = (demands: Demands, chances: Chances) =>
+  [...demands]
     .map((technique) => ({ technique, chance: chances[technique] }))
     .reduce((a, b) => (b.chance < a.chance ? b : a));
+
+export const weakestDemand = (givens: Grid, chances: Chances) =>
+  weakestOf(demandsOf(givens), chances);
+
+/**
+ * The picking rule. A puzzle is as hard as the player's weakest link: an average would let dozens
+ * of easy moves hide the few that make the puzzle hard. On a tie, the first candidate wins.
+ */
+export function closestToTarget<Candidate extends { demands: Demands }>(
+  candidates: readonly Candidate[],
+  chances: Chances,
+  target: number,
+) {
+  return candidates
+    .map((candidate) => ({ candidate, weakest: weakestOf(candidate.demands, chances) }))
+    .reduce((a, b) =>
+      Math.abs(b.weakest.chance - target) < Math.abs(a.weakest.chance - target) ? b : a,
+    );
+}
 
 /** The stock was saved by an earlier visit, so its puzzles are checked against today's rules. */
 function freshPuzzles(level: Level, fresh: readonly FreshPuzzle[] = []): Puzzle[] {
@@ -48,32 +69,25 @@ function freshPuzzles(level: Level, fresh: readonly FreshPuzzle[] = []): Puzzle[
     });
 }
 
-/**
- * A puzzle is as hard as the player's weakest link: an average would let dozens of easy moves
- * hide the few that make the puzzle hard. On a tie, the easier level wins.
- */
-function closestToTarget({
+/** Candidates of every level, easiest first, so that a tie goes to the easier level. */
+function pickFor({
   chances,
   target,
   seed,
   fresh,
 }: Extract<PuzzleRequest, { chances: Chances }>): Puzzle {
   const random = seededRandom(seed);
-  return LEVELS.flatMap((level) => {
+  const candidates = LEVELS.flatMap((level) => {
     const seeds = Array.from({ length: CANDIDATES_PER_LEVEL }, () =>
       Math.floor(random() * 2 ** 32),
     );
     const found = freshPuzzles(level, fresh);
     return found.length > 0 ? found : seeds.map((s) => generate(level, s));
-  })
-    .map((puzzle) => ({
-      puzzle,
-      gap: Math.abs(weakestDemand(puzzle.givens, chances).chance - target),
-    }))
-    .reduce((a, b) => (b.gap < a.gap ? b : a)).puzzle;
+  }).map((puzzle) => ({ puzzle, demands: demandsOf(puzzle.givens) }));
+  return closestToTarget(candidates, chances, target).candidate.puzzle;
 }
 
 export const producePuzzle = (request: PuzzleRequest): Puzzle =>
   'level' in request
     ? (freshPuzzles(request.level, request.fresh)[0] ?? generate(request.level, request.seed))
-    : closestToTarget(request);
+    : pickFor(request);
