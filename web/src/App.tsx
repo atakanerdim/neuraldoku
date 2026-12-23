@@ -26,7 +26,7 @@ import type { GameChoice } from './predict/decision';
 import { forecastTime } from './predict/forecast';
 import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
-import { ProfilePage } from './profile/ProfilePage';
+import { ExamplePage, ProfilePage } from './profile/ProfilePage';
 import { GameScreen } from './ui/GameScreen';
 import { Home } from './ui/Home';
 import { Records } from './ui/Records';
@@ -45,6 +45,7 @@ const BreakPage = lazy(() => import('./break/BreakPage'));
 const TITLES: Record<string, string> = {
   '#game': 'Game',
   '#profile': 'Profile',
+  '#example': 'Example player',
   '#lab': 'ML lab',
   '#solver': 'Solver',
   '#break': 'Break the AI',
@@ -194,6 +195,8 @@ export function App({ store, games }: Props) {
     );
   } else if (route === '#profile') {
     screen = <ProfilePage store={store} target={target} />;
+  } else if (route === '#example') {
+    screen = <ExamplePage />;
   } else if (route === '#records') {
     screen = (
       <Records
@@ -233,7 +236,10 @@ export function App({ store, games }: Props) {
           Neuraldoku
         </a>
         <span className="nav-links">
-          <a href="#profile" aria-current={route === '#profile' ? 'page' : undefined}>
+          <a
+            href="#profile"
+            aria-current={route === '#profile' ? 'page' : route === '#example' ? 'true' : undefined}
+          >
             Profile
           </a>
           <a href="#lab" aria-current={route === '#lab' ? 'page' : undefined}>

@@ -31,3 +31,29 @@ test('the profile fills from the game just played and fits a narrow screen', asy
   expect(overflow).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('the example player fills the profile without touching the records', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/#profile');
+
+  await page.getByRole('link', { name: 'See an example player' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('the example player');
+  await expect(page.getByText('Made-up player')).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+
+  await page.getByRole('link', { name: 'Go to your own profile' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'The model does not know you yet',
+  );
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'The model does not know you yet',
+  );
+  expect(errors).toEqual([]);
+});

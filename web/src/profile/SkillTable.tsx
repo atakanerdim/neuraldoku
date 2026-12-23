@@ -4,14 +4,15 @@ import { formatPercent, TECHNIQUE_NAMES, TECHNIQUE_NOTES } from '../ui/labels';
 import { MIN_ATTEMPTS } from './analysis';
 import type { SkillRow, Verdict } from './analysis';
 import styles from './Profile.module.css';
-import { inSentence } from './text';
+import { capital, inSentence, usePerson } from './text';
+import type { Person } from './text';
 
-const VERDICTS: Record<Verdict, string> = {
+const verdicts = ({ them }: Person): Record<Verdict, string> => ({
   match: 'Prediction held',
-  overrated: 'Overestimated you',
-  underrated: 'Underestimated you',
+  overrated: `Overestimated ${them}`,
+  underrated: `Underestimated ${them}`,
   few: 'Too little data yet',
-};
+});
 
 const range = ({ low, high }: SkillRow) => `${Math.round(low * 100)}–${formatPercent(high)}`;
 
@@ -22,13 +23,14 @@ type Props = {
 };
 
 export function SkillTable({ rows, model, attempts }: Props) {
+  const person = usePerson();
   const tracker = model.startPlayer();
   for (const attempt of attempts) tracker.observe(attempt);
   const unseen = TECHNIQUES.filter(({ id }) => !rows.some((r) => r.technique === id));
 
   return (
     <section className={styles.skills} aria-labelledby="skills-title">
-      <h2 id="skills-title">You, technique by technique</h2>
+      <h2 id="skills-title">{capital(person.name)}, technique by technique</h2>
       <div className={styles.scroll} role="group" aria-label="Techniques table" tabIndex={0}>
         <table>
           <thead>
@@ -41,7 +43,7 @@ export function SkillTable({ rows, model, attempts }: Props) {
                 Expected
               </th>
               <th scope="col" className="number">
-                You did
+                {capital(person.they)} did
               </th>
               <th scope="col" className="number">
                 Attempts
@@ -60,7 +62,7 @@ export function SkillTable({ rows, model, attempts }: Props) {
                 </th>
                 <td>
                   <RangePlot row={row} />
-                  <small>{VERDICTS[row.verdict]}</small>
+                  <small>{verdicts(person)[row.verdict]}</small>
                 </td>
                 <td className={`number ${styles.modelText}`}>{range(row)}</td>
                 <td className={`number ${styles.playerText}`}>{formatPercent(row.actual)}</td>
@@ -74,12 +76,12 @@ export function SkillTable({ rows, model, attempts }: Props) {
         </table>
       </div>
       <p className={styles.soft}>
-        “Next move” is the chance the model gives your next move with that technique. Rows with
-        fewer than {MIN_ATTEMPTS} attempts get no verdict.
+        “Next move” is the chance the model gives {person.their} next move with that technique. Rows
+        with fewer than {MIN_ATTEMPTS} attempts get no verdict.
       </p>
       {unseen.length > 0 && (
         <p className={styles.soft}>
-          Techniques you have not tried yet, with the model’s current guess:{' '}
+          Techniques {person.they} have not tried yet, with the model’s current guess:{' '}
           {unseen
             .map(
               ({ id }) => `${inSentence(id)} ${formatPercent(tracker.predict({ technique: id }))}`,

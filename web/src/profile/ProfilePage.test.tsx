@@ -8,7 +8,7 @@ import { memoryStore } from '../game/storage';
 import { MODELS } from '../predict';
 import { STUCK_MODEL } from '../predict/stuck';
 import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
-import { ProfilePage } from './ProfilePage';
+import { ExamplePage, ProfilePage } from './ProfilePage';
 import { lastStuckGame, offersIn } from './stuckGame';
 import { inSentence } from './text';
 
@@ -44,7 +44,26 @@ async function open(games: GameRecord[]) {
 test('with no records it shows no numbers and points to a game', async () => {
   expect(await open([])).toBe('The model does not know you yet');
   expect(screen.getByRole('link', { name: 'Start a game' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'See an example player' })).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+});
+
+test('the example player is marked as made up, and its weak spot is found', async () => {
+  render(<ExamplePage />);
+  // The page names hidden pairs as the weak spot, so the models have to find it.
+  expect(
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'The model overestimated the example player on hidden pair moves',
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Made-up player')).toBeInTheDocument();
+  expect(screen.getAllByText(/hint offered, they/)).not.toHaveLength(0);
+  // On this page "you" is the visitor, never the example player. In order: the models would see
+  // "yours", the link to "your" profile, "Can you trust", a game of "your" own, "your" browser
+  // and "your" records.
+  const about = screen.getByRole('main').textContent.match(/\byou\w*\b/gi);
+  expect(about).toEqual(['yours', 'your', 'you', 'your', 'your', 'your']);
 });
 
 test('gives no verdict with few attempts', async () => {
