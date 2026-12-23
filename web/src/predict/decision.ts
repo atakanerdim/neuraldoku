@@ -23,7 +23,7 @@ export function chancesFor(games: readonly GameRecord[]): Chances {
 
 /** Target success is the player's setting; the 85% default is an untested hypothesis. */
 export const TARGETS = { min: 0.5, max: 0.95, step: 0.05, initial: 0.85 };
-const KEY = 'sudoku-ai-target';
+const KEY = 'neuraldoku-target';
 
 export function loadTarget(): number {
   try {

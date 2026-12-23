@@ -6,7 +6,7 @@ test('the browser makes puzzles in the background, and the player gets one of th
 }) => {
   const stock = () =>
     page.evaluate(
-      () => JSON.parse(localStorage.getItem('sudoku-ai-stock') ?? '[]') as FreshPuzzle[],
+      () => JSON.parse(localStorage.getItem('neuraldoku-stock') ?? '[]') as FreshPuzzle[],
     );
   await page.goto('/');
   await expect.poll(async () => (await stock()).length, { timeout: 25_000 }).toBeGreaterThan(0);

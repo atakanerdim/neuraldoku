@@ -19,7 +19,7 @@ async function open(page: Page, address: string, games: GameRecord[] = []) {
   await page.evaluate(
     (records) =>
       new Promise<void>((resolve, reject) => {
-        const opening = indexedDB.open('sudoku-ai');
+        const opening = indexedDB.open('neuraldoku');
         opening.onerror = () => reject(new Error('The storage did not open'));
         opening.onsuccess = () => {
           const transaction = opening.result.transaction('games', 'readwrite');
