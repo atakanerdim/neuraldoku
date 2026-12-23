@@ -6,6 +6,7 @@ import { attemptsInGame } from '../../web/src/predict/attempts';
 import { toRecords } from '../scripts/records';
 import type { ModelGames } from '../scripts/records';
 import { seasonSql } from '../scripts/season';
+import { secretsFrom } from '../scripts/secrets';
 import { CONSENT, DAY, League, START, WEEK } from './league';
 
 let league: League;
@@ -81,4 +82,23 @@ test('league games become records that the models can be measured on', async () 
   const later = toRecords({ ...given, withdrawn: [played.player] }, new Date(league.now));
   expect(later.games.map((game) => game.player)).not.toContain(played.player);
   expect(later.games).toHaveLength(1);
+});
+
+test("the server's secrets come from Google's file and keep the fingerprint key", () => {
+  const web = {
+    client_id: 'id',
+    client_secret: 'secret',
+    redirect_uris: ['http://localhost/sign-in/back', 'https://league.example/sign-in/back'],
+  };
+  const { secrets, back } = secretsFrom({ web }, {}, () => 'new key');
+  expect(secrets).toEqual({
+    GOOGLE_CLIENT_ID: 'id',
+    GOOGLE_CLIENT_SECRET: 'secret',
+    FINGERPRINT_KEY: 'new key',
+  });
+  expect(back).toBe('https://league.example/sign-in/back');
+  expect(secretsFrom({ web }, secrets, () => 'other').secrets.FINGERPRINT_KEY).toBe('new key');
+  for (const wrong of [{}, { installed: web }, { web: { ...web, redirect_uris: [] } }]) {
+    expect(() => secretsFrom(wrong, {}, () => '')).toThrow();
+  }
 });

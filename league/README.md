@@ -22,13 +22,15 @@ Everyone solves the same three puzzles each week: Easy, Easy+ and Medium. More s
 This costs nothing on Cloudflare's free plan. When a limit of the plan is reached, the league stops until midnight UTC and the game goes on.
 
 1. Finish the privacy notice and the consent text, publish them and set `CONSENT_VERSION`.
-2. `npx wrangler d1 create neuraldoku-league --jurisdiction eu`, and put the id into `wrangler.jsonc`. The place cannot be changed later.
+2. `npx wrangler login`, then `npx wrangler deploy`. This creates the database in the European Union and prints the Worker's address. Nobody can sign in yet.
 3. `npx wrangler d1 migrations apply neuraldoku-league --remote`
-4. In the Google Cloud console, create an OAuth client for a web application. The redirect address is `https://<the Worker's address>/sign-in/back`.
-5. Set the secrets with `npx wrangler secret put <name>`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `FINGERPRINT_KEY` (32 random bytes, for example from `openssl rand -base64 32`). If the last one is lost or changed, nobody finds their nickname again.
-6. `npx wrangler deploy`
-7. `npm run make-season -- 1 <first day>`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git.
-8. The owner signs in, chooses a nickname and is made owner: `npx wrangler d1 execute neuraldoku-league --remote --command "UPDATE player SET owner = 1 WHERE nick = '<nickname>'"`
+4. In the Google Cloud console, open Google Auth Platform:
+   - Branding: the links to the game and to the privacy notice, and both authorized domains (the site's and the Worker's).
+   - Audience: External, then Publish app.
+   - Clients: a client of the type Web application with the redirect address `https://<the Worker's address>/sign-in/back`. Download its JSON file at once; Google shows the secret only then.
+5. `npm run make-secrets -- <the JSON file>`, then `npx wrangler secret bulk private/secrets.json`. Keep a copy of `FINGERPRINT_KEY` in a password manager and delete both files. If the key is lost or changed, nobody finds their nickname again.
+6. `npm run make-season -- 1 <first day>`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git.
+7. The owner signs in, chooses a nickname and is made owner: `npx wrangler d1 execute neuraldoku-league --remote --command "UPDATE player SET owner = 1 WHERE nick = '<nickname>'"`
 
 ## Measuring the player models
 

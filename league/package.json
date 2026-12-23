@@ -8,6 +8,7 @@
     "node": ">=22.22.2"
   },
   "scripts": {
+    "make-secrets": "esbuild scripts/make-secrets.ts --bundle --platform=node --format=esm --outfile=.wrangler/make-secrets.mjs --log-level=warning && node .wrangler/make-secrets.mjs",
     "make-season": "esbuild scripts/make-season.ts --bundle --platform=node --format=esm --outfile=.wrangler/make-season.mjs --log-level=warning && node .wrangler/make-season.mjs",
     "to-records": "esbuild scripts/to-records.ts --bundle --platform=node --format=esm --outfile=.wrangler/to-records.mjs --log-level=warning && node .wrangler/to-records.mjs",
     "typecheck": "tsc --noEmit",

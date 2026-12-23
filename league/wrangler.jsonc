@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "neuraldoku-league",
-      // Filled in when the database is created, with `--jurisdiction eu`; that cannot be changed later.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The first deployment creates it in the European Union; that cannot be changed later.
+      "jurisdiction": "eu",
       "migrations_dir": "migrations",
     },
   ],
