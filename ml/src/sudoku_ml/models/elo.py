@@ -48,12 +48,13 @@ class Elo:
                 technique = attempt.question.technique
                 chance = tracker.predict(attempt.question)
                 loss -= math.log(chance if attempt.success else 1 - chance)
+                # The player moves first, so that both sides move from the same prediction.
+                tracker.observe(attempt)
                 # If the technique won (the player failed), its difficulty goes up.
                 surprise = attempt.success - chance
                 change = self.step_size(seen[technique]) * surprise
                 self.difficulty[technique] = self.difficulty.get(technique, 0.0) - change
                 seen[technique] += 1
-                tracker.observe(attempt)
         if self.difficulty:
             self.usual_difficulty = sum(self.difficulty.values()) / len(self.difficulty)
         return loss

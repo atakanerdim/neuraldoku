@@ -7,7 +7,15 @@ from collections.abc import Sequence
 import pytest
 
 from sudoku_ml.data import Attempt, History, Question
-from sudoku_ml.evaluation import auc, calibration_error, cross_validate, loss_difference, score
+from sudoku_ml.evaluation import (
+    auc,
+    calibration_error,
+    cross_validate,
+    find_lead,
+    loss_difference,
+    loss_on_advanced_moves,
+    score,
+)
 from sudoku_ml.models.baseline import TechniqueRate
 from sudoku_ml.simulation import WORLDS, simulate
 
@@ -59,7 +67,7 @@ def test_calibration_error_catches_overconfidence() -> None:
 @pytest.mark.parametrize("world", WORLDS.values(), ids=WORLDS)
 def test_true_probabilities_reach_their_own_entropy(world) -> None:  # type: ignore[no-untyped-def]
     """Positive control: the expected loss of the true probabilities is their entropy."""
-    players = simulate(world, players=200, attempts=100, seed=3)
+    players = simulate(world, players=200, games=2, seed=3)
     result = score([p.true_chances for p in players], [p.history for p in players])
     chances = [chance for p in players for chance in p.true_chances]
     entropy = sum(-c * math.log(c) - (1 - c) * math.log(1 - c) for c in chances) / len(chances)
@@ -122,3 +130,23 @@ def test_loss_difference_known_answer() -> None:
     interval = loss_difference(good, bad, histories, seed=0, resamples=100)
     assert interval.value == pytest.approx(-math.log(2))
     assert interval.low == pytest.approx(interval.high)
+
+
+def test_lead_is_clear_only_if_every_player_agrees_enough() -> None:
+    histories = [history([True, True], f"p{i}") for i in range(6)]
+    good, bad = [[0.8, 0.8]] * 6, [[0.4, 0.4]] * 6
+    # Better than `good` for one player, much worse for the next: on average behind, but by chance?
+    uneven = [[0.99, 0.99], [0.6, 0.6]] * 3
+    lead = find_lead({"bad": bad, "good": good}, histories, seed=0)
+    assert lead.best == "good"
+    assert lead.is_clear
+    assert lead.behind["bad"].value == pytest.approx(math.log(2))
+    assert not find_lead({"uneven": uneven, "good": good}, histories, seed=0).is_clear
+
+
+def test_advanced_moves_are_scored_apart() -> None:
+    questions = [Question("hidden-single"), Question("x-wing"), Question("naked-single")]
+    mixed = [History("p", tuple(Attempt(question, True) for question in questions))]
+    assert loss_on_advanced_moves([[0.9, 0.5, 0.9]], mixed) == pytest.approx(math.log(2))
+    singles = [History("p", (Attempt(Question("naked-single"), True),))]
+    assert loss_on_advanced_moves([[0.9]], singles) is None
