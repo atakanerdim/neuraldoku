@@ -14,6 +14,14 @@ function sampleGame(level: Level, seed: number, id: string, day: number, moves: 
     id,
     player: '00000000-0000-4000-8000-000000000000',
     startedAt: new Date(Date.UTC(2026, 11, day, 18)),
+    forecast: {
+      model: 'sample',
+      expected: 540_000,
+      low: 180_000,
+      high: 1_320_000,
+      games: 0,
+      sameLevel: 0,
+    },
   });
   let state = replay(record);
   let t = 0;
