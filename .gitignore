@@ -1,0 +1,19 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# web
+node_modules/
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
+
+# ml
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

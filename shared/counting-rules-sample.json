@@ -1,0 +1,125 @@
+[
+  {
+    "name": "a right digit is a success, a wrong one a failure",
+    "events": [
+      {
+        "t": 1,
+        "type": "place",
+        "cell": 0,
+        "digit": 1,
+        "correct": true,
+        "technique": "naked-pair"
+      },
+      { "t": 2, "type": "place", "cell": 1, "digit": 2, "correct": false, "technique": "x-wing" }
+    ],
+    "attempts": [
+      { "technique": "naked-pair", "success": true },
+      { "technique": "x-wing", "success": false }
+    ]
+  },
+  {
+    "name": "correcting a digit does not count",
+    "events": [
+      {
+        "t": 1,
+        "type": "place",
+        "cell": 0,
+        "digit": 1,
+        "correct": false,
+        "technique": "naked-pair"
+      },
+      { "t": 2, "type": "undo" },
+      {
+        "t": 3,
+        "type": "place",
+        "cell": 0,
+        "digit": 2,
+        "correct": true,
+        "technique": "naked-pair"
+      },
+      { "t": 4, "type": "erase", "cell": 0 },
+      {
+        "t": 5,
+        "type": "place",
+        "cell": 0,
+        "digit": 2,
+        "correct": true,
+        "technique": "hidden-single"
+      }
+    ],
+    "attempts": [{ "technique": "naked-pair", "success": false }]
+  },
+  {
+    "name": "a hint before the digit is a failure with the hardest of its techniques",
+    "events": [
+      {
+        "t": 1,
+        "type": "hint",
+        "cell": 0,
+        "digit": 1,
+        "techniques": ["locked-candidates", "x-wing", "hidden-single"]
+      },
+      { "t": 2, "type": "place", "cell": 0, "digit": 1, "correct": true, "technique": "x-wing" }
+    ],
+    "attempts": [{ "technique": "x-wing", "success": false }]
+  },
+  {
+    "name": "how far the hint was opened does not matter",
+    "events": [
+      {
+        "t": 1,
+        "type": "hint",
+        "cell": 0,
+        "digit": 1,
+        "techniques": ["naked-pair", "hidden-single"],
+        "stage": "where"
+      },
+      { "t": 2, "type": "reveal", "step": 0, "stage": "why" },
+      { "t": 3, "type": "place", "cell": 0, "digit": 1, "correct": true, "technique": "naked-pair" }
+    ],
+    "attempts": [{ "technique": "naked-pair", "success": false }]
+  },
+  {
+    "name": "a hint after the digit does not count",
+    "events": [
+      {
+        "t": 1,
+        "type": "place",
+        "cell": 0,
+        "digit": 1,
+        "correct": true,
+        "technique": "naked-pair"
+      },
+      { "t": 2, "type": "erase", "cell": 0 },
+      { "t": 3, "type": "hint", "cell": 0, "digit": 1, "techniques": ["hidden-single"] }
+    ],
+    "attempts": [{ "technique": "naked-pair", "success": true }]
+  },
+  {
+    "name": "a digit whose technique is unknown is skipped, and so are later digits in its cell",
+    "events": [
+      { "t": 1, "type": "place", "cell": 0, "digit": 1, "correct": false, "technique": null },
+      { "t": 2, "type": "place", "cell": 0, "digit": 2, "correct": true, "technique": "naked-pair" }
+    ],
+    "attempts": []
+  },
+  {
+    "name": "other events neither count nor decide a cell",
+    "events": [
+      { "t": 1, "type": "note", "cell": 0, "digit": 1, "on": true },
+      { "t": 2, "type": "erase", "cell": 0 },
+      { "t": 3, "type": "offer", "stuck": 0.9, "model": "hmm-1" },
+      { "t": 4, "type": "check", "wrong": [0] },
+      {
+        "t": 5,
+        "type": "place",
+        "cell": 0,
+        "digit": 1,
+        "correct": true,
+        "technique": "naked-pair"
+      },
+      { "t": 6, "type": "complete" }
+    ],
+    "attempts": [{ "technique": "naked-pair", "success": true }]
+  }
+]

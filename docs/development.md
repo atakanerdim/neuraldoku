@@ -1,0 +1,17 @@
+# Development
+
+- `web/`: React + TypeScript app. `ml/`: Python training and evaluation package.
+- Needs: Node (`.nvmrc`) and uv.
+- Setup: `./scripts/setup.sh`
+- All checks (format, lint, types, tests, build): `./scripts/check.sh`
+- Development server: `cd web && npm run dev`
+- Browser test: `cd web && npm run test:e2e`. If Playwright's browser is missing, first run `npx playwright install chromium`. To use a browser you already have, set `CHROMIUM_PATH`.
+- Phone layouts, upright and on its side: tested in `web/e2e/phone.spec.ts`.
+- Event log format: `web/src/game/events.ts`; sample shared with `ml/`: `shared/event-log-sample.json`.
+- Counting rule (log → attempts): `web/src/predict/attempts.ts` and `ml/src/sudoku_ml/event_log.py`; both are tested on `shared/counting-rules-sample.json`, written by hand.
+- Prediction interface: `web/src/predict/types.ts`. `shared/player-models-sample.json` tests that it gives the same numbers as Python; if a Python model changes: `cd ml && uv run python tests/test_web_sample.py`.
+- Solver arena: `web/src/arena/results.json` holds measured numbers. If `network.onnx`, the techniques or the puzzles a seed gives change, a test fails until `cd web && npm run measure-arena` has run.
+- README pictures (`docs/images`) are drawn from the running app: `cd web && npm run readme:images` (needs uv). Redraw them when a page they show changes.
+- Numbers in `README.md` and `docs/technical-report.md` are tested against `ml/reports` (`ml/tests/test_docs.py`).
+- Installing the site and offline use: `docs/android.md`, tested in `web/e2e/offline.spec.ts`.
+- CI (`.github/workflows/ci.yml`) runs the same checks and the browser test on `main` and on pull requests.

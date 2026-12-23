@@ -1,0 +1,88 @@
+/**
+ * New puzzles, made in the background and kept in the browser until they are played. The search
+ * for a hard or expert puzzle takes too long to wait for, but not longer than a game.
+ */
+import type { FreshPuzzle } from '../engine/choose';
+import { LEVELS } from '../engine/difficulty';
+import type { Level } from '../engine/difficulty';
+import { randomSeed } from '../engine/random';
+
+const KEY = 'sudoku-ai-stock';
+
+/** The levels that need a search; easy and Easy+ puzzles are made on the spot. */
+export const STOCKED: readonly Level[] = ['medium', 'hard', 'expert'];
+
+/** Puzzles kept per level: as many as "Pick for me" compares. */
+export const STOCK_SIZE = 3;
+
+function isFresh(item: unknown): item is FreshPuzzle {
+  if (typeof item !== 'object' || item === null) return false;
+  const { level, seed, givens } = item as Partial<FreshPuzzle>;
+  return (
+    LEVELS.includes(level!) &&
+    typeof seed === 'number' &&
+    typeof givens === 'string' &&
+    /^[1-9.]{81}$/.test(givens)
+  );
+}
+
+export function loadStock(): FreshPuzzle[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return Array.isArray(saved) ? saved.filter(isFresh) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** False if the browser does not allow saving. */
+function saveStock(stock: readonly FreshPuzzle[]): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(stock));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes a puzzle out, so that it is not played twice. */
+export const removeFromStock = (used: string) =>
+  saveStock(loadStock().filter(({ givens }) => givens !== used));
+
+/** The level with the fewest puzzles, the quicker one on a tie; null if nothing is missing. */
+export function nextMissing(stock: readonly FreshPuzzle[]): Level | null {
+  const sizeOf = (level: Level) => stock.filter((p) => p.level === level).length;
+  const level = STOCKED.reduce((a, b) => (sizeOf(b) < sizeOf(a) ? b : a));
+  return sizeOf(level) < STOCK_SIZE ? level : null;
+}
+
+let searching = false;
+
+/** Fills the stock one puzzle at a time in a worker, which stops when nothing is missing. */
+export function fillStock() {
+  if (searching) return;
+  const first = nextMissing(loadStock());
+  if (!first) return;
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('../engine/search.worker.ts', import.meta.url), {
+      type: 'module',
+    });
+  } catch {
+    return; // Without a worker the game plays from the bank.
+  }
+  searching = true;
+  const ask = (level: Level) => worker.postMessage({ level, seed: randomSeed() });
+  const stop = () => {
+    worker.terminate();
+    searching = false;
+  };
+  worker.onerror = stop;
+  worker.onmessage = ({ data }: MessageEvent<FreshPuzzle>) => {
+    const stock = [...loadStock(), data];
+    const next = nextMissing(stock);
+    if (saveStock(stock) && next) ask(next);
+    else stop();
+  };
+  ask(first);
+}

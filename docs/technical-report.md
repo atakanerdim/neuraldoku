@@ -1,0 +1,296 @@
+# Technical report
+
+This report covers the models behind the game, how they are compared, what came out, and what the
+results do not show. The tables come from the files in [`ml/reports`](../ml/reports), and a test
+([`test_docs.py`](../ml/tests/test_docs.py)) fails if the two stop matching.
+
+**In short**
+
+- Four models predict whether a player will get their next move right. On simulated players, each
+  classical model does best where its own assumption holds, and a recurrent network without such an
+  assumption comes second every time if it has 300 players to learn from.
+- No player model has been tested on real players. The results show that the models and the measuring
+  tool work, not which model describes people.
+- The difficulty rating has been tested on people, with solving times for 1,533 puzzles. Harder
+  ratings do take people longer, but the rating misses most of what makes a puzzle slow.
+- A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
+  of that comes from revising its own first answer.
+
+## 1. The question
+
+A player faces an empty cell. Will they fill it correctly on the first try, without a hint?
+
+The game's engine knows ten solving techniques, from the hidden single to the swordfish. For every
+move it works out the hardest technique needed to fill that cell on the board as it stands. The
+event log stores this technique with the digit, the time and whether the digit was right. From the
+log, each cell gives at most one attempt per game:
+
+- the first digit is right: success;
+- the first digit is wrong, or a hint came first: failure;
+- the engine does not know a technique for the cell: skipped.
+
+So a player's history is a list of pairs, (technique, success), and a model turns that list into a
+probability for the next one. The technique is what the cell requires. What the player was really
+thinking is not observed.
+
+## 2. The player models
+
+All models share one interface: learn from a set of players, then for a new player predict, observe
+the outcome, and predict again.
+
+**Baseline.** The average success rate of each technique. It ignores who is playing.
+
+**Markov chain.** The next outcome with a technique depends only on the previous outcome with that
+technique. Three rates per technique (first attempt, after a failure, after a success) are found by
+counting. Rare cases are pulled toward the overall rate by ten virtual attempts.
+
+**Bayesian knowledge tracing (BKT)** [1]. A hidden Markov model. The player either knows a technique
+or does not, and we only see outcomes. With $k$ the chance that they know it, $s$ the chance of a
+slip and $g$ the chance of a lucky guess:
+
+```math
+P(\text{success}) = k(1-s) + (1-k)g
+```
+
+Bayes' rule updates $k$ after each outcome, and then a player who did not know the technique may
+have learned it, with chance $l$: $k \leftarrow k + (1-k)l$. The four parameters of each technique are
+learned with expectation maximization (Baum–Welch).
+
+**Elo** [2]. As in chess, the player meets a technique, and the outcome moves both ratings:
+
+```math
+P(\text{success}) = \sigma(\text{ability} + \text{skill}_t - \text{difficulty}_t)
+```
+
+Each rating moves by step × (outcome − predicted chance), and the step shrinks as attempts add up.
+The overall ability is shared by all techniques, so success with one raises the expectation for the
+others. BKT and the Markov chain treat every technique on its own.
+
+**Deep knowledge tracing (DKT)** [3]. A recurrent network (GRU, 32 units) reads the attempts one by
+one and outputs a chance for every technique. It is told nothing about how players learn. It is
+trained with Adam and stopped when the loss on held-out training players no longer falls.
+
+## 3. How they are compared
+
+- **Split by player.** In five folds, each player is predicted by a model that learned only from
+  other players.
+- **Prediction first.** The model sees the outcome of an attempt only after predicting it.
+- **Log loss** is the main measure: the average of $-\log$ of the probability given to what
+  happened. Lower is better. The reports also hold the Brier score, AUC and calibration error.
+- **Intervals** are 95% bootstrap intervals over players, because attempts by the same player are not
+  independent.
+
+The tool is tested on inputs with known answers before its numbers are used: scores worked out by
+hand, coin flips that no model may beat, and true probabilities that must reach their own entropy.
+The models are tested the same way. The Markov chain and BKT recover the parameters that generated
+the data, BKT's inference equals a sum over every hidden path, and DKT finds a link between two
+techniques that Elo cannot represent.
+
+### Simulated players
+
+There are three kinds of simulated players. Each kind follows the assumption of one model exactly:
+a Markov chain, a hidden Markov model (BKT), or Elo. They make 100 attempts each on four techniques,
+with parameters picked by hand. Because we generate the players, we know the true probability of
+every outcome, and so the lowest log loss any model could reach on average.
+
+## 4. Results
+
+Log loss with 300 players. Bold marks the best model in each column.
+
+| Model | Markov players | BKT players | Elo players |
+|---|---|---|---|
+| Technique average (baseline) | 0.523 | 0.511 | 0.559 |
+| Markov chain | **0.447** | 0.444 | 0.545 |
+| Hidden Markov (BKT) | 0.509 | **0.390** | 0.512 |
+| Elo | 0.509 | 0.435 | **0.497** |
+| DKT (GRU) | 0.456 | 0.400 | 0.499 |
+| True probability (unreachable limit) | 0.447 | 0.336 | 0.468 |
+
+Log loss with 30 players:
+
+| Model | Markov players | BKT players | Elo players |
+|---|---|---|---|
+| Technique average (baseline) | 0.510 | 0.546 | 0.566 |
+| Markov chain | **0.439** | 0.471 | 0.551 |
+| Hidden Markov (BKT) | 0.498 | **0.412** | 0.512 |
+| Elo | 0.494 | 0.449 | **0.491** |
+| DKT (GRU) | 0.491 | 0.490 | 0.504 |
+| True probability (unreachable limit) | 0.438 | 0.350 | 0.458 |
+
+![Log loss saved against the baseline, with 95% intervals, for 300 players](images/model-comparison.png)
+
+What the tables show:
+
+1. **Each classical model does best on the players built from its own rule.** This checks the tool and
+   the models: a serious mistake in either would probably break this pattern.
+2. **DKT comes second in all three columns with 300 players**, although nobody told it the rule. With
+   30 players it is second in two columns and last of the four in the BKT column. Without a
+   built-in assumption, a model needs more data.
+3. **The Markov chain practically reaches the limit on its own players; BKT does not on its own.** The
+   limit for BKT players uses the hidden state, whether the player knows the technique. A
+   model that sees only outcomes cannot know it for sure, so part of that gap cannot be closed.
+4. **On Elo players, Elo and DKT are too close to call.** Their intervals against the baseline
+   overlap, and the difference between the two was not tested directly.
+
+What they do not show: which model fits real people. Real players may follow none of the three
+rules. The comparison command accepts records downloaded from the game, and that comparison is the
+next step once enough people have played.
+
+## 5. Does the difficulty rating agree with people?
+
+The game rates a puzzle by its hardest technique and by how many moves need more than a single. An
+open dataset, Cloud Sudoku [4], has the mean solving time of 10 to 43 people for each of 1,533
+puzzles. The game's engine rated the same puzzles; it can solve 1,478 of them without guessing, and
+the first table covers those.
+
+| Score | Rank correlation with human time (95% interval) |
+|---|---|
+| Number of moves that need more than a single | 0.25 (0.21 to 0.29) |
+| Level of the hardest technique | 0.41 (0.37 to 0.45) |
+| Expected time, from the measured seconds per move | 0.59 (0.55 to 0.63) |
+| How few places offer a next digit | 0.61 (0.58 to 0.65) |
+
+The rating points the right way, but only partly. How long the moves should take, and how few places
+offer a next digit, order the puzzles much better. The time per move is
+estimated from the total times of the same puzzles; estimated on nine tenths of them and tried on
+the rest, the expected time also reaches 0.59.
+
+| Kind of move | Seconds per digit (95% interval) |
+|---|---|
+| Box single | 6 (6 to 7) |
+| Line single | 24 (19 to 29) |
+| Naked single | 107 (73 to 150) |
+| Advanced | 161 (105 to 226) |
+
+A box or line single is a digit with one place left in a box, or only in a row or column. In a
+naked single, a cell has one digit left. The game first treated all three as easy and assumed about
+the same time for each; people do not. It now uses the measured times for the player's pace, the
+ghost and the hint offer. Puzzles that need a naked single now have a level of their own, Easy+; with
+one Easy level for all three kinds, the level's correlation with human time was 0.25 instead of 0.41.
+
+The dataset has no single moves, so it cannot test the player models. The full analysis is in
+[`human-times.md`](../ml/reports/human-times.md).
+
+## 6. From prediction to decision
+
+**Choosing a puzzle.** “Pick for me” compares up to three puzzles of each level. A puzzle counts
+as hard as its weakest link: the technique it requires with which the player is least likely to
+succeed. The puzzle whose weakest link is closest to the target wins. An average over all moves
+would let dozens of easy ones hide the few that matter.
+
+Elo makes this choice because it can judge techniques the player has not met yet. The default target
+of 85% is borrowed from a theoretical result on learning by gradient descent in classification tasks
+[5]. Whether it suits people playing sudoku is untested. Until there are player records, the models
+in the game start from parameters chosen by hand.
+
+**Offering a hint.** A second hidden Markov model with two states, making progress and stuck, runs
+once per second. It sees a digit, an undo or erase, a note, or silence. Time is measured in the
+player's own move length, since a minute of silence means something different before a naked single
+than before a box single. No move counts as longer than 30 seconds times the player's pace. A
+needless interruption counts as four times as bad as leaving a stuck player alone, which gives a
+threshold of 4 / (4 + 1) = 80%.
+
+In data generated by the model itself, the stated chance of being stuck is within 0.05 of the true
+rate. The move lengths were measured on people (section 5), but the rates are assumptions, so this
+says nothing yet about real players.
+
+**The ghost** runs the models in reverse. It takes a player's estimated speed and chances and writes
+an event log from them, which you then race against.
+
+## 7. The solver network
+
+The solver is a simplified version of the Tiny Recursive Model [6]. It carries a draft answer and a
+scratchpad. In every step a small network updates the scratchpad several times while looking at the
+puzzle and the draft, then updates the draft once. After each step the digits of all 81 cells are
+read from the draft. The rules of sudoku appear nowhere in the network or its loss; it learns from
+generated puzzles and their solutions, drawn from a pool of 300,000.
+
+The version in the app is an early one: 421,760 parameters, trained on a CPU for 25 minutes. It was
+stopped after 1,250 updates of 128 boards each, so it saw only part of the pool. A puzzle counts as
+solved only if all 81 cells are right. Share of 400 unseen puzzles solved, from the same generator
+as the training puzzles:
+
+| Training step | After the first answer | After 16 steps |
+|---|---|---|
+| 250 | 0.0% | 0.0% |
+| 500 | 0.0% | 2.8% |
+| 750 | 1.0% | 22.8% |
+| 1,000 | 5.5% | 44.8% |
+| 1,250 | 12.5% | 53.8% |
+
+The gap between the two columns shows that the network learned to correct its own answer. The app
+shows this step by step.
+
+The arena in the app compares the network with two solvers that were given the rules: a search that
+tries digits and takes wrong ones back, and the technique engine that explains the game's hints.
+Puzzles solved out of 100 in each set:
+
+| Puzzles | Search | Techniques | Network |
+|---|---|---|---|
+| Easy | 100 | 100 | 100 |
+| Easy+ | 100 | 100 | 50 |
+| Medium | 100 | 100 | 37 |
+| Hard | 100 | 100 | 28 |
+| Expert | 100 | 100 | 33 |
+| Sudoku-Extreme | 100 | 8 | 9 |
+
+A puzzle counts as solved by the network if its answer is right after any of the 16 steps. The game
+keeps only puzzles that the technique engine can solve, so that engine's full marks on the game's
+own levels are no surprise.
+
+Sudoku-Extreme is a public benchmark of hard puzzles. The paper reports 87.4% on it, with a larger
+network and far longer training; the early network solves 9 of 100. Search solves every puzzle, in
+about a millisecond. The point of the network is that it was never told the rules. The arena also
+lists published results of language models on this benchmark [7], which this project did not measure.
+
+## 8. The lab
+
+The lab trains small networks in the browser with backpropagation and optimizers written for this
+project, without a machine learning library. They are checked against outside references: gradients
+against numerical derivatives, the optimizers against [optax](https://github.com/google-deepmind/optax),
+the linear model against least squares, and the learning rate at which gradient descent diverges
+against its theoretical value.
+
+## 9. Limits
+
+- There are no records of real players' moves. Every result about the player models comes from
+  simulated players. Only the difficulty rating has been compared with people.
+- The simulated players use four techniques, not ten, and meet them equally often. In real games
+  most moves are hidden singles.
+- “The hardest technique the cell requires” is the engine's view. A player may have found another way.
+- A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
+  the models may think too well of them.
+- The solver was trained once, with one random seed.
+
+## 10. Reproducing the numbers
+
+```bash
+cd ml
+uv run python -m sudoku_ml.compare --output reports/simulation.json
+uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
+uv run python -m sudoku_ml.human_times --output reports/human-times.json
+```
+
+The last command also needs the web dependencies (`cd web && npm ci`), because it rates the puzzles
+with the game's own engine. The training log of the solver is [`solver-early.json`](../ml/reports/solver-early.json); the
+[solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
+report is stamped with the version of the tool, its settings and a checksum of the source.
+
+## References
+
+1. A. T. Corbett and J. R. Anderson, “Knowledge tracing: Modeling the acquisition of procedural
+   knowledge”, *User Modeling and User-Adapted Interaction*, 1995.
+   [doi:10.1007/BF01099821](https://doi.org/10.1007/BF01099821)
+2. R. Pelánek, “Applications of the Elo rating system in adaptive educational systems”,
+   *Computers & Education*, 2016.
+   [doi:10.1016/j.compedu.2016.03.017](https://doi.org/10.1016/j.compedu.2016.03.017)
+3. C. Piech et al., “Deep Knowledge Tracing”, 2015. [arXiv:1506.05908](https://arxiv.org/abs/1506.05908)
+4. S.-W. Wang, “A Dataset of Sudoku Puzzles With Difficulty Metrics Experienced by Human Players”,
+   *IEEE Access*, 2024.
+   [doi:10.1109/ACCESS.2024.3434632](https://doi.org/10.1109/ACCESS.2024.3434632)
+5. R. C. Wilson et al., “The Eighty Five Percent Rule for optimal learning”, *Nature
+   Communications*, 2019. [doi:10.1038/s41467-019-12552-4](https://doi.org/10.1038/s41467-019-12552-4)
+6. A. Jolicoeur-Martineau, “Less is More: Recursive Reasoning with Tiny Networks”, 2025.
+   [arXiv:2510.04871](https://arxiv.org/abs/2510.04871)
+7. Davis et al., “Lattice Deduction Transformers”, 2026.
+   [arXiv:2605.08605](https://arxiv.org/abs/2605.08605)

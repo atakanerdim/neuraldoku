@@ -1,0 +1,85 @@
+import type { InferenceSession, Tensor } from 'onnxruntime-web';
+import gpuUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import cpuUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import type { Grid } from '../engine/grid';
+import { download } from './download';
+import type { OnPercent } from './download';
+import modelUrl from './network.onnx?url';
+
+/** Filled in by vite.config.ts. */
+declare const SOLVER_BYTES: { model: number; cpu: number; gpu: number };
+
+/** The model's file name, which changes with its content in a build: tells networks apart. */
+export const NETWORK_ID = modelUrl.split('/').at(-1)!;
+
+export type Network = {
+  /** Starts the puzzle from scratch; every call is one thinking step and returns 81 × 9 scores. */
+  start: (givens: Grid) => () => Promise<Float32Array>;
+};
+
+/** A GPU emulated in software is far slower than the CPU, so it is not used. */
+async function hasGpu(): Promise<boolean> {
+  type Adapter = { info?: { isFallbackAdapter?: boolean } };
+  const { gpu } = navigator as { gpu?: { requestAdapter: () => Promise<Adapter | null> } };
+  const adapter = await gpu?.requestAdapter().catch(() => null);
+  return !!adapter && !adapter.info?.isFallbackAdapter;
+}
+
+type Options = {
+  /** The content of the network's file, for use outside a browser; downloaded if not given. */
+  file?: Uint8Array;
+  onPercent?: OnPercent;
+};
+
+export async function openNetwork({ file, onPercent }: Options = {}): Promise<Network> {
+  let model = file;
+
+  const open = async (gpu: boolean) => {
+    const ort = gpu ? await import('onnxruntime-web/webgpu') : await import('onnxruntime-web/wasm');
+    if (!file) {
+      const runtime = gpu
+        ? { url: gpuUrl, bytes: SOLVER_BYTES.gpu }
+        : { url: cpuUrl, bytes: SOLVER_BYTES.cpu };
+      // Already there if the GPU has just failed.
+      const network = model ? [] : [{ url: modelUrl, bytes: SOLVER_BYTES.model }];
+      const [wasmBinary, content] = await download([runtime, ...network], onPercent);
+      ort.env.wasm.wasmBinary = wasmBinary;
+      model ??= content;
+    }
+    const session = await ort.InferenceSession.create(model!, {
+      executionProviders: [gpu ? 'webgpu' : 'wasm'],
+    });
+    return { ort, session };
+  };
+  // A GPU can be listed and still fail; fall back to the CPU then.
+  const { ort, session } = (await hasGpu())
+    ? await open(true).catch(() => open(false))
+    : await open(false);
+
+  // The first step uses the network's own initial state instead; only the size matters here.
+  const input = session.inputMetadata.find((i) => i.name === 'y');
+  if (!input?.isTensor) throw new Error('The network file has no input named y');
+  const shape = input.shape.map(Number);
+  const blank = new ort.Tensor('float32', new Float32Array(shape.reduce((a, b) => a * b)), shape);
+
+  return {
+    start: (givens) => {
+      const puzzle = new ort.Tensor('int64', BigInt64Array.from(givens, BigInt), [1, 81]);
+      let y: Tensor = blank;
+      let z: Tensor = blank;
+      let first = true;
+      return async () => {
+        const result: InferenceSession.OnnxValueMapType = await session.run({
+          puzzle,
+          y,
+          z,
+          first: new ort.Tensor('bool', [first], []),
+        });
+        first = false;
+        y = result.next_y!;
+        z = result.next_z!;
+        return result.logits!.data as Float32Array;
+      };
+    },
+  };
+}

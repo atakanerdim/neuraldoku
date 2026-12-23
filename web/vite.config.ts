@@ -1,0 +1,29 @@
+import { statSync } from 'node:fs';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+import { offline } from './offline/plugin.ts';
+
+const bytes = (path: string) => statSync(new URL(path, import.meta.url)).size;
+const RUNTIME = './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded';
+
+export default defineConfig({
+  // Relative paths: works from a subfolder and on any static host.
+  base: './',
+  plugins: [react(), offline()],
+  // The solver worker loads its runtime (CPU or GPU) after it starts.
+  worker: { format: 'es' },
+  assetsInclude: ['**/*.onnx'],
+  // For the solver's download bar: a compressed answer does not say how large the file is.
+  define: {
+    SOLVER_BYTES: JSON.stringify({
+      model: bytes('./src/solver/network.onnx'),
+      cpu: bytes(`${RUNTIME}.wasm`),
+      gpu: bytes(`${RUNTIME}.asyncify.wasm`),
+    }),
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['./src/test-setup.ts'],
+  },
+});

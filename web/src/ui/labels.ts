@@ -1,0 +1,72 @@
+import type { Level } from '../engine/difficulty';
+import { colOf, rowOf } from '../engine/grid';
+import type { Technique } from '../engine/techniques';
+import type { GameRecord } from '../game/events';
+
+export const LEVEL_NAMES: Record<Level, string> = {
+  easy: 'Easy',
+  'easy-plus': 'Easy+',
+  medium: 'Medium',
+  hard: 'Hard',
+  expert: 'Expert',
+};
+
+export function gameName({ daily, broke, puzzle }: GameRecord): string {
+  const level = LEVEL_NAMES[puzzle.level];
+  if (daily) return `Daily ${level.toLowerCase()}`;
+  return broke ? `Broke the AI, ${level.toLowerCase()}` : level;
+}
+
+export const LEVEL_NOTES: Record<Level, string> = {
+  easy: 'At every step, some digit has only one place to go.',
+  'easy-plus': 'At least once, you have to see that a cell can take only one digit.',
+  medium: 'A few times, you have to eliminate candidates before placing a digit.',
+  hard: 'You eliminate more often, with hidden pairs, triples and patterns across rows.',
+  expert: 'Again and again, you need eliminations, some from patterns that link distant cells.',
+};
+
+export const TECHNIQUE_NAMES: Record<Technique, string> = {
+  'hidden-single': 'Hidden single',
+  'naked-single': 'Naked single',
+  'locked-candidates': 'Locked candidates',
+  'naked-pair': 'Naked pair',
+  'hidden-pair': 'Hidden pair',
+  'naked-triple': 'Naked triple',
+  'hidden-triple': 'Hidden triple',
+  'x-wing': 'X-wing',
+  'xy-wing': 'XY-wing',
+  swordfish: 'Swordfish',
+};
+
+export const TECHNIQUE_NOTES: Record<Technique, string> = {
+  'hidden-single': 'The only spot a digit fits',
+  'naked-single': 'The only digit a cell can take',
+  'locked-candidates': 'A digit confined to where a box and a line meet',
+  'naked-pair': 'Two cells, same two candidates',
+  'hidden-pair': 'Two digits, same two cells',
+  'naked-triple': 'Three cells, three candidates in all',
+  'hidden-triple': 'Three digits, same three cells',
+  'x-wing': 'A digit in the same two columns of two rows',
+  'xy-wing': 'Three linked cells with two candidates each',
+  swordfish: 'An X-wing across three rows',
+};
+
+/** The row and column step of each arrow key. */
+export const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+export const cellName = (cell: number) => `Row ${rowOf(cell) + 1}, column ${colOf(cell) + 1}`;
+
+export const formatPercent = (chance: number) => `${Math.round(chance * 100)}%`;
+
+export function formatTime(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const hours = Math.floor(total / 3600);
+  const rest = `${two(Math.floor(total / 60) % 60)}:${two(total % 60)}`;
+  return hours > 0 ? `${hours}:${rest}` : rest;
+}

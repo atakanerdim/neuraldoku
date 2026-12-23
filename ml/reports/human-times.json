@@ -1,0 +1,622 @@
+{
+  "data": "human: Cloud Sudoku, mean solving times",
+  "puzzles": 1533,
+  "solves": 22162,
+  "stamp": {
+    "tool": "sudoku_ml.human_times",
+    "version": "0.0.0",
+    "source_md5": "e500b492338bfde90087b2f03d88c8c5",
+    "engine_md5": "309358ddd101a32e2b3225958cd3a590",
+    "data_md5": "e1854673b4211c358a4df9f78b1db5f8",
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "settings": {
+      "seed": 0,
+      "resamples": 2000,
+      "generated": 100
+    }
+  },
+  "technique_levels": [
+    {
+      "group": "easy",
+      "puzzles": 1258,
+      "seconds_quartiles": [
+        278.0,
+        330.0,
+        416.75
+      ],
+      "with_completion_rate": 295,
+      "median_completion_rate": 0.6428571428571429
+    },
+    {
+      "group": "easy-plus",
+      "puzzles": 137,
+      "seconds_quartiles": [
+        415.0,
+        506.0,
+        629.0
+      ],
+      "with_completion_rate": 25,
+      "median_completion_rate": 0.5000190034586295,
+      "longer_than": {
+        "group": "easy",
+        "value": 0.8251453471504996,
+        "low": 0.7929724217562345,
+        "high": 0.8549988105323013
+      }
+    },
+    {
+      "group": "medium",
+      "puzzles": 58,
+      "seconds_quartiles": [
+        441.0,
+        575.5,
+        782.25
+      ],
+      "with_completion_rate": 10,
+      "median_completion_rate": 0.3274223446694009,
+      "longer_than": {
+        "group": "easy-plus",
+        "value": 0.5962119305310848,
+        "low": 0.5030785930027687,
+        "high": 0.6863484772212433
+      }
+    },
+    {
+      "group": "hard",
+      "puzzles": 2,
+      "seconds_quartiles": [
+        367.5,
+        436.0,
+        504.5
+      ],
+      "with_completion_rate": 0,
+      "median_completion_rate": null
+    },
+    {
+      "group": "expert",
+      "puzzles": 23,
+      "seconds_quartiles": [
+        405.0,
+        543.0,
+        691.0
+      ],
+      "with_completion_rate": 5,
+      "median_completion_rate": 0.4102504561287112,
+      "longer_than": {
+        "group": "medium",
+        "value": 0.4452773613193403,
+        "low": 0.308095952023988,
+        "high": 0.5772488755622187
+      }
+    },
+    {
+      "group": "beyond the engine",
+      "puzzles": 55,
+      "seconds_quartiles": [
+        573.5,
+        776.0,
+        989.0
+      ],
+      "with_completion_rate": 9,
+      "median_completion_rate": 0.2999921096236291,
+      "longer_than": {
+        "group": "expert",
+        "value": 0.7094861660079052,
+        "low": 0.5754841897233202,
+        "high": 0.8363636363636363
+      }
+    }
+  ],
+  "game_levels": [
+    {
+      "group": "easy",
+      "puzzles": 1258,
+      "seconds_quartiles": [
+        278.0,
+        330.0,
+        416.75
+      ],
+      "with_completion_rate": 295,
+      "median_completion_rate": 0.6428571428571429
+    },
+    {
+      "group": "easy-plus",
+      "puzzles": 137,
+      "seconds_quartiles": [
+        415.0,
+        506.0,
+        629.0
+      ],
+      "with_completion_rate": 25,
+      "median_completion_rate": 0.5000190034586295,
+      "longer_than": {
+        "group": "easy",
+        "value": 0.8251453471504996,
+        "low": 0.7929724217562345,
+        "high": 0.8549988105323013
+      }
+    },
+    {
+      "group": "medium",
+      "puzzles": 4,
+      "seconds_quartiles": [
+        721.25,
+        836.0,
+        1042.75
+      ],
+      "with_completion_rate": 1,
+      "median_completion_rate": 0.28889614098066413
+    },
+    {
+      "group": "hard",
+      "puzzles": 0,
+      "seconds_quartiles": null,
+      "with_completion_rate": 0,
+      "median_completion_rate": null
+    },
+    {
+      "group": "expert",
+      "puzzles": 0,
+      "seconds_quartiles": null,
+      "with_completion_rate": 0,
+      "median_completion_rate": null
+    },
+    {
+      "group": "no level",
+      "puzzles": 134,
+      "seconds_quartiles": [
+        465.25,
+        638.5,
+        833.75
+      ],
+      "with_completion_rate": 23,
+      "median_completion_rate": 0.33961742269842193,
+      "longer_than": {
+        "group": "easy-plus",
+        "value": 0.6430983767294912,
+        "low": 0.5764510022878309,
+        "high": 0.7114112376075824
+      }
+    }
+  ],
+  "hardest_kind": [
+    {
+      "group": "box single",
+      "puzzles": 354,
+      "seconds_quartiles": [
+        255.0,
+        280.0,
+        324.0
+      ],
+      "with_completion_rate": 102,
+      "median_completion_rate": 0.6666533906855716
+    },
+    {
+      "group": "line single",
+      "puzzles": 904,
+      "seconds_quartiles": [
+        296.75,
+        354.5,
+        440.25
+      ],
+      "with_completion_rate": 193,
+      "median_completion_rate": 0.6315577773947021,
+      "longer_than": {
+        "group": "box single",
+        "value": 0.7424425653717314,
+        "low": 0.7108391846032699,
+        "high": 0.7741381290310484
+      }
+    },
+    {
+      "group": "naked single",
+      "puzzles": 137,
+      "seconds_quartiles": [
+        415.0,
+        506.0,
+        629.0
+      ],
+      "with_completion_rate": 25,
+      "median_completion_rate": 0.5000190034586295,
+      "longer_than": {
+        "group": "line single",
+        "value": 0.7868798850203476,
+        "low": 0.7477677273754926,
+        "high": 0.8238824002002455
+      }
+    },
+    {
+      "group": "advanced",
+      "puzzles": 83,
+      "seconds_quartiles": [
+        428.5,
+        564.0,
+        760.5
+      ],
+      "with_completion_rate": 15,
+      "median_completion_rate": 0.3611141596610988,
+      "longer_than": {
+        "group": "naked single",
+        "value": 0.5752792190660452,
+        "low": 0.49370877671269014,
+        "high": 0.6545697388092515
+      }
+    },
+    {
+      "group": "beyond the engine",
+      "puzzles": 55,
+      "seconds_quartiles": [
+        573.5,
+        776.0,
+        989.0
+      ],
+      "with_completion_rate": 9,
+      "median_completion_rate": 0.2999921096236291,
+      "longer_than": {
+        "group": "advanced",
+        "value": 0.6812705366922235,
+        "low": 0.5893537787513691,
+        "high": 0.7715224534501643
+      }
+    }
+  ],
+  "scores": [
+    {
+      "score": "fewer clues",
+      "mean_seconds": {
+        "value": 0.22057314339938766,
+        "low": 0.17254354090581167,
+        "high": 0.2690129034680727
+      },
+      "relative_time": {
+        "value": 0.284665837778292,
+        "low": 0.1852808272932442,
+        "high": 0.37922431686170915
+      }
+    },
+    {
+      "score": "level of the hardest technique",
+      "mean_seconds": {
+        "value": 0.4072111502739304,
+        "low": 0.3661454952835665,
+        "high": 0.4461715257486671
+      },
+      "relative_time": {
+        "value": 0.5049716781525964,
+        "low": 0.4277455662500625,
+        "high": 0.5684447242841876
+      }
+    },
+    {
+      "score": "hardest technique",
+      "mean_seconds": {
+        "value": 0.40737982601479134,
+        "low": 0.36637585718304644,
+        "high": 0.44643593210075233
+      },
+      "relative_time": {
+        "value": 0.5049212868547748,
+        "low": 0.4276490565517653,
+        "high": 0.5684110465697464
+      }
+    },
+    {
+      "score": "number of advanced moves",
+      "mean_seconds": {
+        "value": 0.2508807577932351,
+        "low": 0.20812211653399063,
+        "high": 0.2931000002308973
+      },
+      "relative_time": {
+        "value": 0.3031284003666719,
+        "low": 0.21188148116500832,
+        "high": 0.37621990368176267
+      }
+    },
+    {
+      "score": "expected time in the game",
+      "mean_seconds": {
+        "value": 0.5923860661268767,
+        "low": 0.553878670186541,
+        "high": 0.6286196660144923
+      },
+      "relative_time": {
+        "value": 0.7261737044304347,
+        "low": 0.6603926771476287,
+        "high": 0.7806088235521906
+      }
+    },
+    {
+      "score": "hardest kind of move",
+      "mean_seconds": {
+        "value": 0.5175670164510561,
+        "low": 0.4791332557406124,
+        "high": 0.5555320249403639
+      },
+      "relative_time": {
+        "value": 0.6585848002532579,
+        "low": 0.5860774999626,
+        "high": 0.7164177043460899
+      }
+    },
+    {
+      "score": "few places to go on",
+      "mean_seconds": {
+        "value": 0.6113679957020631,
+        "low": 0.5755422425580358,
+        "high": 0.6474999549216713
+      },
+      "relative_time": {
+        "value": 0.7728748043958295,
+        "low": 0.7188078858134556,
+        "high": 0.8149371765953808
+      }
+    },
+    {
+      "score": "fitted: places + line, naked, advanced moves",
+      "mean_seconds": {
+        "value": 0.6255337849820883,
+        "low": 0.5896115429489103,
+        "high": 0.6604653348168011
+      },
+      "relative_time": {
+        "value": 0.7818611565739538,
+        "low": 0.7287122764053621,
+        "high": 0.8225742425154718
+      }
+    },
+    {
+      "score": "relative time (the other human measure)",
+      "mean_seconds": {
+        "value": 0.7443960180674664,
+        "low": 0.6828322434510304,
+        "high": 0.7960181175693326
+      },
+      "relative_time": {
+        "value": 1.0,
+        "low": 0.9999999999999999,
+        "high": 1.0
+      }
+    }
+  ],
+  "scores_among_advanced": [
+    {
+      "score": "fewer clues",
+      "mean_seconds": {
+        "value": 0.13498228550663935,
+        "low": -0.08104064391094169,
+        "high": 0.33372301841164664
+      },
+      "relative_time": {
+        "value": 0.2832107577994405,
+        "low": -0.3458984623359122,
+        "high": 0.7150009755000646
+      }
+    },
+    {
+      "score": "level of the hardest technique",
+      "mean_seconds": {
+        "value": -0.09877784058739858,
+        "low": -0.3028348349234024,
+        "high": 0.1105329706945725
+      },
+      "relative_time": {
+        "value": 0.032732683535398856,
+        "low": -0.4781133874952662,
+        "high": 0.5593210760569641
+      }
+    },
+    {
+      "score": "hardest technique",
+      "mean_seconds": {
+        "value": -0.007752391706821092,
+        "low": -0.21212898979000167,
+        "high": 0.2059831401537666
+      },
+      "relative_time": {
+        "value": -0.04948716593053935,
+        "low": -0.5641353814254759,
+        "high": 0.49329734140087944
+      }
+    },
+    {
+      "score": "number of advanced moves",
+      "mean_seconds": {
+        "value": 0.34240573518745143,
+        "low": 0.14901573965748155,
+        "high": 0.5085614586119396
+      },
+      "relative_time": {
+        "value": 0.4673425840955336,
+        "low": -0.07311963815668204,
+        "high": 0.820149808399301
+      }
+    },
+    {
+      "score": "expected time in the game",
+      "mean_seconds": {
+        "value": 0.4582279279028679,
+        "low": 0.25956911708427444,
+        "high": 0.6228014833023687
+      },
+      "relative_time": {
+        "value": 0.5004470273579544,
+        "low": -0.10263686771153516,
+        "high": 0.8389003083247681
+      }
+    },
+    {
+      "score": "hardest kind of move",
+      "mean_seconds": null,
+      "relative_time": null
+    },
+    {
+      "score": "few places to go on",
+      "mean_seconds": {
+        "value": 0.42872136123936533,
+        "low": 0.22051555638572198,
+        "high": 0.6079284985701597
+      },
+      "relative_time": {
+        "value": 0.557142857142857,
+        "low": 0.037944434102755026,
+        "high": 0.866456519430877
+      }
+    },
+    {
+      "score": "fitted: places + line, naked, advanced moves",
+      "mean_seconds": {
+        "value": 0.3657602251999285,
+        "low": 0.1486055219810916,
+        "high": 0.5534120559937327
+      },
+      "relative_time": {
+        "value": 0.6035714285714285,
+        "low": 0.050870367292670776,
+        "high": 0.8905159347453231
+      }
+    },
+    {
+      "score": "relative time (the other human measure)",
+      "mean_seconds": {
+        "value": 0.4535714285714285,
+        "low": -0.11034789388987506,
+        "high": 0.8628016516747815
+      },
+      "relative_time": {
+        "value": 1.0,
+        "low": 0.9999999999999998,
+        "high": 1.0
+      }
+    }
+  ],
+  "seconds_per_move": [
+    {
+      "kind": "box single",
+      "moves": 73784,
+      "seconds": {
+        "value": 6.31789898885442,
+        "low": 6.013380032274866,
+        "high": 6.659771745423358
+      },
+      "without_slowest_1_percent": 6.034399673306444,
+      "assumed_in_game": 6.0
+    },
+    {
+      "kind": "line single",
+      "moves": 4463,
+      "seconds": {
+        "value": 24.249235653806245,
+        "low": 19.21165858837341,
+        "high": 28.86788260245362
+      },
+      "without_slowest_1_percent": 24.318347573475105,
+      "assumed_in_game": 24.0
+    },
+    {
+      "kind": "naked single",
+      "moves": 251,
+      "seconds": {
+        "value": 107.32157480112949,
+        "low": 72.85097095612153,
+        "high": 149.99928573561533
+      },
+      "without_slowest_1_percent": 96.43481390394652,
+      "assumed_in_game": 107.0
+    },
+    {
+      "kind": "advanced",
+      "moves": 104,
+      "seconds": {
+        "value": 161.4713311055785,
+        "low": 104.86623611257295,
+        "high": 226.15482382968716
+      },
+      "without_slowest_1_percent": 121.40571412287397,
+      "assumed_in_game": 161.0
+    }
+  ],
+  "own_levels_predicted": [
+    {
+      "level": "easy",
+      "puzzles": 100,
+      "median_moves": {
+        "box single": 45.0,
+        "line single": 0.0,
+        "naked single": 0.0,
+        "advanced": 0.0
+      },
+      "share_needing_only_box_singles": 0.93,
+      "predicted_seconds_quartiles": [
+        284.3054544984489,
+        284.3054544984489,
+        284.3054544984489
+      ]
+    },
+    {
+      "level": "easy-plus",
+      "puzzles": 100,
+      "median_moves": {
+        "box single": 47.0,
+        "line single": 5.0,
+        "naked single": 1.0,
+        "advanced": 0.0
+      },
+      "share_needing_only_box_singles": 0.0,
+      "predicted_seconds_quartiles": [
+        530.2474297879593,
+        576.6552461975524,
+        640.4372848264952
+      ]
+    },
+    {
+      "level": "medium",
+      "puzzles": 100,
+      "median_moves": {
+        "box single": 45.5,
+        "line single": 4.0,
+        "naked single": 1.0,
+        "advanced": 3.0
+      },
+      "share_needing_only_box_singles": 0.0,
+      "predicted_seconds_quartiles": [
+        956.0732326842317,
+        1081.0039427777647,
+        1193.3323998306344
+      ]
+    },
+    {
+      "level": "hard",
+      "puzzles": 100,
+      "median_moves": {
+        "box single": 45.0,
+        "line single": 4.0,
+        "naked single": 1.0,
+        "advanced": 5.0
+      },
+      "share_needing_only_box_singles": 0.0,
+      "predicted_seconds_quartiles": [
+        1222.3851367786544,
+        1361.1216299250673,
+        1450.511868061245
+      ]
+    },
+    {
+      "level": "expert",
+      "puzzles": 100,
+      "median_moves": {
+        "box single": 40.0,
+        "line single": 4.0,
+        "naked single": 1.0,
+        "advanced": 8.0
+      },
+      "share_needing_only_box_singles": 0.0,
+      "predicted_seconds_quartiles": [
+        1766.7364624801112,
+        1844.5132629401915,
+        1890.0638383016048
+      ]
+    }
+  ]
+}

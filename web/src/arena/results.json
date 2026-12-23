@@ -1,0 +1,44 @@
+{
+  "tool": {
+    "script": "web/scripts/measure-arena.mjs",
+    "date": "2026-12-23",
+    "networkSha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
+    "puzzlesSha256": "76b4cc001d44ec1fc0b2450398d78dd6450c2d8f5c610670dc0f418d38d1ae29",
+    "onnxruntime": "1.31.1",
+    "node": "v22.24.0",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, one core"
+  },
+  "puzzlesPerSet": 100,
+  "results": {
+    "easy": {
+      "search": { "solved": 100, "medianMs": 0.059 },
+      "techniques": { "solved": 100, "medianMs": 0.071 },
+      "network": { "solved": 100, "medianMs": 69 }
+    },
+    "easy-plus": {
+      "search": { "solved": 100, "medianMs": 0.044 },
+      "techniques": { "solved": 100, "medianMs": 0.06 },
+      "network": { "solved": 50, "medianMs": 480 }
+    },
+    "medium": {
+      "search": { "solved": 100, "medianMs": 0.12 },
+      "techniques": { "solved": 100, "medianMs": 0.27 },
+      "network": { "solved": 37, "medianMs": 490 }
+    },
+    "hard": {
+      "search": { "solved": 100, "medianMs": 0.14 },
+      "techniques": { "solved": 100, "medianMs": 0.6 },
+      "network": { "solved": 28, "medianMs": 500 }
+    },
+    "expert": {
+      "search": { "solved": 100, "medianMs": 0.072 },
+      "techniques": { "solved": 100, "medianMs": 1.1 },
+      "network": { "solved": 33, "medianMs": 500 }
+    },
+    "extreme": {
+      "search": { "solved": 100, "medianMs": 0.74 },
+      "techniques": { "solved": 8, "medianMs": 0.24 },
+      "network": { "solved": 9, "medianMs": 510 }
+    }
+  }
+}

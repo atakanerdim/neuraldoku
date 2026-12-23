@@ -1,0 +1,83 @@
+{
+ "question": "Does a harder training mix teach the solver network faster?",
+ "answer": "No sign of it: after 700 more steps the harder mix is not ahead on any set.",
+ "tool": {
+  "commit": "2a78281",
+  "script_sha256": "28f1105368c4",
+  "start_state_sha256": "749c61aadcc8",
+  "test_levels_sha256": "e83d7200fffd"
+ },
+ "setup": {
+  "network": "width 128, 2 layers, 2 x 3 cycles (the early network in the app, continued)",
+  "from_step": 1250,
+  "to_step": 1950,
+  "batch": 128,
+  "runs_per_mix": 1,
+  "training_puzzles_per_mix": 40000,
+  "augmentation": "digits renamed, rows and columns reordered, grid flipped, in both runs",
+  "device": "cpu"
+ },
+ "mixes": {
+  "current": "half dug as far as possible, half stop at 24-44 clues",
+  "harder": "1/4 stop at 24-44 clues, 1/4 fully dug, 1/2 hill-climbed so that singles run out more often"
+ },
+ "test_sets": {
+  "easy, medium, hard, expert": "100 puzzles each from the app's generator, levels from before Easy+ was added",
+  "current_mix": "300 unseen puzzles of the current mix",
+  "sudoku_extreme": "300 puzzles of the public test set"
+ },
+ "share_solved_by_step": {
+  "current": {
+   "1250": {
+    "easy": 1.0,
+    "medium": 0.37,
+    "hard": 0.28,
+    "expert": 0.33,
+    "current_mix": 0.553,
+    "sudoku_extreme": 0.163
+   },
+   "1600": {
+    "easy": 1.0,
+    "medium": 0.53,
+    "hard": 0.45,
+    "expert": 0.45,
+    "current_mix": 0.63,
+    "sudoku_extreme": 0.16
+   },
+   "1950": {
+    "easy": 1.0,
+    "medium": 0.61,
+    "hard": 0.55,
+    "expert": 0.54,
+    "current_mix": 0.707,
+    "sudoku_extreme": 0.243
+   }
+  },
+  "harder": {
+   "1250": {
+    "easy": 1.0,
+    "medium": 0.37,
+    "hard": 0.28,
+    "expert": 0.33,
+    "current_mix": 0.553,
+    "sudoku_extreme": 0.163
+   },
+   "1600": {
+    "easy": 0.99,
+    "medium": 0.49,
+    "hard": 0.35,
+    "expert": 0.45,
+    "current_mix": 0.58,
+    "sudoku_extreme": 0.17
+   },
+   "1950": {
+    "easy": 1.0,
+    "medium": 0.57,
+    "hard": 0.5,
+    "expert": 0.52,
+    "current_mix": 0.677,
+    "sudoku_extreme": 0.203
+   }
+  }
+ }
+}

@@ -1,0 +1,409 @@
+.lab {
+  /* Optimizer colors. Blue, pink and purple are left out on purpose: in the app they mean player,
+     model and a prediction that held. SGD is the baseline, so it is ink-colored. */
+  --rust: light-dark(#9a3412, #c4501c);
+  --teal: light-dark(#00a08a, #00a888);
+  --amber: light-dark(#e09a00, #e0a51a);
+
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.lab p {
+  max-width: 44rem;
+}
+
+.lab > p,
+.section > * + * {
+  margin-top: 0.75rem;
+}
+
+.lab small {
+  display: block;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.lab figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.lab figure > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lab figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.notice {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.section {
+  margin-top: 2.5rem;
+}
+
+.section > .workspace {
+  margin-top: 1.25rem;
+}
+
+.workspace {
+  display: grid;
+  gap: 1.5rem 2rem;
+}
+
+.controls {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field select {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.field input {
+  width: 100%;
+  min-height: 1.75rem;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.results {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.charts {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.warning {
+  font-weight: 600;
+}
+
+/* The space is always reserved, so the charts do not jump when a message appears. */
+.results .warning {
+  min-height: 3em;
+}
+
+.table {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+}
+
+.table caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+.table th,
+.table td {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.table td,
+.table thead th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend,
+.keys,
+.readout li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend input {
+  accent-color: var(--action);
+}
+
+.keys {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.readout strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.histograms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+}
+
+.histograms > div {
+  max-width: 16rem;
+}
+
+.histograms svg {
+  display: block;
+  width: 100%;
+}
+
+.axisText {
+  fill: var(--ink-soft);
+  font-size: 11px;
+}
+
+.mapLabel {
+  fill: var(--ink);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 3px;
+}
+
+.plotBackground {
+  fill: var(--line);
+  fill-opacity: 0.35;
+}
+
+.contour {
+  fill: var(--ink-soft);
+  fill-opacity: 0.06;
+  stroke: var(--ink-soft);
+  stroke-opacity: 0.25;
+}
+
+.grid,
+.crosshair {
+  stroke: var(--line);
+}
+
+.crosshair {
+  stroke: var(--ink-soft);
+}
+
+.target {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.referenceLine {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.racerMark {
+  fill: var(--series);
+  stroke: var(--ground);
+  stroke-width: 1.5;
+}
+
+.sgd {
+  --series: var(--ink);
+}
+
+.momentum {
+  --series: var(--rust);
+}
+
+.rmsprop {
+  --series: var(--teal);
+}
+
+.adam {
+  --series: var(--amber);
+}
+
+.prediction,
+.trainLine {
+  --series: var(--model);
+}
+
+.validationLine {
+  --series: var(--ink);
+}
+
+.reference,
+.initialLine,
+.pinnedLine {
+  --series: var(--ink-soft);
+}
+
+.pinnedLine {
+  stroke-dasharray: 5 5;
+}
+
+.initialLine {
+  stroke-width: 1.5;
+}
+
+.bar {
+  fill: var(--model);
+}
+
+.trainPoint {
+  fill: var(--player);
+  fill-opacity: 0.55;
+}
+
+.validationPoint {
+  fill: none;
+  stroke: var(--player);
+}
+
+.mistakeRegion {
+  fill: var(--model);
+}
+
+.clean {
+  fill: var(--player);
+}
+
+.mistake {
+  fill: var(--error);
+}
+
+.classMark {
+  stroke: var(--ground);
+  stroke-width: 1;
+}
+
+.classMark.hollow {
+  fill: var(--ground);
+  stroke-width: 1.5;
+}
+
+.clean.hollow {
+  stroke: var(--player);
+}
+
+.mistake.hollow {
+  stroke: var(--error);
+}
+
+/* On narrow screens the results come first; otherwise the effect of an experiment is off screen. */
+@media (max-width: 45.99rem) {
+  /* The drawings shrink to the width of the screen, and their text with them. */
+  .axisText,
+  .mapLabel {
+    font-size: 14px;
+  }
+
+  .map :is(.axisText, .mapLabel) {
+    font-size: 15px;
+  }
+
+  .results {
+    order: -1;
+  }
+}
+
+@media (min-width: 46rem) {
+  .workspace {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .workspace > :nth-child(3) {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 68rem) {
+  .workspace:has(> .map) {
+    grid-template-columns: 15rem minmax(0, 30rem) minmax(0, 1fr);
+  }
+
+  .workspace > :nth-child(3) {
+    grid-column: 3;
+  }
+
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .charts > :first-child {
+    grid-row: span 2;
+  }
+}

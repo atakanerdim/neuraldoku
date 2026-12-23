@@ -1,0 +1,110 @@
+/**
+ * The panel's numbers: the chance the model gave before each move versus what happened.
+ * Everything comes from predictionsFor, so the model has always spoken before seeing the outcome.
+ */
+import { TECHNIQUES } from '../engine/techniques';
+import type { Technique } from '../engine/techniques';
+import type { Prediction } from '../predict';
+
+/** With fewer attempts than this, model and player are not compared. */
+export const MIN_ATTEMPTS = 10;
+/** Total attempts needed before the models are compared with each other. */
+export const MIN_TO_COMPARE = 50;
+/** Probability the band should cover. */
+const COVERAGE = 0.95;
+
+/**
+ * Expected range of the success rate: if the given chances were right, the rate would land here
+ * at least 95% of the time. Wide with few attempts, narrow with many.
+ *
+ * The distribution of the success count is built one attempt at a time (Poisson binomial).
+ * Moves are treated as independent once their chances are given.
+ */
+export function expectedRange(chances: readonly number[]): { low: number; high: number } {
+  // distribution[k]: chance of exactly k successes in the attempts so far.
+  let distribution = [1];
+  for (const chance of chances) {
+    const next = [...distribution, 0];
+    for (let k = 0; k < next.length; k++) {
+      next[k] = (distribution[k] ?? 0) * (1 - chance) + (distribution[k - 1] ?? 0) * chance;
+    }
+    distribution = next;
+  }
+  const tail = (1 - COVERAGE) / 2;
+  const firstBeyondTail = (probabilities: readonly number[]) => {
+    let sum = 0;
+    return probabilities.findIndex((p) => (sum += p) > tail);
+  };
+  const n = chances.length;
+  return {
+    low: firstBeyondTail(distribution) / n,
+    high: (n - firstBeyondTail(distribution.toReversed())) / n,
+  };
+}
+
+/**
+ * `match`: the actual rate is inside the band. `overrated`: the model expected more than the
+ * player did. `underrated`: it expected less. `few`: not enough attempts to judge.
+ */
+export type Verdict = 'match' | 'overrated' | 'underrated' | 'few';
+
+export type Comparison = {
+  attempts: number;
+  /** Mean of the chances the model gave before the moves. */
+  expected: number;
+  low: number;
+  high: number;
+  /** The player's actual success rate. */
+  actual: number;
+  verdict: Verdict;
+};
+
+const mean = (values: readonly number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+/** `predictions` must not be empty. */
+export function compare(predictions: readonly Prediction[]): Comparison {
+  const chances = predictions.map(({ chance }) => chance);
+  const actual = mean(predictions.map(({ attempt }) => Number(attempt.success)));
+  const { low, high } = expectedRange(chances);
+  const attempts = predictions.length;
+  const verdict =
+    attempts < MIN_ATTEMPTS
+      ? 'few'
+      : actual < low
+        ? 'overrated'
+        : actual > high
+          ? 'underrated'
+          : 'match';
+  return { attempts, expected: mean(chances), low, high, actual, verdict };
+}
+
+export type SkillRow = Comparison & { technique: Technique };
+
+/** Techniques the player has met, easiest first. */
+export function skillRows(predictions: readonly Prediction[]): SkillRow[] {
+  return TECHNIQUES.flatMap(({ id }) => {
+    const own = predictions.filter(({ attempt }) => attempt.technique === id);
+    return own.length > 0 ? [{ technique: id, ...compare(own) }] : [];
+  });
+}
+
+/** The technique the model got most wrong; null if it missed none. */
+export function biggestMiss(rows: readonly SkillRow[]): SkillRow | null {
+  const gap = ({ actual, expected }: SkillRow) => Math.abs(actual - expected);
+  return rows
+    .filter(({ verdict }) => verdict === 'overrated' || verdict === 'underrated')
+    .reduce<SkillRow | null>((a, b) => (a && gap(a) >= gap(b) ? a : b), null);
+}
+
+/** When it says 70%, does it happen 70% of the time? Chances are split into equal bins. */
+export function calibration(predictions: readonly Prediction[], bins = 5): Comparison[] {
+  const groups = Array.from({ length: bins }, (): Prediction[] => []);
+  for (const prediction of predictions) {
+    groups[Math.min(Math.floor(prediction.chance * bins), bins - 1)]!.push(prediction);
+  }
+  return groups.filter((group) => group.length > 0).map(compare);
+}
+
+/** Mean negative log of the chances given to the outcomes that happened. */
+export const logLoss = (predictions: readonly Prediction[]): number =>
+  mean(predictions.map(({ attempt, chance }) => -Math.log(attempt.success ? chance : 1 - chance)));

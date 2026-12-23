@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { producePuzzle } from '../engine/choose';
+import type { FreshPuzzle } from '../engine/choose';
+import type { Level } from '../engine/difficulty';
+import { rate } from '../engine/difficulty';
+import { generate } from '../engine/generator';
+import { formatGrid, parseGrid } from '../engine/grid';
+import { search } from '../engine/search';
+import { findSolutions } from '../engine/solver';
+import { freshPuzzle } from './newPuzzle';
+import { fillStock, loadStock, nextMissing, STOCK_SIZE, STOCKED } from './stock';
+
+const KEY = 'sudoku-ai-stock';
+const save = (stock: unknown) => localStorage.setItem(KEY, JSON.stringify(stock));
+const fresh = (level: Level, seed: number): FreshPuzzle => ({
+  level,
+  seed,
+  givens: formatGrid(generate(level, seed).givens),
+});
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
+
+test('the search finds a puzzle of the level with one solution, the same for a seed', () => {
+  const givens = search('medium', 1);
+  expect(findSolutions(parseGrid(givens), 2)).toHaveLength(1);
+  expect(rate(parseGrid(givens))?.level).toBe('medium');
+  expect(search('medium', 1)).toBe(givens);
+}, 30_000);
+
+test('a puzzle in stock is played once, then the bank takes over', async () => {
+  const [one, other] = [fresh('hard', 1), fresh('medium', 2)];
+  save([one, other]);
+  const request = { level: 'hard', seed: 5 } as const;
+  const first = await freshPuzzle(request);
+  expect(formatGrid(first.givens)).toBe(one.givens);
+  expect(first.seed).toBe(1);
+  expect(loadStock()).toEqual([other]);
+  expect(await freshPuzzle(request)).toEqual(generate('hard', 5));
+});
+
+test('a puzzle that no longer fits its level is not played', () => {
+  const stock = [{ ...fresh('medium', 1), level: 'expert' as const }];
+  const request = { level: 'expert', seed: 3 } as const;
+  expect(producePuzzle({ ...request, fresh: stock })).toEqual(generate('expert', 3));
+});
+
+test('damaged data in the browser is ignored', () => {
+  localStorage.setItem(KEY, 'not a list');
+  expect(loadStock()).toEqual([]);
+  const good = fresh('medium', 1);
+  save([null, { level: 'medium', seed: 1, givens: '12' }, { ...good, level: 'x' }, good]);
+  expect(loadStock()).toEqual([good]);
+});
+
+test('the worker is asked until every level is full, then stops', () => {
+  const asked: Level[] = [];
+  const terminate = vi.fn();
+  let answer = () => {};
+  class SearchWorker {
+    onmessage?: (event: { data: FreshPuzzle }) => void;
+    terminate = terminate;
+    postMessage({ level, seed }: { level: Level; seed: number }) {
+      asked.push(level);
+      answer = () =>
+        this.onmessage?.({ data: { level, seed, givens: String(asked.length).padEnd(81, '.') } });
+    }
+  }
+  vi.stubGlobal('Worker', SearchWorker);
+
+  fillStock();
+  fillStock(); // Already searching.
+  expect(asked).toEqual(['medium']);
+  while (terminate.mock.calls.length === 0) answer();
+  expect(asked.slice(0, 4)).toEqual(['medium', 'hard', 'expert', 'medium']);
+  expect(loadStock()).toHaveLength(STOCKED.length * STOCK_SIZE);
+  expect(nextMissing(loadStock())).toBeNull();
+
+  fillStock();
+  expect(asked).toHaveLength(STOCKED.length * STOCK_SIZE);
+});

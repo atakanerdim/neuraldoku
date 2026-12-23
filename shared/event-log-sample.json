@@ -1,0 +1,787 @@
+{
+ "schema": 1,
+ "exportedAt": "2026-12-23T00:00:00.000Z",
+ "games": [
+  {
+   "schema": 1,
+   "id": "sample-1",
+   "player": "00000000-0000-4000-8000-000000000000",
+   "startedAt": "2026-12-21T18:00:00.000Z",
+   "puzzle": {
+    "givens": "8.4...1.996........7.29.86.....5.91659.6.7.43621.3.....39.26.7........317.5...6.2",
+    "solution": "854763129962481357173295864347852916598617243621934785439126578286579431715348692",
+    "seed": 1,
+    "level": "easy",
+    "hardest": "hidden-single",
+    "advanced": 0,
+    "uses": [
+     {
+      "technique": "hidden-single",
+      "count": 45
+     }
+    ]
+   },
+   "events": [
+    {
+     "t": 6700,
+     "type": "place",
+     "cell": 18,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 15100,
+     "type": "place",
+     "cell": 11,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 24200,
+     "type": "pause"
+    },
+    {
+     "t": 24200,
+     "type": "resume"
+    },
+    {
+     "t": 25200,
+     "type": "place",
+     "cell": 20,
+     "digit": 3,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 36000,
+     "type": "note",
+     "cell": 1,
+     "digit": 5,
+     "on": true
+    },
+    {
+     "t": 37000,
+     "type": "place",
+     "cell": 1,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 49500,
+     "type": "place",
+     "cell": 4,
+     "digit": 7,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 52000,
+     "type": "undo"
+    },
+    {
+     "t": 53000,
+     "type": "place",
+     "cell": 4,
+     "digit": 6,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 59200,
+     "type": "place",
+     "cell": 7,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 65100,
+     "type": "offer",
+     "stuck": 0.85,
+     "model": "sample"
+    },
+    {
+     "t": 66100,
+     "type": "hint",
+     "techniques": [
+      "hidden-single"
+     ],
+     "cell": 15,
+     "digit": 3,
+     "stage": "where"
+    },
+    {
+     "t": 66500,
+     "type": "reveal",
+     "step": 0,
+     "stage": "why"
+    },
+    {
+     "t": 67100,
+     "type": "place",
+     "cell": 15,
+     "digit": 3,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 76700,
+     "type": "place",
+     "cell": 17,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 88000,
+     "type": "place",
+     "cell": 3,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 101000,
+     "type": "place",
+     "cell": 5,
+     "digit": 3,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 104700,
+     "type": "offer",
+     "stuck": 0.85,
+     "model": "sample"
+    },
+    {
+     "t": 105700,
+     "type": "decline"
+    },
+    {
+     "t": 106700,
+     "type": "place",
+     "cell": 26,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 114100,
+     "type": "place",
+     "cell": 16,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 123200,
+     "type": "place",
+     "cell": 23,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 133000,
+     "type": "place",
+     "cell": 27,
+     "digit": 4,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 134000,
+     "type": "check",
+     "wrong": [
+      27
+     ]
+    },
+    {
+     "t": 135500,
+     "type": "erase",
+     "cell": 27
+    },
+    {
+     "t": 136500,
+     "type": "place",
+     "cell": 27,
+     "digit": 3,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 149000,
+     "type": "place",
+     "cell": 28,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 154200,
+     "type": "place",
+     "cell": 29,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 161100,
+     "type": "place",
+     "cell": 38,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 169700,
+     "type": "place",
+     "cell": 40,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 180000,
+     "type": "place",
+     "cell": 32,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 192000,
+     "type": "place",
+     "cell": 42,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 205700,
+     "type": "place",
+     "cell": 51,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 212100,
+     "type": "place",
+     "cell": 53,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 219200,
+     "type": "place",
+     "cell": 52,
+     "digit": 9,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 221700,
+     "type": "erase",
+     "cell": 52
+    },
+    {
+     "t": 222700,
+     "type": "place",
+     "cell": 52,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 232500,
+     "type": "place",
+     "cell": 30,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 244000,
+     "type": "place",
+     "cell": 73,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 257200,
+     "type": "place",
+     "cell": 63,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 263100,
+     "type": "place",
+     "cell": 54,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 270700,
+     "type": "place",
+     "cell": 65,
+     "digit": 6,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 280000,
+     "type": "place",
+     "cell": 64,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 291000,
+     "type": "place",
+     "cell": 57,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 303700,
+     "type": "place",
+     "cell": 14,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 308100,
+     "type": "place",
+     "cell": 13,
+     "digit": 9,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 310600,
+     "type": "erase",
+     "cell": 13
+    },
+    {
+     "t": 311600,
+     "type": "place",
+     "cell": 13,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 318700,
+     "type": "place",
+     "cell": 12,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 327500,
+     "type": "place",
+     "cell": 50,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 338000,
+     "type": "place",
+     "cell": 48,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 350200,
+     "type": "place",
+     "cell": 75,
+     "digit": 3,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 364100,
+     "type": "place",
+     "cell": 66,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 370700,
+     "type": "place",
+     "cell": 67,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 379000,
+     "type": "place",
+     "cell": 76,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 389000,
+     "type": "place",
+     "cell": 77,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 399700,
+     "type": "place",
+     "cell": 68,
+     "digit": 1,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 402200,
+     "type": "erase",
+     "cell": 68
+    },
+    {
+     "t": 403200,
+     "type": "place",
+     "cell": 68,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 416600,
+     "type": "place",
+     "cell": 69,
+     "digit": 4,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 422700,
+     "type": "place",
+     "cell": 60,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 430500,
+     "type": "place",
+     "cell": 62,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 440000,
+     "type": "place",
+     "cell": 79,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 440000,
+     "type": "complete"
+    }
+   ]
+  },
+  {
+   "schema": 1,
+   "id": "sample-2",
+   "player": "00000000-0000-4000-8000-000000000000",
+   "startedAt": "2026-12-22T18:00:00.000Z",
+   "puzzle": {
+    "givens": ".....1...7......9..198..75...85...7.4....82...9..6...4.6.78.5.31.............2..8",
+    "solution": "856971432742635891319824756628543179437198265591267384264789513183456927975312648",
+    "seed": 2,
+    "level": "hard",
+    "hardest": "x-wing",
+    "advanced": 5,
+    "uses": [
+     {
+      "technique": "hidden-single",
+      "count": 55
+     },
+     {
+      "technique": "naked-single",
+      "count": 1
+     },
+     {
+      "technique": "locked-candidates",
+      "count": 6
+     },
+     {
+      "technique": "x-wing",
+      "count": 1
+     }
+    ]
+   },
+   "events": [
+    {
+     "t": 6700,
+     "type": "place",
+     "cell": 4,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 15100,
+     "type": "place",
+     "cell": 3,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 24200,
+     "type": "pause"
+    },
+    {
+     "t": 24200,
+     "type": "resume"
+    },
+    {
+     "t": 25200,
+     "type": "place",
+     "cell": 50,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 36000,
+     "type": "note",
+     "cell": 44,
+     "digit": 5,
+     "on": true
+    },
+    {
+     "t": 37000,
+     "type": "place",
+     "cell": 44,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 49500,
+     "type": "place",
+     "cell": 64,
+     "digit": 9,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 52000,
+     "type": "undo"
+    },
+    {
+     "t": 53000,
+     "type": "place",
+     "cell": 64,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 59200,
+     "type": "place",
+     "cell": 0,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 65100,
+     "type": "offer",
+     "stuck": 0.85,
+     "model": "sample"
+    },
+    {
+     "t": 66100,
+     "type": "hint",
+     "techniques": [
+      "hidden-single"
+     ],
+     "cell": 15,
+     "digit": 8,
+     "stage": "where"
+    },
+    {
+     "t": 66500,
+     "type": "reveal",
+     "step": 0,
+     "stage": "why"
+    },
+    {
+     "t": 67100,
+     "type": "place",
+     "cell": 15,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 76700,
+     "type": "place",
+     "cell": 17,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 88000,
+     "type": "place",
+     "cell": 52,
+     "digit": 8,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 101000,
+     "type": "place",
+     "cell": 71,
+     "digit": 7,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 104700,
+     "type": "offer",
+     "stuck": 0.85,
+     "model": "sample"
+    },
+    {
+     "t": 105700,
+     "type": "decline"
+    },
+    {
+     "t": 106700,
+     "type": "place",
+     "cell": 40,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 114100,
+     "type": "place",
+     "cell": 61,
+     "digit": 1,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 123200,
+     "type": "place",
+     "cell": 70,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 133000,
+     "type": "place",
+     "cell": 35,
+     "digit": 1,
+     "correct": false,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 134000,
+     "type": "check",
+     "wrong": [
+      35
+     ]
+    },
+    {
+     "t": 135500,
+     "type": "erase",
+     "cell": 35
+    },
+    {
+     "t": 136500,
+     "type": "place",
+     "cell": 35,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 149000,
+     "type": "place",
+     "cell": 56,
+     "digit": 4,
+     "correct": true,
+     "technique": "locked-candidates"
+    },
+    {
+     "t": 154200,
+     "type": "place",
+     "cell": 54,
+     "digit": 2,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 161100,
+     "type": "place",
+     "cell": 72,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 169700,
+     "type": "place",
+     "cell": 69,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 180000,
+     "type": "place",
+     "cell": 59,
+     "digit": 9,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 192000,
+     "type": "place",
+     "cell": 45,
+     "digit": 5,
+     "correct": true,
+     "technique": "hidden-single"
+    },
+    {
+     "t": 193000,
+     "type": "abandon"
+    }
+   ]
+  }
+ ]
+}

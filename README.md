@@ -1,0 +1,147 @@
+# Neuraldoku
+
+**The sudoku that learns how you play, and lets you look inside the AI that does it.**
+
+It guesses your chance of getting each move right, picks puzzles from those guesses, and offers a
+hint when it thinks you are stuck. You can see what it thinks of you, watch a neural network solve
+puzzles step by step, and take the learning itself apart. Everything runs in your browser: no
+account, no server, and your games stay on your device.
+
+<p align="center">
+  <img src="docs/images/hint.gif" width="800" alt="A hard sudoku. The clock runs on, the game says “You look stuck”, and the hint shows where an X-wing is, why it works, and the digit that follows.">
+</p>
+
+<p align="center"><em>The game notices a long silence, offers a hint, and explains the step before it gives the digit away.</em></p>
+
+> **Early stage.** The player models have been compared on simulated players only, and the neural
+> solver is a small first version.
+
+## What you can do in it
+
+### See what the model thinks of you
+
+For each technique, the pink band is where the model expects your success rate to be, and the bar is
+where it really is. When the model is wrong about you, the page says so.
+
+<p align="center">
+  <img src="docs/images/profile.png" width="800" alt="The profile page: a table of sudoku techniques, each with the model's expected range and the player's actual success rate.">
+</p>
+
+<p align="center"><em>A simulated player who is good at everything except hidden pairs.</em></p>
+
+A second model, a hidden Markov model, follows each game second by second and estimates whether you
+are stuck. Past 80%, the game offers a hint.
+
+<p align="center">
+  <img src="docs/images/stuck.png" width="800" alt="The chance of being stuck during one game. It rises while no digit is placed, crosses the 80% threshold, and drops when play goes on.">
+</p>
+
+### Watch a neural network think
+
+Nobody told this network the rules of sudoku. It learned from solved puzzles. It fills in the whole
+board at once, then goes over its own answer up to 16 times. You can also try to break it: take
+digits away from a puzzle until the network gets it wrong, then play that puzzle yourself. In the
+arena it meets two solvers that do know the rules, on the same puzzle.
+
+<p align="center">
+  <img src="docs/images/solver.gif" width="800" alt="The network's answer to an expert puzzle, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
+</p>
+
+<p align="center"><em>Red cells break a rule, yellow cells have just changed. The small digits are the ones it is unsure about.</em></p>
+
+### Take the learning apart
+
+The lab trains small models in front of you. Race four optimizers down the same error surface,
+change the learning rate, break the training on purpose, and see why it broke. With enough games
+played, the lab trains on your own moves.
+
+<p align="center">
+  <img src="docs/images/lab.png" width="800" alt="The lab: SGD, momentum, RMSProp and Adam take different paths to the lowest point of the same error surface.">
+</p>
+
+### Play puzzles that fit you
+
+“Pick for me” compares new puzzles of every level and gives you one where you should get the
+technique you find hardest right about 85% of the time. You can move that target. You can also pick
+a level yourself, play the daily puzzle that is the same for everyone, or race a “ghost”: a
+simulated player with your speed and your weak spots.
+
+## How the pieces connect
+
+The game and everything that learns from you form one loop. The profile and the lab show what happens
+inside it.
+
+```mermaid
+flowchart LR
+  game["<b>Game</b><br/>you make a move"] --> log["<b>Event log</b><br/>what, when, and<br/>which technique it took"]
+  log --> prediction["<b>Prediction</b><br/>your chance with<br/>each technique"]
+  prediction --> decision["<b>Decision</b><br/>next puzzle,<br/>hint or no hint"]
+  decision --> game
+```
+
+| Step | What happens | Where |
+|---|---|---|
+| Game | Generates puzzles with one solution, rates them with ten solving techniques, explains hints | [`web/src/engine`](web/src/engine), [`web/src/ui`](web/src/ui) |
+| Event log | Records every digit, note, undo and hint with its time. All later steps read only this log | [`web/src/game/events.ts`](web/src/game/events.ts) |
+| Prediction | Markov chain, Bayesian knowledge tracing and Elo run in the browser. Python trains and compares them, together with a recurrent network (DKT) | [`web/src/predict`](web/src/predict), [`ml/src/sudoku_ml/models`](ml/src/sudoku_ml/models) |
+| Decision | Elo picks the puzzle; the hidden Markov model decides when to offer a hint | [`choose.ts`](web/src/engine/choose.ts), [`stuck.ts`](web/src/predict/stuck.ts) |
+
+The prediction models exist twice, in TypeScript and in Python. A shared set of examples in
+[`shared/`](shared) checks that both give the same numbers.
+
+## What the results show so far
+
+<p align="center">
+  <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule does best, and DKT comes second.">
+</p>
+
+- **Player models.** On 300 simulated players, each classical model does best on players who follow
+  its own rule. That is what a correct implementation should do. DKT, which is told no rule, comes
+  second each time; with only 30 players it falls to last place in one of the three groups. None of
+  this says which model fits real people.
+- **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
+  puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
+  going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
+  100. The paper its design comes from reports 87.4%, with a larger network and longer training.
+- **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
+  points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
+  says more than the hardest technique. The measured time per move now sets the ghost's pace and the
+  moment of the hint offer.
+- **Not measured yet.** The starting numbers of the player models and the 85% target were chosen by
+  hand. They need records of real games.
+
+The [technical report](docs/technical-report.md) has the models, the evaluation, the full tables and
+the limits.
+
+## Running it
+
+You need [Node](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+./scripts/setup.sh          # install the dependencies
+cd web && npm run dev       # open the app at the address it prints
+```
+
+From the repository root, `./scripts/check.sh` runs every check: format, lint, types, tests and
+build. To compare the player models again:
+
+```bash
+cd ml
+uv run python -m sudoku_ml.compare                          # simulated players
+uv run python -m sudoku_ml.compare --log a.json b.json ...  # recorded games
+```
+
+The second command takes the files that players download from the Records page. It tests each player
+with a model that learned from the others, so it needs at least five people.
+
+The pictures on this page come from the app itself. `cd web && npm run readme:images` draws them
+again.
+
+## License
+
+You may read, run, copy and change this project for any noncommercial
+purpose, such as learning, research or a hobby. Commercial use needs permission. The full terms are
+the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+The puzzles with human solving times in [`ml/data/cloud-sudoku`](ml/data/cloud-sudoku) come from
+another project and stay in the public domain (CC0).

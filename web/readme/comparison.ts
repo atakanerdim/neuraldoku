@@ -1,0 +1,72 @@
+/** The chart of ml/reports/simulation.json. Uses the app's color variables. */
+type Interval = { value: number; low: number; high: number };
+type Row = { model: string; log_loss_vs_baseline: Interval };
+export type Report = {
+  tables: Record<string, Row[]>;
+  stamp: { settings: { players: number; attempts: number } };
+};
+
+/** The rule each simulated world follows, and the model built on the same rule. */
+const WORLDS = [
+  { id: 'markov', title: 'Players follow a Markov chain', own: 'Markov chain' },
+  { id: 'bkt', title: 'Players follow a hidden Markov model', own: 'Hidden Markov (BKT)' },
+  { id: 'elo', title: 'Players follow Elo', own: 'Elo' },
+];
+const MODELS = ['Markov chain', 'Hidden Markov (BKT)', 'Elo', 'DKT (GRU)'];
+const LIMIT = 'True probability (unreachable limit)';
+
+const WIDTH = 1200;
+const LEFT = 190;
+const GAP = 48;
+const PANEL = (WIDTH - LEFT - 24 - 2 * GAP) / 3;
+const TOP = 132;
+const ROW = 40;
+const BOTTOM = TOP + ROW * MODELS.length;
+const MAX = 0.2;
+const TICKS = [0, 0.05, 0.1, 0.15, 0.2];
+
+export function comparisonChart({ tables, stamp }: Report): string {
+  const { players, attempts } = stamp.settings;
+  const panels = WORLDS.map(({ id, title, own }, i) => {
+    const left = LEFT + i * (PANEL + GAP);
+    // The report gives model minus baseline; drawn the other way round, so that right is better.
+    const x = (gap: number) => left + (Math.max(0, -gap) / MAX) * PANEL;
+    const gapOf = (model: string) =>
+      tables[id]!.find((row) => row.model === model)!.log_loss_vs_baseline;
+    const best = MODELS.reduce((a, b) => (gapOf(b).value < gapOf(a).value ? b : a));
+    const limit = x(gapOf(LIMIT).value);
+
+    const rows = MODELS.map((model, r) => {
+      const { value, low, high } = gapOf(model);
+      const y = TOP + ROW * (r + 0.5);
+      const color = model === own ? 'var(--model)' : 'var(--line-strong)';
+      return `
+        <path d="M${x(high)} ${y}H${x(low)}" stroke="${color}" stroke-width="2"/>
+        <circle cx="${x(value)}" cy="${y}" r="7" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+        ${model === best ? `<text x="${x(high) - 12}" y="${y + 5}" text-anchor="end" font-weight="700">${(-value).toFixed(3)}</text>` : ''}`;
+    });
+    return `
+      <text x="${left}" y="${TOP - 34}" font-weight="700" font-size="16">${title}</text>
+      ${TICKS.map(
+        (tick) => `
+        <path d="M${x(-tick)} ${TOP}V${BOTTOM}" stroke="var(--line)"/>
+        <text x="${x(-tick)}" y="${BOTTOM + 22}" text-anchor="middle" class="soft">${tick}</text>`,
+      ).join('')}
+      <path d="M${limit} ${TOP}V${BOTTOM}" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${limit}" y="${TOP - 8}" text-anchor="middle" class="soft">best possible</text>
+      ${rows.join('')}`;
+  });
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BOTTOM + 64}" fill="var(--ink)" font-size="15" style="display:block;background:var(--surface);font-family:var(--font-text)">
+      <style>.soft { fill: var(--ink-soft); font-size: 14px; }</style>
+      <text x="24" y="38" font-size="22" font-weight="700">Each model wins where its own assumption is true; DKT comes close everywhere</text>
+      <circle cx="31" cy="62" r="7" fill="var(--model)"/>
+      <text x="46" y="67">built on the rule the players follow</text>
+      <circle cx="301" cy="62" r="7" fill="var(--line-strong)"/>
+      <text x="316" y="67">other models</text>
+      ${MODELS.map((model, r) => `<text x="24" y="${TOP + ROW * (r + 0.5) + 5}" font-weight="600">${model}</text>`).join('')}
+      ${panels.join('')}
+      <text x="${LEFT}" y="${BOTTOM + 48}" class="soft">Log loss saved per move against always answering the technique average; right is better, lines are 95% intervals. ${players} simulated players, ${attempts} moves each.</text>
+    </svg>`;
+}

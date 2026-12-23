@@ -1,0 +1,172 @@
+.page {
+  --board: min(100vw - 1.5rem, 34rem);
+  display: grid;
+  gap: 1rem;
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 1rem 0.75rem;
+}
+
+.page > p {
+  max-width: 40rem;
+}
+
+.tabs {
+  gap: 0 1.25rem;
+  justify-content: start;
+  padding: 0;
+}
+
+.layout {
+  display: grid;
+  gap: 1rem 2rem;
+}
+
+.board {
+  width: var(--board);
+  height: var(--board);
+}
+
+/* Pink is the model. */
+.answer:global(.cell):not(:global(.conflict)) {
+  color: var(--model-ink);
+}
+
+/* `.cell` too: this file may load before index.css, whose .cell would then win. */
+.changed:global(.cell) {
+  animation: settle 900ms ease-out;
+}
+
+/* The conflict underline is meant for one large digit; under small ones it is just noise. */
+.unsure:global(.cell.conflict) {
+  text-decoration: none;
+}
+
+@keyframes settle {
+  from {
+    background: var(--target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changed:global(.cell) {
+    animation: none;
+    background: var(--target);
+  }
+}
+
+.side,
+.steps {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.soft {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.step {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  text-align: right;
+}
+
+.changes {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 3rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.changes span {
+  flex: 1;
+  max-width: 2rem;
+  background: var(--line-strong);
+}
+
+.changes span[data-shown='true'] {
+  background: var(--action);
+}
+
+.steps input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.download {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.download progress {
+  flex: 1;
+  height: 0.75rem;
+  accent-color: var(--action);
+}
+
+.verdict {
+  font-weight: 650;
+}
+
+.verdict:empty {
+  display: none;
+}
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.choose select {
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+@media (min-width: 58rem) and (min-height: 30.01rem) {
+  .page {
+    --board: min(100dvh - 14rem, 36rem);
+  }
+
+  .layout {
+    grid-template-columns: var(--board) 1fr;
+  }
+}
+
+/* A phone on its side: the whole board fits the height, with the steps next to it. */
+@media (min-width: 35rem) and (max-height: 30rem) {
+  .page {
+    --board: min(100dvh - 1rem, 100vw - 17rem);
+  }
+
+  .layout {
+    grid-template-columns: var(--board) minmax(0, 1fr);
+    gap: 1rem;
+  }
+}

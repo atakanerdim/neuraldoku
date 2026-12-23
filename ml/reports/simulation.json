@@ -1,0 +1,241 @@
+{
+  "data": "simulated",
+  "warning": "SIMULATED DATA: these numbers say nothing about real players.",
+  "stamp": {
+    "tool": "sudoku_ml.compare",
+    "version": "0.0.0",
+    "source_md5": "34634ed276fe6d6421e3034e0f4dae6e",
+    "python": "3.13.18",
+    "torch": "2.16.0",
+    "settings": {
+      "players": 300,
+      "attempts": 100,
+      "folds": 5,
+      "seed": 0
+    }
+  },
+  "tables": {
+    "markov": [
+      {
+        "model": "Technique average (baseline)",
+        "log_loss": 0.5233808729002768,
+        "brier": 0.17390363996928396,
+        "auc": 0.7859004624101593,
+        "calibration_error": 9.802264801785441e-05,
+        "log_loss_vs_baseline": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      {
+        "model": "Markov chain",
+        "log_loss": 0.44688841355237824,
+        "brier": 0.14269944200640736,
+        "auc": 0.856211243505577,
+        "calibration_error": 0.0009363745494918395,
+        "log_loss_vs_baseline": {
+          "value": -0.07649245934789853,
+          "low": -0.08152529416072911,
+          "high": -0.07162363196450362
+        }
+      },
+      {
+        "model": "Hidden Markov (BKT)",
+        "log_loss": 0.5086296781520456,
+        "brier": 0.1680906940086772,
+        "auc": 0.8114290254022175,
+        "calibration_error": 0.016209441364827354,
+        "log_loss_vs_baseline": {
+          "value": -0.014751194748231142,
+          "low": -0.01764067153366507,
+          "high": -0.011693854002866325
+        }
+      },
+      {
+        "model": "Elo",
+        "log_loss": 0.5092182383418955,
+        "brier": 0.16772873849280534,
+        "auc": 0.8127200521465752,
+        "calibration_error": 0.019143904835413166,
+        "log_loss_vs_baseline": {
+          "value": -0.014162634558381336,
+          "low": -0.01758695829742401,
+          "high": -0.010592589043435777
+        }
+      },
+      {
+        "model": "DKT (GRU)",
+        "log_loss": 0.45613223890661486,
+        "brier": 0.1459945239736622,
+        "auc": 0.8534729759209223,
+        "calibration_error": 0.008182539579148093,
+        "log_loss_vs_baseline": {
+          "value": -0.06724863399366192,
+          "low": -0.07194673836770463,
+          "high": -0.06252267098428813
+        }
+      },
+      {
+        "model": "True probability (unreachable limit)",
+        "log_loss": 0.4466350193359979,
+        "brier": 0.14260476,
+        "auc": 0.8578401209659942,
+        "calibration_error": 0.004928666666656708,
+        "log_loss_vs_baseline": {
+          "value": -0.07674585356427883,
+          "low": -0.08171464232317878,
+          "high": -0.0718735515868243
+        }
+      }
+    ],
+    "bkt": [
+      {
+        "model": "Technique average (baseline)",
+        "log_loss": 0.5112204883558814,
+        "brier": 0.16929393518061922,
+        "auc": 0.7776818565386128,
+        "calibration_error": 8.909731049222197e-05,
+        "log_loss_vs_baseline": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      {
+        "model": "Markov chain",
+        "log_loss": 0.4435136214203098,
+        "brier": 0.1402088229467945,
+        "auc": 0.8413162710049777,
+        "calibration_error": 0.0011341270000827383,
+        "log_loss_vs_baseline": {
+          "value": -0.06770686693557165,
+          "low": -0.07326986731091696,
+          "high": -0.06218931675403455
+        }
+      },
+      {
+        "model": "Hidden Markov (BKT)",
+        "log_loss": 0.39030221754948435,
+        "brier": 0.1191596572029453,
+        "auc": 0.8788127130432974,
+        "calibration_error": 0.0024433834786959665,
+        "log_loss_vs_baseline": {
+          "value": -0.12091827080639712,
+          "low": -0.12823001577453474,
+          "high": -0.11372944354392905
+        }
+      },
+      {
+        "model": "Elo",
+        "log_loss": 0.4347570564357717,
+        "brier": 0.13435947101690904,
+        "auc": 0.8520287278006548,
+        "calibration_error": 0.02747602312262569,
+        "log_loss_vs_baseline": {
+          "value": -0.0764634319201097,
+          "low": -0.08350691714892462,
+          "high": -0.06985513421463022
+        }
+      },
+      {
+        "model": "DKT (GRU)",
+        "log_loss": 0.3998326907095034,
+        "brier": 0.12220443114413701,
+        "auc": 0.8729302063472283,
+        "calibration_error": 0.009736840406805277,
+        "log_loss_vs_baseline": {
+          "value": -0.1113877976463781,
+          "low": -0.11850709736363436,
+          "high": -0.10449465112063243
+        }
+      },
+      {
+        "model": "True probability (unreachable limit)",
+        "log_loss": 0.33561284680677644,
+        "brier": 0.09658273,
+        "auc": 0.8993457044350517,
+        "calibration_error": 0.002377666666739098,
+        "log_loss_vs_baseline": {
+          "value": -0.175607641549105,
+          "low": -0.18440535413037817,
+          "high": -0.16688249997824164
+        }
+      }
+    ],
+    "elo": [
+      {
+        "model": "Technique average (baseline)",
+        "log_loss": 0.5590274500117539,
+        "brier": 0.18811048156865282,
+        "auc": 0.7602981586573243,
+        "calibration_error": 9.445060221988418e-05,
+        "log_loss_vs_baseline": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      {
+        "model": "Markov chain",
+        "log_loss": 0.544513422002402,
+        "brier": 0.18195469381165355,
+        "auc": 0.7832698806514321,
+        "calibration_error": 0.0046530446621131415,
+        "log_loss_vs_baseline": {
+          "value": -0.014514028009351825,
+          "low": -0.017972384875915123,
+          "high": -0.011206920970333056
+        }
+      },
+      {
+        "model": "Hidden Markov (BKT)",
+        "log_loss": 0.5118432194250477,
+        "brier": 0.16874991488162,
+        "auc": 0.8197824041831601,
+        "calibration_error": 0.006422084454184573,
+        "log_loss_vs_baseline": {
+          "value": -0.047184230586706254,
+          "low": -0.0544222076409038,
+          "high": -0.039844731652774856
+        }
+      },
+      {
+        "model": "Elo",
+        "log_loss": 0.49709539057166297,
+        "brier": 0.16379153320944595,
+        "auc": 0.8310559145672601,
+        "calibration_error": 0.009950059712650134,
+        "log_loss_vs_baseline": {
+          "value": -0.06193205944009097,
+          "low": -0.07118484211257112,
+          "high": -0.0527823067402605
+        }
+      },
+      {
+        "model": "DKT (GRU)",
+        "log_loss": 0.4988420712659117,
+        "brier": 0.16443836865582326,
+        "auc": 0.8295398793420928,
+        "calibration_error": 0.006197466638684273,
+        "log_loss_vs_baseline": {
+          "value": -0.06018537874584227,
+          "low": -0.06931214500501573,
+          "high": -0.05105638798928317
+        }
+      },
+      {
+        "model": "True probability (unreachable limit)",
+        "log_loss": 0.46843767445003476,
+        "brier": 0.15322975015466994,
+        "auc": 0.851888948190718,
+        "calibration_error": 0.004804854307358061,
+        "log_loss_vs_baseline": {
+          "value": -0.09058977556171915,
+          "low": -0.10060173379127664,
+          "high": -0.0806745188786179
+        }
+      }
+    ]
+  }
+}
