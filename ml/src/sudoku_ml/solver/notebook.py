@@ -17,7 +17,8 @@ INTRO = """\
 1. Choose **Settings > Accelerator > GPU T4 x2** in the menu. **Internet** can stay off.
 2. Click **Save Version** at the top right, choose **Save & Run All (Commit)** and save. You can
    close the browser.
-3. When it finishes, download `model.safetensors` and `log.json` from the version's **Output**.
+3. When it finishes, download `model.safetensors`, `log.json` and `state.pt` from the version's
+   **Output**. The last one is needed only to continue.
 
 The run stops after the number of hours set in the last cell; making the puzzles adds a few minutes.
 To continue an earlier run, first add its output with **Add Input**, so that `state.pt` is found.
@@ -25,6 +26,7 @@ To continue an earlier run, first add its output with **Add Input**, so that `st
 
 RUN = """\
 HOURS = 5  # at most 11; keep it below the GPU quota you have left
+STEPS = 60_000  # where training ends; the learning rate falls towards it
 
 import sys
 from pathlib import Path
@@ -34,7 +36,8 @@ import torch
 assert torch.cuda.is_available(), "No GPU selected: Settings > Accelerator > GPU T4 x2"
 earlier = sorted(Path("/kaggle/input").rglob("state.pt"))
 resume = f"--resume {earlier[-1].parent}" if earlier else ""
-!{sys.executable} -m sudoku_ml.solver.train --output /kaggle/working --hours {HOURS} {resume}
+limits = f"--hours {HOURS} --steps {STEPS}"
+!{sys.executable} -m sudoku_ml.solver.train --output /kaggle/working {limits} {resume}
 """
 
 
