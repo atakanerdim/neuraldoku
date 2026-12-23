@@ -44,7 +44,8 @@ are stuck. Past 80%, the game offers a hint.
 Nobody told this network the rules of sudoku. It learned from solved puzzles. It fills in the whole
 board at once, then goes over its own answer up to 16 times. You can also try to break it: take
 digits away from a puzzle until the network gets it wrong, then play that puzzle yourself. In the
-arena it meets two solvers that do know the rules, on the same puzzle.
+arena it meets two solvers that do know the rules, on the same puzzle. “Its pencil marks” shows the
+digits it still counts as possible in each cell, read from the numbers inside it.
 
 <p align="center">
   <img src="docs/images/solver.gif" width="800" alt="The network's answer to an expert puzzle, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
@@ -111,6 +112,10 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
   100 from the hard test file and 16% of 300 from the full test set. The paper its design comes from
   reports 87.4% on the full set, with a larger network and longer training.
+- **The solver's mind.** The network keeps track of the digits that are still possible in each cell,
+  although nobody told it to. A simple formula that reads its inner state tells a possible digit from
+  an impossible one 99% of the time; from an untrained network it gets 50%, the same as guessing.
+  Whether the network uses this list to find its answer was not tested.
 - **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
   points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
   says more than the hardest technique. The measured time per move now sets the ghost's pace and the

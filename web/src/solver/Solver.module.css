@@ -42,6 +42,43 @@
   text-decoration: none;
 }
 
+/* Its pencil marks. */
+.known {
+  color: var(--model-ink);
+  font-weight: 700;
+}
+
+.wrong {
+  color: var(--error);
+  font-weight: 700;
+  text-decoration: line-through 2px;
+}
+
+.dropped {
+  padding: 0 0.15em;
+  outline: 1px dashed currentColor;
+}
+
+.views {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.views button {
+  flex: 1;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+}
+
+.legend dt {
+  justify-self: center;
+}
+
 @keyframes settle {
   from {
     background: var(--target);

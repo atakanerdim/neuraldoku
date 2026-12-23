@@ -1,6 +1,6 @@
 /** For tests only. */
 import { act } from '@testing-library/react';
-import type { Grid } from '../engine/grid';
+import type { Candidates, Grid } from '../engine/grid';
 import type { SolverMessage, SolverRequest } from './solver.worker';
 
 /** Stands in for the network: keeps the requests, and the test supplies the answers. */
@@ -21,7 +21,12 @@ export class FakeWorker {
   download(percent: number) {
     act(() => this.onmessage?.({ data: { type: 'download', percent } }));
   }
-  answer(digits: Grid, end: { solved: boolean; last: boolean }, sureness = 1) {
+  answer(
+    digits: Grid,
+    end: { solved: boolean; last: boolean },
+    sureness = 1,
+    mind: Candidates = digits.map(() => 0),
+  ) {
     const probabilities = digits.map((digit) =>
       Array.from({ length: 9 }, (_, i) =>
         i === digit - 1 ? sureness : i === digit % 9 ? 1 - sureness : 0,
@@ -29,6 +34,6 @@ export class FakeWorker {
     );
     const { run } = this.requests.at(-1)!;
     const thought = { digits, probabilities };
-    act(() => this.onmessage?.({ data: { type: 'thought', run, thought, ...end } }));
+    act(() => this.onmessage?.({ data: { type: 'thought', run, thought, mind, ...end } }));
   }
 }

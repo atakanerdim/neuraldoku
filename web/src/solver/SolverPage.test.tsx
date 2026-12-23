@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { parseGrid } from '../engine/grid';
+import { bit, candidatesOf, parseGrid } from '../engine/grid';
 import { FakeWorker } from './fakeWorker';
 import SolverPage from './SolverPage';
 
@@ -106,4 +106,22 @@ test('shows how much of the network has been downloaded, until it starts', () =>
   expect(screen.getByRole('progressbar', { name: 'Download' })).toHaveValue(45);
   worker.answer(WRONG, more);
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+});
+
+test('shows the digits the network counts as possible, and where it is mistaken', () => {
+  const worker = startThinking();
+  const possible = candidatesOf(parseGrid(PUZZLE));
+  // The first cell can hold 4, 5, 7 or 8.
+  const mind = possible.with(0, bit(4) | bit(5) | bit(8) | bit(9));
+  worker.answer(WRONG, more, 1, mind);
+  wait(0);
+  click('Its pencil marks');
+  const cells = screen.getAllByRole('gridcell');
+  expect(cells[0]).toHaveAccessibleName(/possible: 4, 5, 8, wrongly possible: 9, dropped: 7$/);
+  expect(cells[1]).toHaveAccessibleName(/, 9, given$/);
+  const total = 9 * possible.filter((mask) => mask !== 0).length;
+  expect(screen.getByText(`On this board, ${total - 2} of ${total} digits match the clues.`));
+
+  click('Its answer');
+  expect(screen.getAllByRole('gridcell')[0]).toHaveAccessibleName(/, 9, breaks a rule$/);
 });

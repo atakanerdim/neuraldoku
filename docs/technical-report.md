@@ -17,6 +17,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   ratings do take people longer, but the rating misses most of what makes a puzzle slow.
 - A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
   of that comes from revising its own first answer.
+- That network keeps track of the digits that are still possible in each cell, although it was never
+  told to. A simple formula reads them from its inner state; from an untrained network it reads
+  nothing.
 
 ## 1. The question
 
@@ -311,6 +314,55 @@ Search solves every puzzle, in about a millisecond. The point of the network is 
 told the rules. The arena also lists the results of language models in [7], which this project did
 not measure.
 
+### Does it keep track of the possible digits?
+
+People who solve sudoku note the digits that are still possible in a cell. The network was trained on
+puzzles and solutions only and never saw such notes. Does it keep them anyway?
+
+A linear probe answers this. For every cell, the network carries a list of numbers: its draft and its
+scratchpad. The probe multiplies each number by a fixed weight and adds them up, once per digit; a
+sum above zero means “possible”. All cells and all steps share the same weights, which were fitted on
+800 puzzles. A digit counts as possible in an empty cell if no clue in its row, column or box has it.
+The probe sees one cell at a time, and that cell is empty in the puzzle, so whatever it finds there
+the network has collected from other cells.
+
+The score is how often a possible digit gets a higher reading than an impossible one (the area under
+the ROC curve). Guessing gives 0.5. The right answer is left out of the score, so the probe gains
+nothing by knowing the solution. On 500 puzzles that neither the network nor the probe had seen:
+
+| What is read | After step 1 | After step 16 |
+|---|---|---|
+| Inner state | 0.990 | 0.988 |
+| Only the scores of its answer | 0.953 | 0.936 |
+| No network: how many clues on the board have the digit | 0.727 | – |
+| Inner state of an untrained network | 0.504 | – |
+| Untrained, one round only, with a probe for every cell | 0.593 | – |
+| Inner state, probe fitted to the lists of other puzzles | 0.506 | – |
+
+What the table shows:
+
+1. **The answer is yes.** After the first step, 95.5% of all digits in empty cells are read correctly;
+   calling every digit impossible would give 61.1%. The whole list is right in 66% of the cells.
+2. **The probe does not do the work.** The same formula finds nothing in an untrained network. An
+   untrained network scrambles its input, so the fifth row gives it an easier task, and it still stays
+   below plain counting. A probe fitted to the wrong lists reads nothing either.
+3. **The state holds more than the answer.** The answer scores already reveal much, because a digit
+   that a clue rules out gets a low score. But they say less as the network makes up its mind, while
+   the state hardly changes.
+4. **Some of the mistakes may be insight.** When the probe leaves out a digit that the clues allow, it
+   is more often one that falls away as soon as the singles on the board are filled in: 14.1% of
+   those digits are left out, against 3.9% of the others.
+
+What it does not show: that the network uses this list to find its answer. The information is there in
+a form that is easy to read; whether removing it would change the answer was not tested. In a larger
+network of a related design, removing what such probes found changed the answers no more than removing
+random directions did [8]. Lists of possible digits have been found before in transformers trained on
+solutions written out move by move, in their answer scores [9] and with linear probes [10]. This
+network never saw a single move. The control with the wrong lists follows the idea of control tasks
+[11].
+
+The solver page of the app draws these lists on the board, mistakes included.
+
 ## 8. The lab
 
 The lab trains small networks in the browser with backpropagation and optimizers written for this
@@ -335,7 +387,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
-- The solver was trained once, with one random seed.
+- The solver was trained once, with one random seed. What it keeps track of was measured on that one
+  network, and only on puzzles from the generator it was trained on.
 
 ## 10. Reproducing the numbers
 
@@ -344,12 +397,15 @@ cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
+uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 cd ../web
 npm run measure-loop
 ```
 
-The last two commands need the web dependencies (`cd web && npm ci`), because they use the game's own
-engine. The training log of the solver is [`solver-early.json`](../ml/reports/solver-early.json); the
+The `human_times` and `measure-loop` commands need the web dependencies (`cd web && npm ci`), because
+they use the game's own engine. The `solver.probe` command writes
+[`solver-probe.json`](../ml/reports/solver-probe.json). The training log of the solver is
+[`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
 report is stamped with the version of the tool, its settings and a checksum of the source.
 
@@ -371,3 +427,11 @@ report is stamped with the version of the tool, its settings and a checksum of t
    [arXiv:2510.04871](https://arxiv.org/abs/2510.04871)
 7. Davis et al., “Lattice Deduction Transformers”, 2026.
    [arXiv:2605.08605](https://arxiv.org/abs/2605.08605)
+8. L. R. Rodrigues and J. Kang, “Dissecting Hierarchical Reasoning Models: A Mechanistic Study”, 2026.
+   [arXiv:2609.22197](https://arxiv.org/abs/2609.22197)
+9. K. Shah et al., “Causal Language Modeling Can Elicit Search and Reasoning Capabilities on Logic
+   Puzzles”, 2024. [arXiv:2409.10502](https://arxiv.org/abs/2409.10502)
+10. R. Kniazev and N. Fijalkow, “Transformers Linearly Represent Highly Structured World Models”, 2026.
+    [arXiv:2605.18847](https://arxiv.org/abs/2605.18847)
+11. J. Hewitt and P. Liang, “Designing and Interpreting Probes with Control Tasks”, 2019.
+    [arXiv:1909.03368](https://arxiv.org/abs/1909.03368)

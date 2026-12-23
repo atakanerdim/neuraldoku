@@ -6,6 +6,9 @@ import { randomSeed } from '../engine/random';
 import { newPuzzle } from '../game/newPuzzle';
 import { LEVEL_NAMES } from '../ui/labels';
 import { DownloadBar } from './DownloadBar';
+import { checkMind } from './mind';
+import { MindBoard } from './MindBoard';
+import { testPuzzles, toldApart, toldApartBeforeTraining } from './probe.json';
 import styles from './Solver.module.css';
 import { SolverTabs } from './SolverTabs';
 import { brokenCells, changedCells, MAX_STEPS } from './thought';
@@ -32,9 +35,10 @@ export default function SolverPage({ finished }: Props) {
   const [preparing, setPreparing] = useState(false);
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [view, setView] = useState<'answer' | 'marks'>('answer');
 
   const givens = useMemo(() => parseGrid(puzzle), [puzzle]);
-  const { phase, thoughts } = state;
+  const { phase, thoughts, minds } = state;
   const count = thoughts.length;
   // Frames have their own pace: a fast network does not rush them, a slow one makes them wait.
   const waiting = playing && shown < count;
@@ -46,6 +50,8 @@ export default function SolverPage({ finished }: Props) {
 
   const thought = thoughts[shown - 1] ?? null;
   const before = thoughts[shown - 2] ?? null;
+  const mind = view === 'marks' ? minds[shown - 1] : undefined;
+  const marks = mind && checkMind(givens, mind);
   const ended = phase === 'solved' || phase === 'gave-up';
   const atEnd = ended && shown === count;
   const broken = thought ? brokenCells(givens, thought.digits).size : 0;
@@ -96,7 +102,11 @@ export default function SolverPage({ finished }: Props) {
 
       <div className={styles.layout}>
         <div className={styles.board}>
-          <ThoughtBoard givens={givens} thought={thought} before={before} />
+          {marks ? (
+            <MindBoard givens={givens} check={marks} />
+          ) : (
+            <ThoughtBoard givens={givens} thought={thought} before={before} />
+          )}
         </div>
 
         <div className={styles.side}>
@@ -111,6 +121,22 @@ export default function SolverPage({ finished }: Props) {
             </p>
           ) : (
             <section aria-label="Steps" className={styles.steps}>
+              <div role="group" aria-label="Show on the board" className={styles.views}>
+                <button
+                  type="button"
+                  aria-pressed={view === 'answer'}
+                  onClick={() => setView('answer')}
+                >
+                  Its answer
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'marks'}
+                  onClick={() => setView('marks')}
+                >
+                  Its pencil marks
+                </button>
+              </div>
               <p className={styles.step}>
                 Step {Math.max(shown, 1)}
                 {!ended && ` of up to ${MAX_STEPS}`}
@@ -160,6 +186,8 @@ export default function SolverPage({ finished }: Props) {
             {verdict}
           </p>
 
+          {marks && <MarksLegend right={marks.right} total={marks.total} />}
+
           <form
             className={styles.choose}
             onSubmit={(e) => {
@@ -187,13 +215,43 @@ export default function SolverPage({ finished }: Props) {
       </div>
 
       <p className={styles.soft}>
-        Small digits mark cells the network is unsure about; a red background marks cells that break
-        a rule. A separate rule check, not the network, confirms the answer. Method:{' '}
+        In its answer, small digits mark cells the network is unsure about, and a red background
+        marks cells that break a rule. A separate rule check, not the network, confirms the answer.
+        Method:{' '}
         <a href="https://arxiv.org/abs/2510.04871">
           Less is More: Recursive Reasoning with Tiny Networks
         </a>
         .
       </p>
     </main>
+  );
+}
+
+const percent = (share: number) => `${Math.round(100 * share)}%`;
+
+function MarksLegend({ right, total }: { right: number; total: number }) {
+  return (
+    <section aria-label="Its pencil marks" className={styles.steps}>
+      <p>
+        The digits the network still counts as possible in each cell, read from the numbers inside
+        it. Nobody told it to keep track of them.
+      </p>
+      <dl className={styles.legend}>
+        <dt className={styles.known}>5</dt>
+        <dd>Possible, and the network knows</dd>
+        <dt className={styles.wrong}>5</dt>
+        <dd>Ruled out by a clue, but the network missed it</dd>
+        <dt className={styles.dropped}>5</dt>
+        <dd>Allowed by the clues, but the network has dropped it</dd>
+      </dl>
+      <p>
+        On this board, {right} of {total} digits match the clues.
+      </p>
+      <p className={styles.soft}>
+        Tested on {testPuzzles} new puzzles, this reading tells a possible digit from an impossible
+        one {percent(toldApart)} of the time. Guessing gets 50%. Before the network was trained, the
+        same kind of reading got {percent(toldApartBeforeTraining)}.
+      </p>
+    </section>
   );
 }

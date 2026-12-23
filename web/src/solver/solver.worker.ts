@@ -1,4 +1,5 @@
-import type { Grid } from '../engine/grid';
+import type { Candidates, Grid } from '../engine/grid';
+import { readMind } from './mind';
 import { openNetwork } from './network';
 import type { Network } from './network';
 import { think } from './think';
@@ -6,7 +7,7 @@ import type { ThinkingStep } from './think';
 
 export type SolverRequest = { run: number; givens: Grid };
 export type SolverMessage =
-  | ({ type: 'thought'; run: number } & ThinkingStep)
+  | ({ type: 'thought'; run: number; mind: Candidates } & Omit<ThinkingStep, 'network'>)
   | { type: 'download'; percent: number }
   | { type: 'error' };
 
@@ -29,8 +30,8 @@ async function solve({ run, givens }: SolverRequest): Promise<void> {
   try {
     network ??= openNetwork({ onPercent: (percent) => send({ type: 'download', percent }) });
     if (run !== current) return;
-    for await (const step of think(await network, givens)) {
-      send({ type: 'thought', run, ...step });
+    for await (const { network: numbers, ...step } of think(await network, givens)) {
+      send({ type: 'thought', run, mind: readMind(givens, numbers), ...step });
       // Let the next message (a new puzzle) in.
       await new Promise((resolve) => setTimeout(resolve));
       if (run !== current) return;

@@ -19,7 +19,8 @@ const fakeNetwork = (answers: readonly (readonly number[])[]): Network => ({
       const scores = digits.flatMap((digit) =>
         Array.from({ length: 9 }, (_, i) => (i === digit - 1 ? 9 : 0)),
       );
-      return Promise.resolve(Float32Array.from(scores));
+      const state = new Float32Array(81);
+      return Promise.resolve({ scores: Float32Array.from(scores), y: state, z: state });
     };
   },
 });

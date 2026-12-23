@@ -1,0 +1,133 @@
+{
+ "stamp": {
+  "tool": "sudoku_ml.solver.probe",
+  "version": "0.0.0",
+  "source_md5": "a53581258a752290c9ec8092aeb81d86",
+  "network_sha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
+  "network_log": "solver-early.json",
+  "python": "3.13.18",
+  "torch": "2.16.0",
+  "onnxruntime": "1.32.0",
+  "settings": {
+   "fit_puzzles": 800,
+   "fit_seed": 2000003,
+   "per_cell_puzzles": 2500,
+   "test_puzzles": 500,
+   "test_seed": 4000037,
+   "penalty": 0.0001,
+   "resamples": 500,
+   "shuffles": 10
+  }
+ },
+ "told_apart": [
+  {
+   "reads": "inner state",
+   "steps": {
+    "1": {
+     "value": 0.9898886124610001,
+     "low": 0.9894485389474182,
+     "high": 0.9903523039662112
+    },
+    "2": {
+     "value": 0.9890852633068373,
+     "low": 0.9885445251212974,
+     "high": 0.9895830018133809
+    },
+    "4": {
+     "value": 0.9881007891943233,
+     "low": 0.987535710770044,
+     "high": 0.9886603749991085
+    },
+    "8": {
+     "value": 0.9878569184699258,
+     "low": 0.9872798188025336,
+     "high": 0.9884124125741974
+    },
+    "16": {
+     "value": 0.9878018807806073,
+     "low": 0.987230777967636,
+     "high": 0.9883533892582949
+    }
+   }
+  },
+  {
+   "reads": "answer scores",
+   "steps": {
+    "1": {
+     "value": 0.9534581357293075,
+     "low": 0.9520616481814053,
+     "high": 0.954855328727969
+    },
+    "2": {
+     "value": 0.9431720833760753,
+     "low": 0.9412014956203074,
+     "high": 0.9449847068541138
+    },
+    "4": {
+     "value": 0.9371825043815027,
+     "low": 0.9350769304629153,
+     "high": 0.9390530258616758
+    },
+    "8": {
+     "value": 0.9359128659326171,
+     "low": 0.9339139826005389,
+     "high": 0.9378481279005763
+    },
+    "16": {
+     "value": 0.9355960595608305,
+     "low": 0.9336421516627508,
+     "high": 0.9375045706874272
+    }
+   }
+  },
+  {
+   "reads": "clues with the digit, counted on the whole board",
+   "steps": {
+    "1": {
+     "value": 0.7266122489937047,
+     "low": 0.7215556235572115,
+     "high": 0.7318790116853836
+    }
+   }
+  },
+  {
+   "reads": "inner state before training",
+   "steps": {
+    "1": {
+     "value": 0.5035615575385979,
+     "low": 0.5010958887331216,
+     "high": 0.5063825190882011
+    }
+   }
+  },
+  {
+   "reads": "one round before training, a probe per cell",
+   "steps": {
+    "1": {
+     "value": 0.5926705746445327,
+     "low": 0.5896064545087067,
+     "high": 0.595807338260302
+    }
+   }
+  },
+  {
+   "reads": "inner state, lists of other puzzles",
+   "steps": {
+    "1": {
+     "value": 0.5064064270120596,
+     "low": 0.49121371068769504,
+     "high": 0.5284904775474217
+    }
+   }
+  }
+ ],
+ "first_step": {
+  "digits_right": 0.9553,
+  "digits_right_if_all_impossible": 0.6111,
+  "cells_right": 0.6626,
+  "impossible_read_as_possible": 0.047,
+  "possible_left_out": 0.0559,
+  "possible_left_out_if_a_single_rules_it_out": 0.141,
+  "possible_left_out_otherwise": 0.0391
+ }
+}
