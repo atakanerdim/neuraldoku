@@ -45,6 +45,7 @@ describe('signing in', () => {
     ['another issuer', { iss: 'https://evil.example', resigned: true }],
     ['an old token', { exp: START / 1000 - 60, resigned: true }],
     ['a token for another sign-in', { nonce: 'other', resigned: true }],
+    ['a token without a signature', { alg: 'none' }],
   ])('refuses %s', async (_, forged) => {
     league.google.forged = forged;
     expect(await league.signIn('google-Ada')).toMatchObject({ error: 'sign_in_expired' });
@@ -74,6 +75,40 @@ describe('signing in', () => {
     expect((await finish(other)).status).toBe(403);
   });
 
+  test('stores nothing before Google has confirmed, and takes only its own state', async () => {
+    const before = await league.everything();
+    const { url } = await league.ask<{ url: string }>('POST /sign-in', {
+      body: { consent: CONSENT },
+    });
+    const back = new URL(league.google.choose(url, 'google-Ada'));
+    const state = back.searchParams.get('state')!;
+    const [body, proof] = state.split('.');
+    const changed = { ...JSON.parse(atob(body!)), until: Number.MAX_SAFE_INTEGER } as object;
+    for (const forged of ['', 'x', body!, `${btoa(JSON.stringify(changed))}.${proof}`]) {
+      back.searchParams.set('state', forged);
+      expect(await league.ask(`GET ${back.pathname}${back.search}`)).toMatchObject({
+        location: 'https://game.example/neuraldoku/#league/not-signed-in',
+      });
+    }
+    expect(await league.everything()).toBe(before);
+    back.searchParams.set('state', state);
+    const { location } = await league.ask<{ location: string }>(
+      `GET ${back.pathname}${back.search}`,
+    );
+    expect(location).toContain('#league/signed-in/');
+  });
+
+  test('two devices that sign in for the first time together get one player', async () => {
+    const both = await Promise.all([league.signIn('google-Ada'), league.signIn('google-Ada')]);
+    expect(both.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(await league.all('SELECT id FROM player')).toHaveLength(1);
+    await league.ask('POST /me/sign-out', {
+      session: both[0].session,
+      body: { everywhere: true },
+    });
+    expect((await league.ask('GET /me', { session: both[1].session })).status).toBe(401);
+  });
+
   test('is closed while there is no season', async () => {
     league.now = START - DAY;
     expect(await league.signIn('google-Ada')).toMatchObject({ error: 'no_season' });
@@ -90,15 +125,24 @@ describe('nicknames', () => {
 
   test('two cannot be confused', async () => {
     await league.player('Işık 10');
-    for (const nick of ['Işık 10', 'ISIK10', 'isik_io']) {
+    for (const nick of ['Işık 10', 'ISIK10', 'isik_io', 'lşlk 1O']) {
       expect(await choose(nick)).toMatchObject({ status: 409, error: 'nick_taken' });
     }
   });
 
-  test.each(['ab', 'x'.repeat(17), '<b>Ada</b>', '', null, 'Neuraldoku', 'f.u.c.k', 'S1KT1R'])(
-    'refuses %s',
-    async (nick) => expect((await choose(nick)).status).toBe(400),
-  );
+  test.each([
+    'ab',
+    'x'.repeat(17),
+    '<b>Ada</b>',
+    '',
+    null,
+    'Neuraldoku',
+    'f.u.c.k',
+    'S1KT1R',
+    'Аdа',
+    'Ada\u202e',
+    '𝟙𝟚𝟛♥',
+  ])('refuses %s', async (nick) => expect((await choose(nick)).status).toBe(400));
 
   test.each(['Ada', 'Çiğdem', 'Basiktaş', 'Müzik Kutusu', 'Søren-3'])('accepts %s', async (nick) =>
     expect(await choose(nick)).toMatchObject({ status: 200, nick }),

@@ -8,9 +8,13 @@ const TOKENS = 'https://oauth2.googleapis.com/token';
 const KEYS = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
-type Secrets = { state: string; nonce: string; verifier: string };
-
-export async function googlePage(env: Env, back: string, { state, nonce, verifier }: Secrets) {
+export async function googlePage(
+  env: Env,
+  back: string,
+  state: string,
+  nonce: string,
+  verifier: string,
+) {
   const url = new URL(PAGE);
   url.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
@@ -32,7 +36,8 @@ export async function googleAccount(
   env: Env,
   back: string,
   code: string,
-  { nonce, verifier }: Omit<Secrets, 'state'>,
+  nonce: string,
+  verifier: string,
   now: number,
 ): Promise<string> {
   const response = await fetch(TOKENS, {

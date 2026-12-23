@@ -16,11 +16,8 @@ export const randomToken = () => base64url(crypto.getRandomValues(new Uint8Array
 export const hash = async (text: string) =>
   base64url(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
 
-/**
- * Of the number of a Google account. Unlike a plain hash, only this server can compute it, so
- * nobody can find out whether a certain account plays by trying its number.
- */
-export async function fingerprint(env: Env, account: string) {
+/** A hash that only this server can compute. `purpose` keeps its uses apart. */
+async function keyed(env: Env, purpose: 'account' | 'state' | 'verifier', text: string) {
   const key = await crypto.subtle.importKey(
     'raw',
     encoder.encode(env.FINGERPRINT_KEY),
@@ -28,5 +25,28 @@ export async function fingerprint(env: Env, account: string) {
     false,
     ['sign'],
   );
-  return base64url(await crypto.subtle.sign('HMAC', key, encoder.encode(account)));
+  return base64url(await crypto.subtle.sign('HMAC', key, encoder.encode(`${purpose}:${text}`)));
+}
+
+/**
+ * Of the number of a Google account. Nobody else can find out whether a certain account plays by
+ * trying its number, as they could with a plain hash.
+ */
+export const fingerprint = (env: Env, account: string) => keyed(env, 'account', account);
+
+/** The secret of one sign-in that Google asks for at its end (PKCE). */
+export const verifierFor = (env: Env, nonce: string) => keyed(env, 'verifier', nonce);
+
+/** Text that comes back from outside, with proof that it was written here. */
+export async function sealed(env: Env, value: object): Promise<string> {
+  const text = base64url(encoder.encode(JSON.stringify(value)));
+  return `${text}.${await keyed(env, 'state', text)}`;
+}
+
+/** Null unless `text` was made by `sealed`. */
+export async function unsealed<Value>(env: Env, text: string): Promise<Value | null> {
+  const [body = '', proof] = text.split('.');
+  // Compared as hashes, so that the time this takes says nothing about the right proof.
+  if ((await hash(proof ?? '')) !== (await hash(await keyed(env, 'state', body)))) return null;
+  return JSON.parse(new TextDecoder().decode(fromBase64url(body))) as Value;
 }

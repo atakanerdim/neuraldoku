@@ -34,10 +34,16 @@ export async function playerIn({ env, now }: Context, request: Request): Promise
   return player;
 }
 
-export async function signOut({ env }: Context, request: Request) {
+/** `everywhere`: also on the player's other devices, for example a lost phone. */
+export async function signOut(
+  { env }: Context,
+  player: Player,
+  request: Request,
+  everywhere: boolean,
+) {
   const session = (request.headers.get('Authorization') ?? '').split(' ')[1] ?? '';
-  await env.DB.prepare('DELETE FROM session WHERE hash = ?')
-    .bind(await hash(session))
+  await env.DB.prepare('DELETE FROM session WHERE player = ? AND (? OR hash = ?)')
+    .bind(player.id, everywhere ? 1 : 0, await hash(session))
     .run();
   return {};
 }

@@ -50,15 +50,12 @@ CREATE TABLE session (
 ) WITHOUT ROWID;
 CREATE INDEX session_player ON session (player);
 
--- A sign-in under way. `ticket` stays in the browser that began it.
+-- A sign-in that Google has confirmed and the browser has yet to finish.
 CREATE TABLE sign_in (
+  -- The ticket stays in the browser that began; the code came to it through Google's page.
   ticket_hash TEXT PRIMARY KEY,
-  state_hash TEXT UNIQUE,
-  nonce TEXT NOT NULL,
-  verifier TEXT NOT NULL,
-  -- Filled in when the browser comes back from Google.
-  fingerprint TEXT,
-  code_hash TEXT,
+  code_hash TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
   consent TEXT,
   expires_at INTEGER NOT NULL
 ) WITHOUT ROWID;
@@ -80,7 +77,8 @@ CREATE TABLE game (
   review TEXT CHECK (review IN ('waiting', 'accepted', 'rejected')),
   UNIQUE (player, season, week, slot)
 ) WITHOUT ROWID;
-CREATE INDEX game_season ON game (season, week);
+-- Holds all that the ranking reads, so that it does not read the games as well.
+CREATE INDEX game_result ON game (season, week, state, player, review, hints, ms);
 
 -- Copies for measuring the models, without the player and without dates.
 CREATE TABLE model_game (

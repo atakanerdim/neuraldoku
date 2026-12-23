@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { parseGrid } from '../../web/src/engine/grid';
 import { solveUnique } from '../../web/src/engine/solver';
-import { League, LEVELS, MINUTE, START, WEEK, type Ranking } from './league';
+import { DAY, League, LEVELS, MINUTE, START, WEEK, type Ranking } from './league';
 
 let league: League;
 beforeAll(async () => {
@@ -132,6 +132,35 @@ describe('the ranking', () => {
     expect(await league.ask('GET /me', { session })).toMatchObject({
       places: { week: 2, season: 2 },
     });
+  });
+
+  test('a week is final once its last games are in', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    await league.play(ada, 0);
+    league.now = START + WEEK - MINUTE;
+    const late = await league.begin(bob, 0, 0.5);
+    const rows = async () => (await league.ask<Ranking>('GET /ranking?week=1')).rows.length;
+    league.now = START + WEEK + 60 * MINUTE;
+    expect(await rows()).toBe(1);
+    await league.hand(bob, late.id, late.moves);
+    // The list from before the end does not stay for good.
+    league.now = START + WEEK + 182 * MINUTE;
+    expect(await rows()).toBe(2);
+    const madeAt = async () => (await league.ask<{ madeAt: number }>('GET /ranking?week=1')).madeAt;
+    const made = await madeAt();
+    league.now += 5 * DAY;
+    expect(await madeAt()).toBe(made);
+  });
+
+  test('games sent twice at the same moment count once', async () => {
+    const ada = await league.player('Ada');
+    const starts = await Promise.all([league.begin(ada, 0), league.begin(ada, 0)]);
+    expect(starts[0].id).toBe(starts[1].id);
+    league.now += 60 * MINUTE;
+    const { id, moves } = starts[0];
+    const hinted = [[0, 'c'], ...moves];
+    const ends = await Promise.all([league.hand(ada, id, hinted), league.hand(ada, id, moves)]);
+    expect(ends[0]).toEqual(ends[1]);
   });
 
   test('a copied game waits for the owner', async () => {

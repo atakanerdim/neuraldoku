@@ -73,6 +73,7 @@ class Google {
       });
     }
     const given = this.codes.get(body.get('code')!);
+    this.codes.delete(body.get('code')!);
     const challenge = createHash('sha256').update(body.get('code_verifier')!).digest('base64url');
     if (!given || given.challenge !== challenge) return new Response('', { status: 400 });
     const { sub, nonce } = given;
@@ -252,7 +253,7 @@ export class League {
   /** The nicknames in the public ranking, from the top. */
   async nicks(week = 1) {
     // By then the ranking is worked out again.
-    this.now += 6 * MINUTE;
+    this.now += 31 * MINUTE;
     const { rows } = await this.ask<Ranking>(`GET /ranking?week=${week}`);
     return rows.map((row) => row.nick);
   }

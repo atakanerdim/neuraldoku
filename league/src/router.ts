@@ -25,9 +25,14 @@ async function bodyOf(request: Request): Promise<Record<string, unknown>> {
   throw new Refusal(400, 'bad_request');
 }
 
-/** Visitors behind one address share the limit. The address is only used as a key, in memory. */
+/**
+ * Visitors behind one address share the limit. The address is only used as a key, in memory. An
+ * IPv6 connection has countless addresses, which share their first half.
+ */
 async function limit(request: Request, { env }: Context) {
-  const key = request.headers.get('CF-Connecting-IP') ?? '';
+  const address = request.headers.get('CF-Connecting-IP') ?? '';
+  const start = [...address.split('::')[0]!.split(':'), '0', '0', '0', '0'];
+  const key = address.includes(':') ? start.slice(0, 4).join(':') : address;
   if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
     throw new Refusal(429, 'too_many_requests');
   }
@@ -62,7 +67,7 @@ async function route(request: Request, context: Context): Promise<unknown> {
     case 'DELETE /me':
       return leave(context, player);
     case 'POST /me/sign-out':
-      return signOut(context, request);
+      return signOut(context, player, request, (await bodyOf(request)).everywhere === true);
     case 'POST /me/nick':
       return chooseNick(context, player.id, (await bodyOf(request)).nick);
     case 'POST /me/consent': {

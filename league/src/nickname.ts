@@ -1,8 +1,19 @@
 import type { Context } from './env';
 import { Refusal } from './env';
 
+/** Letters that accents do not explain, and characters that are easily taken for others. */
 const LOOK_ALIKES: Record<string, string> = {
+  æ: 'ae',
+  đ: 'd',
+  ð: 'd',
+  ħ: 'h',
   ı: 'i',
+  ł: 'i',
+  l: 'i',
+  ø: 'o',
+  œ: 'oe',
+  ß: 'ss',
+  þ: 'th',
   '0': 'o',
   '1': 'i',
   '3': 'e',
@@ -17,10 +28,12 @@ export const keyOf = (nick: string) =>
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[\p{M}\s_.-]/gu, '')
-    .replace(/[ı013457]/g, (letter) => LOOK_ALIKES[letter]!);
+    .replace(/./gu, (letter) => LOOK_ALIKES[letter] ?? letter);
 
 /** Would look as if the game itself were speaking. */
-const RESERVED = ['neuraldoku', 'admin', 'moderator', 'official', 'google', 'cloudflare'];
+const RESERVED = ['neuraldoku', 'admin', 'moderator', 'official', 'google', 'cloudflare'].map(
+  keyOf,
+);
 /**
  * Only the plainest words, in English and Turkish; the rest is left to reports. Short words are
  * refused as a word of their own, because they are also parts of harmless ones.
@@ -44,7 +57,8 @@ export function readNick(input: unknown): { nick: string; key: string } {
   const nick = typeof input === 'string' ? input.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
   if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]*$/u.test(nick)) throw new Refusal(400, 'bad_nick');
   const key = keyOf(nick);
-  if ([...nick].length > 16 || [...key].length < 3) throw new Refusal(400, 'bad_nick');
+  // Only Latin letters: those of other alphabets can look the same, such as the Cyrillic a.
+  if ([...nick].length > 16 || !/^[a-z0-9]{3,}$/.test(key)) throw new Refusal(400, 'bad_nick');
   const words = nick.split(/[\s_.-]+/).map(keyOf);
   const refused =
     [...RESERVED, ...RUDE].some((word) => key.includes(word)) ||

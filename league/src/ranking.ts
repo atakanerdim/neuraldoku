@@ -1,13 +1,15 @@
 /**
- * Who is ahead: more puzzles solved, then fewer hints, then less time. The list is worked out at
- * most every five minutes, because reading every game on every visit would use up the free quota.
+ * Who is ahead: more puzzles solved, then fewer hints, then less time. Reading every game on every
+ * visit would use up the free quota, so a list is kept for a while once it has been worked out.
  */
 import type { Context } from './env';
 import { MINUTE } from './env';
-import { endOf, latestSeason, weekAt } from './season';
+import { GAME_LASTS } from './games';
+import { endOf, latestSeason, WEEK, weekAt } from './season';
 import type { Season } from './season';
 
-const LASTS = 5 * MINUTE;
+/** While games are still coming in. The whole season is longer to read and changes less. */
+const LASTS = { week: 5 * MINUTE, season: 30 * MINUTE };
 const SHOWN = 100;
 /** Beyond it players still see their results, but not their place. */
 const KEPT = 5000;
@@ -16,26 +18,31 @@ type Row = { player: string; nick: string | null; solved: number; hints: number;
 type List = { madeAt: number; rows: Row[] };
 
 /** `week` 0: the whole season. */
-async function listFor({ env, now }: Context, season: number, week: number): Promise<List> {
+async function listFor({ env, now }: Context, season: Season, week: number): Promise<List> {
+  // Games begun at the last moment may still come in for a while.
+  const final = (week ? season.starts_at + week * WEEK : endOf(season)) + GAME_LASTS + MINUTE;
+  const oldest = now > final ? final : now - (week ? LASTS.week : LASTS.season);
   const kept = await env.DB.prepare(
     'SELECT made_at, body FROM ranking WHERE season = ? AND week = ? AND made_at > ?',
   )
-    .bind(season, week, now - LASTS)
+    .bind(season.id, week, oldest)
     .first<{ made_at: number; body: string }>();
   if (kept) return { madeAt: kept.made_at, rows: JSON.parse(kept.body) as Row[] };
 
   const { results: rows } = await env.DB.prepare(
-    `SELECT game.player, iif(nick_hidden, NULL, nick) AS nick,
-            count(*) AS solved, sum(hints) AS hints, sum(ms) AS ms
-     FROM game JOIN player ON player.id = game.player
-     WHERE game.season = ?1 AND (?2 = 0 OR week = ?2) AND state = 'solved'
-       AND (review IS NULL OR review = 'accepted')
-     GROUP BY game.player ORDER BY solved DESC, hints, ms LIMIT ?3`,
+    `WITH result AS (
+       SELECT player, count(*) AS solved, sum(hints) AS hints, sum(ms) AS ms FROM game
+       WHERE season = ? AND week BETWEEN ? AND ? AND state = 'solved'
+         AND (review IS NULL OR review = 'accepted')
+       GROUP BY player ORDER BY solved DESC, hints, ms LIMIT ?
+     )
+     SELECT player, iif(nick_hidden, NULL, nick) AS nick, solved, hints, ms
+     FROM result JOIN player ON player.id = result.player ORDER BY solved DESC, hints, ms`,
   )
-    .bind(season, week, KEPT)
+    .bind(season.id, week || 1, week || season.weeks, KEPT)
     .all<Row>();
   await env.DB.prepare('INSERT OR REPLACE INTO ranking VALUES (?, ?, ?, ?)')
-    .bind(season, week, now, JSON.stringify(rows))
+    .bind(season.id, week, now, JSON.stringify(rows))
     .run();
   return { madeAt: now, rows };
 }
@@ -54,7 +61,7 @@ export async function ranking(context: Context, query: URLSearchParams) {
   const current = weekOf(season, context.now);
   const asked = Number(query.get('week') ?? current);
   const week = Number.isInteger(asked) && asked >= 0 && asked <= season.weeks ? asked : current;
-  const { madeAt, rows } = await listFor(context, season.id, week);
+  const { madeAt, rows } = await listFor(context, season, week);
   return {
     season: {
       number: season.id,
@@ -73,7 +80,7 @@ export async function ranking(context: Context, query: URLSearchParams) {
 /** The player's own place this week and in the season; null without a result that counts. */
 export async function placesOf(context: Context, player: string, season: Season) {
   const place = async (week: number) => {
-    const { rows } = await listFor(context, season.id, week);
+    const { rows } = await listFor(context, season, week);
     const index = rows.findIndex((row) => row.player === player);
     return index < 0 ? null : index + 1;
   };

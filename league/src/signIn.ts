@@ -8,10 +8,13 @@ import { readConsent } from './consent';
 import type { Context } from './env';
 import { DAY, MINUTE, Refusal } from './env';
 import { googleAccount, googlePage } from './google';
-import { fingerprint, hash, randomToken } from './secrets';
+import { fingerprint, hash, randomToken, sealed, unsealed, verifierFor } from './secrets';
 import { endOf, latestSeason, openSeason } from './season';
 
 const SIGN_IN_LASTS = 10 * MINUTE;
+
+/** Travels to Google and back, so that nothing is stored for people who never finish. */
+type State = { ticket: string; nonce: string; consent: Consent | null; until: number };
 
 /** Returns the ticket, and the address of Google's page to go to. */
 export async function beginSignIn(
@@ -19,23 +22,16 @@ export async function beginSignIn(
   back: string,
   body: { consent?: unknown },
 ) {
-  const consent = readConsent(body.consent);
   const ticket = randomToken();
-  const secrets = { state: randomToken(), nonce: randomToken(), verifier: randomToken() };
-  await env.DB.prepare(
-    `INSERT INTO sign_in (ticket_hash, state_hash, nonce, verifier, consent, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      await hash(ticket),
-      await hash(secrets.state),
-      secrets.nonce,
-      secrets.verifier,
-      consent && JSON.stringify(consent),
-      now + SIGN_IN_LASTS,
-    )
-    .run();
-  return { ticket, url: await googlePage(env, back, secrets) };
+  const state: State = {
+    ticket: await hash(ticket),
+    nonce: randomToken(),
+    consent: readConsent(body.consent),
+    until: now + SIGN_IN_LASTS,
+  };
+  const { nonce } = state;
+  const verifier = await verifierFor(env, nonce);
+  return { ticket, url: await googlePage(env, back, await sealed(env, state), nonce, verifier) };
 }
 
 /** Google sends the browser here. Returns the address in the game to go on to. */
@@ -45,20 +41,22 @@ export async function returnFromGoogle(
   query: URLSearchParams,
 ) {
   const page = (rest: string) => `${env.SITE_URL}#league/${rest}`;
-  // Taking the state out makes sure that it is used once.
-  const begun = await env.DB.prepare(
-    `UPDATE sign_in SET state_hash = NULL WHERE state_hash = ? AND expires_at > ?
-     RETURNING ticket_hash, nonce, verifier`,
-  )
-    .bind(await hash(query.get('state') ?? ''), now)
-    .first<{ ticket_hash: string; nonce: string; verifier: string }>();
-  const answer = query.get('code');
-  if (!begun || !answer) return page('not-signed-in');
   try {
-    const account = await googleAccount(env, back, answer, begun, now);
+    const state = await unsealed<State>(env, query.get('state') ?? '');
+    const answer = query.get('code');
+    if (!state || !answer || state.until < now) return page('not-signed-in');
+    const { ticket, nonce, consent, until } = state;
+    const verifier = await verifierFor(env, nonce);
+    const account = await googleAccount(env, back, answer, nonce, verifier, now);
     const code = randomToken();
-    await env.DB.prepare('UPDATE sign_in SET fingerprint = ?, code_hash = ? WHERE ticket_hash = ?')
-      .bind(await fingerprint(env, account), await hash(code), begun.ticket_hash)
+    await env.DB.prepare('INSERT OR REPLACE INTO sign_in VALUES (?, ?, ?, ?, ?)')
+      .bind(
+        ticket,
+        await hash(code),
+        await fingerprint(env, account),
+        consent && JSON.stringify(consent),
+        until,
+      )
       .run();
     return page(`signed-in/${code}`);
   } catch {
@@ -98,12 +96,14 @@ async function admit(context: Context, account: string, consent: Consent | null)
     .first();
   if (left) throw new Refusal(403, 'left_this_season');
   const id = randomToken();
-  await env.DB.prepare(
+  const added = await env.DB.prepare(
     `INSERT INTO player (id, fingerprint, season, consent_version, consented_at)
-     VALUES (?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
   )
     .bind(id, account, season.id, consent.version, context.now)
-    .run();
+    .first();
+  // Signed in on two devices at the same moment: the other one was first.
+  if (!added) return admit(context, account, consent);
   await agreeToModels(context, id, consent.models);
   return id;
 }
