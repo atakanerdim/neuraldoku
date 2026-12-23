@@ -1,0 +1,98 @@
+// Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { _android as android, expect } from '@playwright/test';
+
+const PACKAGE = 'app.neuraldoku.test';
+const APK = 'android/app/build/outputs/apk/debug/app-debug.apk';
+const PICTURES = 'test-results/android';
+
+await mkdir(PICTURES, { recursive: true });
+const [device] = await android.devices();
+assert(device, 'adb sees no device');
+const shell = async (command) => (await device.shell(command)).toString();
+const back = () => shell('input keyevent KEYCODE_BACK');
+const picture = async (name) => {
+  // The emulator's screen runs behind the page.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  await device.screenshot({ path: `${PICTURES}/${name}.png` });
+};
+
+async function open() {
+  await shell(`am start -W -n ${PACKAGE}/app.neuraldoku.MainActivity`);
+  const page = await (await device.webView({ pkg: PACKAGE })).page();
+  // Playwright shows every page in the light theme unless told not to.
+  await page.emulateMedia({ colorScheme: null });
+  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 60_000 });
+  return page;
+}
+
+/** The app or system window that is in front. */
+const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
+
+async function run() {
+  await device.installApk(APK);
+  const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
+  assert.equal(asked.trim(), '', 'the app asks for no Android permission');
+
+  let page = await open();
+  console.log(await page.evaluate(() => navigator.userAgent));
+  await picture('home');
+
+  await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await picture('game');
+  console.log('ok: a game starts');
+
+  await back();
+  await expect(page.getByRole('button', { name: /^Expert/ })).toBeVisible();
+  assert.match(await inFront(), new RegExp(PACKAGE));
+  console.log('ok: back returns to the previous page');
+
+  await back();
+  await expect.poll(inFront).not.toContain(PACKAGE);
+  console.log('ok: back leaves the app from the first page');
+
+  await shell(`am force-stop ${PACKAGE}`);
+  page = await open();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Resume' })).toBeVisible();
+  console.log('ok: the game is kept after the app is closed');
+
+  await page.getByRole('link', { name: 'Solver' }).click();
+  await page.getByRole('button', { name: 'Start thinking' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved):/, { timeout: 120_000 });
+  await picture('solver');
+  console.log('ok: the solver network runs');
+
+  await page.getByRole('link', { name: 'Records' }).click();
+  await page.getByRole('button', { name: 'Download records' }).click();
+  await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
+  await picture('share');
+  await back();
+  console.log('ok: the records open in the share sheet');
+
+  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(18, 23, 46)');
+  await shell('cmd uimode night yes');
+  await shell(`am force-stop ${PACKAGE}`);
+  page = await open();
+  await dark();
+  console.log('ok: the app starts in the dark theme');
+
+  await shell('cmd uimode night no');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(227, 233, 248)');
+  await shell('cmd uimode night yes');
+  await dark();
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await picture('dark');
+  console.log('ok: the open page follows a theme change');
+}
+
+try {
+  await run();
+} catch (error) {
+  await picture('failure');
+  console.error(await shell('logcat -d -t 200 *:W'));
+  throw error;
+} finally {
+  await device.close();
+}

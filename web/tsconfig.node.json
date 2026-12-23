@@ -15,5 +15,12 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "offline", "e2e", "readme"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "capacitor.config.ts",
+    "offline",
+    "e2e",
+    "readme"
+  ]
 }

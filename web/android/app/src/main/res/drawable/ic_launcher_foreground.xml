@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of web/public/favicon.svg, inside the 66dp circle that no launcher cuts off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="16"
+        android:pivotY="10"
+        android:scaleX="1.8"
+        android:scaleY="1.8"
+        android:translateX="38"
+        android:translateY="44">
+        <path
+            android:fillColor="#2746D8"
+            android:pathData="M2,10a9,9 0 1,1 18,0a9,9 0 1,1 -18,0z" />
+        <path
+            android:fillColor="#FF5FA8"
+            android:pathData="M12,10a9,9 0 1,1 18,0a9,9 0 1,1 -18,0z" />
+        <path
+            android:fillColor="#6B35B8"
+            android:pathData="M16,2.517a9,9 0 0,1 0,14.966a9,9 0 0,1 0,-14.966z" />
+    </group>
+</vector>

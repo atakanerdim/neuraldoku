@@ -13,5 +13,5 @@
 - Solver arena: `web/src/arena/results.json` holds measured numbers. If `network.onnx`, the techniques or the puzzles a seed gives change, a test fails until `cd web && npm run measure-arena` has run.
 - README pictures (`docs/images`) are drawn from the running app: `cd web && npm run readme:images` (needs uv). Redraw them when a page they show changes.
 - Numbers in `README.md` and `docs/technical-report.md` are tested against `ml/reports` (`ml/tests/test_docs.py`).
-- Installing the site and offline use: `docs/android.md`, tested in `web/e2e/offline.spec.ts`.
+- Installing the site, offline use and the Android app: `docs/android.md`. The site is tested in `web/e2e/offline.spec.ts`, the app on an emulator by `.github/workflows/android.yml`.
 - CI (`.github/workflows/ci.yml`) runs the same checks and the browser test on `main` and on pull requests.
