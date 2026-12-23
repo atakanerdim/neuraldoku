@@ -148,6 +148,11 @@
   min-height: 3em;
 }
 
+/* The same, so that the buttons above and the table below stay put while the results play. */
+.explanation {
+  min-height: 7.5em;
+}
+
 .table {
   width: 100%;
   margin-bottom: 1rem;
@@ -165,10 +170,12 @@
   border-bottom: 1px solid var(--line);
   text-align: left;
   font-weight: 400;
+  white-space: normal;
 }
 
 .table td,
-.table thead th:last-child {
+.table thead th:not(:first-child) {
+  padding-left: 0.75rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -305,6 +312,12 @@
   --series: var(--ink);
 }
 
+.knownLine {
+  --series: var(--ink);
+
+  stroke-width: 1.5;
+}
+
 .reference,
 .initialLine,
 .pinnedLine {
@@ -331,6 +344,18 @@
 .validationPoint {
   fill: none;
   stroke: var(--player);
+}
+
+.nextPoint {
+  fill: var(--model);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.miss {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 2.5;
 }
 
 .mistakeRegion {
@@ -363,6 +388,43 @@
   stroke: var(--error);
 }
 
+/* Player models. The results come first; on a wide screen the controls sit to their left. */
+.modelWorkspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.section > .modelWorkspace,
+.modelWorkspace + div {
+  margin-top: 1.25rem;
+}
+
+.beliefs {
+  max-width: 44rem;
+}
+
+/* On an upright phone the chart stays in view while a slider further down is moved. */
+@media (max-width: 45.99rem) and (min-height: 35rem) {
+  .modelWorkspace > .results {
+    display: contents;
+  }
+
+  .beliefs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--ground);
+  }
+
+  /* Whatever gets the focus is scrolled to below the chart, not behind it. */
+  .modelWorkspace :is(.explanation, .controls *) {
+    scroll-margin-top: 21rem;
+  }
+}
+
 /* On narrow screens the results come first; otherwise the effect of an experiment is off screen. */
 @media (max-width: 45.99rem) {
   /* The drawings shrink to the width of the screen, and their text with them. */
@@ -386,6 +448,20 @@
   }
 
   .workspace > :nth-child(3) {
+    grid-column: 2;
+  }
+
+  .modelWorkspace {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.5rem 2rem;
+  }
+
+  .modelWorkspace > .controls {
+    grid-row: 1;
+  }
+
+  .modelWorkspace > .results {
     grid-column: 2;
   }
 }

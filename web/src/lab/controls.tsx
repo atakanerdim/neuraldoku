@@ -51,17 +51,26 @@ interface StepSliderProps extends FieldProps {
   value: number;
   /** The stops of the slider, smallest first. */
   steps: readonly number[];
+  format?: (value: number) => string;
   onChange: (value: number) => void;
 }
 
 /** A slider for values that are not evenly spaced (such as the learning rate). */
-export function StepSlider({ label, hint, disabled, value, steps, onChange }: StepSliderProps) {
+export function StepSlider({
+  label,
+  hint,
+  disabled,
+  value,
+  steps,
+  format = formatNumber,
+  onChange,
+}: StepSliderProps) {
   const id = useId();
   return (
     <div className={styles.field}>
       <div className={styles.sliderHead}>
         <label htmlFor={id}>{label}</label>
-        <span>{formatNumber(value)}</span>
+        <span>{format(value)}</span>
       </div>
       <input
         id={id}
@@ -70,7 +79,7 @@ export function StepSlider({ label, hint, disabled, value, steps, onChange }: St
         max={steps.length - 1}
         value={steps.indexOf(value)}
         disabled={disabled}
-        aria-valuetext={formatNumber(value)}
+        aria-valuetext={format(value)}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(event) => onChange(steps[Number(event.target.value)]!)}
       />

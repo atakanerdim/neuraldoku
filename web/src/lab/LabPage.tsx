@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { GameStore } from '../game/storage';
 import styles from './Lab.module.css';
+import { attemptsOf } from '../predict/attempts';
+import type { Attempt } from '../predict/types';
+import { PlayerModelSection } from './PlayerModelSection';
 import { RaceSection } from './RaceSection';
 import { latestMoves, type Move } from './ml/gameData';
 import { TrainingSection } from './TrainingSection';
 
 export default function LabPage({ store }: { store: GameStore }) {
-  const [moves, setMoves] = useState<Move[] | null>(null);
+  const [records, setRecords] = useState<{ moves: Move[]; attempts: Attempt[] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     store
       .all()
-      .then((games) => setMoves(latestMoves(games)))
+      .then((games) => setRecords({ moves: latestMoves(games), attempts: attemptsOf(games) }))
       .catch(() => {
         setFailed(true);
-        setMoves([]);
+        setRecords({ moves: [], attempts: [] });
       });
   }, [store]);
 
@@ -22,19 +25,24 @@ export default function LabPage({ store }: { store: GameStore }) {
     <main className={styles.lab}>
       <h1>ML lab</h1>
       <p>
-        Play with how models learn: the same kind of models the game uses to predict you. Everything
-        is computed in your browser.
+        Play with how models learn: from small networks to the very models the game uses to predict
+        you. Everything is computed in your browser.
       </p>
       <p className={styles.notice}>
         The race and the ready-made experiments use generated data, not real games: we made up the
-        rule behind it, so we can see whether the model finds it. In part 2 you can also train on
+        rule behind it, so we can see whether the model finds it. In parts 2 and 3 you can also use
         your own moves. They stay in this browser.
       </p>
       <RaceSection />
       {failed && (
         <p role="alert">Your records could not be read, so only generated data is available.</p>
       )}
-      {moves && <TrainingSection moves={moves} />}
+      {records && (
+        <>
+          <TrainingSection moves={records.moves} />
+          <PlayerModelSection attempts={records.attempts} />
+        </>
+      )}
     </main>
   );
 }

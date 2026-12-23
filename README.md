@@ -55,7 +55,8 @@ arena it meets two solvers that do know the rules, on the same puzzle.
 
 The lab trains small models in front of you. Race four optimizers down the same error surface,
 change the learning rate, break the training on purpose, and see why it broke. With enough games
-played, the lab trains on your own moves.
+played, the lab trains on your own moves. It also opens up the models that guess your chances: change
+what they assume, decide whether the next move is right, and see the estimate move.
 
 <p align="center">
   <img src="docs/images/lab.png" width="800" alt="The lab: SGD, momentum, RMSProp and Adam take different paths to the lowest point of the same error surface.">
