@@ -68,6 +68,9 @@ technique you find hardest right about 85% of the time. You can move that target
 a level yourself, play the daily puzzle that is the same for everyone, or race a “ghost”: a
 simulated player with your speed and your weak spots.
 
+Before every game the app forecasts how long it will take you, with a range that narrows as it gets
+to know you. At the end it shows your real time next to it, and says so when it was wrong.
+
 ## How the pieces connect
 
 The game and everything that learns from you form one loop. The profile and the lab show what happens

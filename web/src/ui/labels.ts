@@ -63,6 +63,13 @@ export const cellName = (cell: number) => `Row ${rowOf(cell) + 1}, column ${colO
 
 export const formatPercent = (chance: number) => `${Math.round(chance * 100)}%`;
 
+/** Whole minutes, in words: "14 min", "1 h 5 min". */
+export function formatMinutes(ms: number): string {
+  const total = Math.round(ms / 60_000);
+  if (total < 60) return `${total} min`;
+  return `${Math.floor(total / 60)} h` + (total % 60 > 0 ? ` ${total % 60} min` : '');
+}
+
 export function formatTime(ms: number): string {
   const total = Math.floor(ms / 1000);
   const two = (n: number) => String(n).padStart(2, '0');

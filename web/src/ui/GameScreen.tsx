@@ -8,6 +8,7 @@ import type { Pace } from '../predict/stuck';
 import type { GameChoice } from '../predict/decision';
 import { Board } from './Board';
 import type { Highlight } from './Board';
+import { ForecastNote } from './Forecast';
 import { HintOffer } from './HintOffer';
 import { HintPanel } from './HintPanel';
 import { hintViews } from './hintText';
@@ -159,6 +160,12 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
             <button type="button" onClick={() => (playing ? session.pause() : session.resume())}>
               {playing ? 'Pause' : 'Resume'}
             </button>
+            {session.record.forecast && (
+              <ForecastNote
+                forecast={session.record.forecast}
+                level={session.record.puzzle.level}
+              />
+            )}
           </>
         )}
       </div>

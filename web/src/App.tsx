@@ -13,6 +13,7 @@ import { useDaily } from './daily/useDaily';
 import { saveBreaks } from './break/breaks';
 import { weakestDemand } from './engine/choose';
 import type { Puzzle } from './engine/generator';
+import { formatGrid } from './engine/grid';
 import type { GameRecord } from './game/events';
 import { randomSeed } from './engine/random';
 import { freshPuzzle, newPuzzle } from './game/newPuzzle';
@@ -22,6 +23,7 @@ import { newRecord } from './game/state';
 import type { GameStore } from './game/storage';
 import { chancesFor, DECISION_MODEL, loadTarget, saveTarget } from './predict/decision';
 import type { GameChoice } from './predict/decision';
+import { forecastTime } from './predict/forecast';
 import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
 import { ProfilePage } from './profile/ProfilePage';
@@ -105,6 +107,8 @@ export function App({ store, games }: Props) {
     const { puzzle, choice } = await puzzleFor(wanted);
     active?.abandon();
     player.current ??= crypto.randomUUID();
+    const past = await store.all().catch(() => games);
+    const givens = formatGrid(puzzle.givens);
     const record = newRecord(puzzle, {
       id: crypto.randomUUID(),
       player: player.current,
@@ -112,8 +116,8 @@ export function App({ store, games }: Props) {
       daily: day,
       broke: typeof wanted === 'object' ? wanted.broke : undefined,
       choice,
+      forecast: forecastTime({ givens, level: puzzle.rating.level }, past) ?? undefined,
     });
-    const past = await store.all().catch(() => games);
     const pastPace = learnPace(past);
     const game =
       wanted === 'race'
