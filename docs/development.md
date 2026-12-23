@@ -10,6 +10,8 @@
 - Event log format: `web/src/game/events.ts`; sample shared with `ml/`: `shared/event-log-sample.json`.
 - Counting rule (log → attempts): `web/src/predict/attempts.ts` and `ml/src/sudoku_ml/event_log.py`; both are tested on `shared/counting-rules-sample.json`, written by hand.
 - Prediction interface: `web/src/predict/types.ts`. `shared/player-models-sample.json` tests that it gives the same numbers as Python; if a Python model changes: `cd ml && uv run python tests/test_web_sample.py`.
+- Simulated players: built from `shared/starting-parameters.json` and `shared/game-moves.json`, which `web/src/predict/simulation.test.ts` writes. When they change, run the comparisons in section 10 of `docs/technical-report.md` again.
+- Records of real players: `ml/records/`, ignored by git. They must never enter the repository. The command is in `ml/README.md`.
 - Solver arena: `web/src/arena/results.json` holds measured numbers. If `network.onnx`, the techniques or the puzzles a seed gives change, a test fails until `cd web && npm run measure-arena` has run.
 - The whole loop with simulated players: `web/src/loop`. `ml/reports/loop.json` holds the measured numbers. If the picking rule, the decision model or the puzzles change, a test fails until `cd web && npm run measure-loop` has run (about 4 minutes); then update section 6 of the technical report.
 - The solver network's “pencil marks”: `web/src/solver/probe.json` belongs to one `network.onnx`. If the network changes, a test fails until `cd ml && uv run python -m sudoku_ml.solver.probe reports/<log of the network>.json` has run.

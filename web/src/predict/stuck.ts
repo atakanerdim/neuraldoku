@@ -57,12 +57,12 @@ const LONGEST_SILENT_MOVE = 30;
 
 /** Expected number of events within one move length. */
 type Rates = { place: number; doubt: number; note: number };
-const FLOWING: Rates = { place: 1, doubt: 0.05, note: 0.5 };
-const STUCK: Rates = { place: 0.15, doubt: 0.2, note: 0.25 };
+export const FLOWING: Rates = { place: 1, doubt: 0.05, note: 0.5 };
+export const STUCK: Rates = { place: 0.15, doubt: 0.2, note: 0.25 };
 
 /** Rate of switching state within one move length. */
-const GETTING_STUCK = 0.05;
-const RECOVERING = 0.1;
+export const GETTING_STUCK = 0.05;
+export const RECOVERING = 0.1;
 
 /** Chance of being stuck at the start of the game and after a hint. */
 export const START = 0.1;
@@ -99,7 +99,10 @@ const PACE_MEMORY = 100;
 /** Times are capped at this multiple of the expected one; a move spent stuck must not skew pace. */
 const LONGEST_RATIO = 4;
 
-function updatePace({ slowness, moves }: Pace, seconds: number, kind: MoveKind): Pace {
+/** How long a digit took, and what the easiest next digit needed at that moment. */
+export type DigitTime = { seconds: number; kind: MoveKind };
+
+function updatePace({ slowness, moves }: Pace, { seconds, kind }: DigitTime): Pace {
   const ratio = Math.min(seconds / MOVE_SECONDS[kind], LONGEST_RATIO * slowness);
   const weight = 1 / (Math.min(moves, PACE_MEMORY) + PRIOR_MOVES + 1);
   return { slowness: slowness + weight * (ratio - slowness), moves: moves + 1 };
@@ -109,31 +112,39 @@ function updatePace({ slowness, moves }: Pace, seconds: number, kind: MoveKind):
  * Collects the times between consecutive digits. The time before the first digit, spent reading
  * the board, and stretches in which help was given are left out.
  */
+export class DigitTimer {
+  private from: number | null = null;
+
+  /** `before`: the game when the event happened. */
+  observe(event: GameEvent, before: GameState): DigitTime | null {
+    if (event.type === 'hint' || event.type === 'check') this.from = null;
+    if (event.type !== 'place') return null;
+    const { from } = this;
+    this.from = event.t;
+    if (from === null) return null;
+    return { seconds: (event.t - from) / 1000, kind: easiestMoveOf(before) };
+  }
+}
+
 class PaceMeter {
   pace: Pace;
-  private from: number | null = null;
+  private readonly timer = new DigitTimer();
 
   constructor(pace: Pace) {
     this.pace = pace;
   }
 
-  /** `before`: the game when the event happened. */
   observe(event: GameEvent, before: GameState) {
-    if (event.type === 'hint' || event.type === 'check') this.from = null;
-    if (event.type !== 'place') return;
-    if (this.from !== null) {
-      const seconds = (event.t - this.from) / 1000;
-      this.pace = updatePace(this.pace, seconds, easiestMoveOf(before));
-    }
-    this.from = event.t;
+    const time = this.timer.observe(event, before);
+    if (time) this.pace = updatePace(this.pace, time);
   }
 }
 
 /** Judged by the whole board, not by the cell the player fills: so were the measured times. */
 const easiestMoveOf = (state: GameState) => easiestMove(candidatesOf(correctPart(state)));
 
-/** Learns the player's pace from their games, given oldest first. */
-export function learnPace(games: readonly GameRecord[]): Pace {
+/** Learns the player's pace from their games, given oldest first. `start`: what was known before. */
+export function learnPace(games: readonly GameRecord[], start: Pace = NEW_PLAYER): Pace {
   return games.reduce((pace, game) => {
     const meter = new PaceMeter(pace);
     let state = replay({ ...game, events: [] });
@@ -142,7 +153,7 @@ export function learnPace(games: readonly GameRecord[]): Pace {
       state = apply(state, event);
     }
     return meter.pace;
-  }, NEW_PLAYER);
+  }, start);
 }
 
 /** Deliberately ignores that a digit is wrong: an offer must not give the mistake away. */
@@ -164,6 +175,11 @@ const PRIORITY: readonly Observation[] = ['silence', 'note', 'doubt', 'place'];
 
 const secondsForNextMove = (state: GameState): number =>
   Math.min(MOVE_SECONDS[easiestMoveOf(state)], LONGEST_SILENT_MOVE);
+
+/** One second of the game: what was seen, and its length in the player's own moves. */
+export type Tick = { seen: Observation; moves: number };
+/** `tick` is null while the player reads a hint: that second says nothing about being stuck. */
+type OnTick = (t: number, tick: Tick | null) => void;
 
 /** Follows a game second by second through its event log. Used for live and past games alike. */
 export class StuckTracker {
@@ -193,7 +209,7 @@ export class StuckTracker {
   }
 
   /** Reads the new events in the log and processes the seconds completed up to `elapsed`. */
-  update(events: readonly GameEvent[], elapsed: number, onTick?: (t: number) => void) {
+  update(events: readonly GameEvent[], elapsed: number, onTick?: OnTick) {
     for (; this.read < events.length; this.read++) {
       const event = events[this.read]!;
       this.closeTicks(event.t, onTick);
@@ -219,18 +235,20 @@ export class StuckTracker {
     if (seen !== 'note') this.moveSeconds = secondsForNextMove(this.state);
   }
 
-  private closeTicks(until: number, onTick?: (t: number) => void) {
+  private closeTicks(until: number, onTick?: OnTick) {
     while ((this.ticks + 1) * TICK <= until) {
       this.ticks++;
+      let tick: Tick | null = null;
       if (!this.helped) {
         const seconds = this.started
           ? this.moveSeconds
           : Math.max(this.moveSeconds, this.firstMoveSeconds);
         const moves = TICK / 1000 / (seconds * this.meter.pace.slowness);
         this.stuck = filterStep(this.stuck, this.seen, moves);
+        tick = { seen: this.seen, moves };
       }
       this.seen = 'silence';
-      onTick?.(this.ticks * TICK);
+      onTick?.(this.ticks * TICK, tick);
     }
   }
 }

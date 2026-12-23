@@ -49,11 +49,12 @@ export class KnowledgeTracker implements PlayerTracker {
   observe({ technique, success }: Attempt) {
     const skill = this.skill(technique);
     const before = this.knownProbability(technique);
-    const chance = successProbability(skill, before);
     // Bayes' rule: chance that they knew the technique in this attempt, given the outcome.
-    const after = success
-      ? (before * (1 - skill.slip)) / chance
-      : (before * skill.slip) / (1 - chance);
+    const knew = before * (success ? 1 - skill.slip : skill.slip);
+    const didNot = (1 - before) * (success ? skill.guess : 1 - skill.guess);
+    // Dividing by the sum itself keeps the result from rounding to more than 1, which would grow
+    // with every further failure.
+    const after = knew / (knew + didNot);
     // If they did not know it, this attempt may have taught it.
     this.known.set(technique, after + (1 - after) * skill.learn);
   }

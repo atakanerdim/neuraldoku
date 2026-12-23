@@ -18,19 +18,31 @@ def load(name: str) -> dict[str, Any]:
     return report
 
 
-def comparison_rows(name: str) -> list[str]:
+def comparison_rows(name: str, measure: str = "log_loss") -> list[str]:
     """The table of log losses in Markdown, the best model of each column in bold."""
     columns = [load(name)["tables"][world] for world in WORLDS]
     # The last row is the true probability, which is not a model.
-    best = [min(row["log_loss"] for row in column[:-1]) for column in columns]
+    best = [min(row[measure] for row in column[:-1]) for column in columns]
     rows = []
     for same_model in zip(*columns, strict=True):
         cells = [
-            f"**{row['log_loss']:.3f}**" if row["log_loss"] == lowest else f"{row['log_loss']:.3f}"
+            f"**{row[measure]:.3f}**" if row[measure] == lowest else f"{row[measure]:.3f}"
             for row, lowest in zip(same_model, best, strict=True)
         ]
         rows.append(f"| {same_model[0]['model']} | {' | '.join(cells)} |")
     return rows
+
+
+def study_size_rows() -> list[str]:
+    """In how many of 100 simulated studies the right model won clearly."""
+    report = load("study-size.json")
+    assert report["stamp"]["settings"]["repeats"] == 100
+    right = {(r["games"], r["players"], r["world"]): r["right"] for r in report["sizes"]}
+    sizes = dict.fromkeys((games, players) for games, players, _ in right)
+    return [
+        f"| {players} | {games} | {' | '.join(str(right[games, players, w]) for w in WORLDS)} |"
+        for games, players in sizes
+    ]
 
 
 def solver_rows() -> list[str]:
@@ -135,6 +147,24 @@ def percent(share: float) -> str:
 @pytest.mark.parametrize("name", ["simulation.json", "simulation-30-players.json"])
 def test_comparison_tables_match_the_report(name: str) -> None:
     assert "\n".join(comparison_rows(name)) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_advanced_moves_table_matches_the_report() -> None:
+    rows = comparison_rows("simulation.json", "log_loss_advanced_moves")
+    assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_study_size_table_matches_the_report() -> None:
+    assert "\n".join(study_size_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_study_size_text_matches_the_report() -> None:
+    sizes = load("study-size.json")["sizes"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    [five] = [r for r in sizes if (r["world"], r["players"], r["games"]) == ("bkt", 5, 10)]
+    assert f"won clearly in {five['wrong']} of 100 such studies" in text
+    most_wrong = max(row["wrong"] for row in sizes if row["players"] >= 20)
+    assert f"won clearly in at most {most_wrong} of 100" in text
 
 
 def test_solver_table_matches_the_report() -> None:
