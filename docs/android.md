@@ -23,4 +23,36 @@ GitHub Pages serves it at https://atakanerdim.github.io/neuraldoku/. After every
 
 ## The APK
 
-Not in the repository yet: it is added once it has been built and tried on an emulator.
+Capacitor puts the built pages into an Android app, `web/android`. The app asks for no Android permission, not even internet access, so it cannot send anything.
+
+`.github/workflows/android.yml` builds it and tries it on an emulator (`web/e2e-android/app.mjs`) when the Android side changes. To build it on a computer with the Android SDK and JDK 21:
+
+```bash
+cd web
+npm run build:android
+cd android && ./gradlew assembleDebug
+```
+
+The test APK is called "Neuraldoku test", has its own ID (`….test`) and a throwaway key. It installs next to the real app. A newer test APK may need the old one removed first.
+
+### Fixed once people have the app
+
+- **App ID** `app.neuraldoku`. Android treats another ID as another app.
+- **Signing key.** Android accepts an update only if it is signed with the same key. A lost key means that nobody can update; a leaked key means that others can publish fake updates.
+- **Page address inside the app** (`https://localhost`, Capacitor's default). The records are stored under it.
+
+### Signing a release
+
+The key never enters the repository (`.gitignore` blocks key files). It is made once, before the first release, and kept in a password manager with one copy elsewhere. The command asks for a password. The certificate, which everyone who has the APK can read, says only "Neuraldoku":
+
+```bash
+keytool -genkeypair -keystore neuraldoku.p12 -storetype PKCS12 -alias neuraldoku -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Neuraldoku"
+```
+
+For each release, raise `versionCode` and `versionName` in `web/android/app/build.gradle`, then build with the key:
+
+```bash
+export NEURALDOKU_KEYSTORE=/path/to/neuraldoku.p12
+read -rs NEURALDOKU_KEYSTORE_PASSWORD && export NEURALDOKU_KEYSTORE_PASSWORD
+cd web && npm run build:android && cd android && ./gradlew assembleRelease
+```
