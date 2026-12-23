@@ -35,8 +35,12 @@ class SkillParameters:
     def after_outcome(self, known: float, success: bool) -> float:
         """Bayes' rule: chance that they knew the technique in this attempt, given the outcome."""
         if success:
-            return known * (1 - self.slip) / self.success_probability(known)
-        return known * self.slip / (1 - self.success_probability(known))
+            knew, did_not = known * (1 - self.slip), (1 - known) * self.guess
+        else:
+            knew, did_not = known * self.slip, (1 - known) * (1 - self.guess)
+        # Dividing by the sum itself keeps the result from rounding to more than 1. With
+        # 1 - success_probability(known) it could, and every further failure would add to that.
+        return knew / (knew + did_not)
 
     def after_practice(self, known: float) -> float:
         """After the attempt, a player who did not know it may have learned it (`learn`)."""

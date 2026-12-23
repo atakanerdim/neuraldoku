@@ -1,7 +1,8 @@
-"""Compares all models on the same players and writes a stamped report.
+"""Compares all models on the same simulated players and writes a stamped report.
 
-Simulated players: uv run python -m sudoku_ml.compare --output reports/simulation.json
-Game records     : uv run python -m sudoku_ml.compare --log records1.json records2.json
+    uv run python -m sudoku_ml.compare --output reports/simulation.json
+
+`compare` itself takes any players; player_report.py calls it for records of real games.
 """
 
 import argparse
@@ -27,7 +28,6 @@ from sudoku_ml.evaluation import (
     loss_on_advanced_moves,
     score,
 )
-from sudoku_ml.event_log import load_histories
 from sudoku_ml.models.base import Predictor
 from sudoku_ml.models.baseline import TechniqueRate
 from sudoku_ml.models.bkt import BayesianKnowledgeTracing
@@ -52,11 +52,12 @@ def compare(
     folds: int,
     seed: int,
     truth: PlayerPredictions | None = None,
+    models: Sequence[Callable[[], Predictor]] = MODELS,
 ) -> list[dict[str, Any]]:
     """One row per model. The first model is the baseline that differences are measured against."""
     predictions = {
         make_model().name: cross_validate(make_model, histories, folds, seed)
-        for make_model in MODELS
+        for make_model in models
     }
     behind = find_lead(predictions, histories, seed).behind
     if truth is not None:
@@ -94,17 +95,25 @@ def tool_stamp(tool: str, settings: dict[str, int]) -> dict[str, Any]:
 
 def format_table(rows: Sequence[dict[str, Any]]) -> str:
     lines = [
-        "| Model | Log loss | Gap to baseline (95% interval) | Brier | AUC | Calibration error |",
-        "|---|---|---|---|---|---|",
+        "| Model | Log loss | Gap to baseline (95% interval) | Gap to best (95% interval) "
+        "| Log loss, advanced moves | Brier | AUC | Calibration error |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
-        gap = row["log_loss_vs_baseline"]
+        advanced = row["log_loss_advanced_moves"]
         lines.append(
             f"| {row['model']} | {row['log_loss']:.4f} "
-            f"| {gap['value']:+.4f} ({gap['low']:+.4f}, {gap['high']:+.4f}) "
+            f"| {format_gap(row['log_loss_vs_baseline'])} | {format_gap(row['log_loss_vs_best'])} "
+            f"| {'none' if advanced is None else format(advanced, '.4f')} "
             f"| {row['brier']:.4f} | {row['auc']:.3f} | {row['calibration_error']:.3f} |"
         )
     return "\n".join(lines)
+
+
+def format_gap(gap: dict[str, float] | None) -> str:
+    if gap is None:
+        return "none"
+    return f"{gap['value']:+.4f} ({gap['low']:+.4f}, {gap['high']:+.4f})"
 
 
 def compare_world(name: str, settings: dict[str, int]) -> list[dict[str, Any]]:
@@ -128,29 +137,8 @@ def compare_simulated(players: int, games: int, folds: int, seed: int) -> dict[s
     }
 
 
-def compare_logs(paths: Sequence[Path], folds: int, seed: int) -> dict[str, Any]:
-    histories = load_histories(paths)
-    if len(histories) < folds:
-        raise SystemExit(
-            f"The records hold {len(histories)} players, at least {folds} are needed: each player "
-            "is predicted by a model that learned only from other players."
-        )
-    return {
-        "data": "event-log",
-        "files_md5": {
-            path.name: hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-            for path in paths
-        },
-        "players": len(histories),
-        "attempts": sum(len(history.attempts) for history in histories),
-        "stamp": tool_stamp("compare", {"folds": folds, "seed": seed}),
-        "tables": {"records": compare(histories, folds, seed)},
-    }
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compares the player prediction models.")
-    parser.add_argument("--log", type=Path, nargs="+", help="record files downloaded from the game")
     parser.add_argument("--players", type=int, default=300, help="number of simulated players")
     parser.add_argument("--games", type=int, default=10, help="games per simulated player")
     parser.add_argument("--folds", type=int, default=5)
@@ -158,11 +146,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="file to write the JSON report to")
     options = parser.parse_args()
 
-    if options.log:
-        report = compare_logs(options.log, options.folds, options.seed)
-    else:
-        report = compare_simulated(options.players, options.games, options.folds, options.seed)
-        print(WARNING)
+    report = compare_simulated(options.players, options.games, options.folds, options.seed)
+    print(WARNING)
     for name, rows in report["tables"].items():
         print(f"\n{name}\n{format_table(rows)}")
     print(f"\nTool stamp: {json.dumps(report['stamp'])}")

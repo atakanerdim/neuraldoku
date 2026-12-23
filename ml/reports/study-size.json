@@ -1,0 +1,377 @@
+{
+ "data": "simulated",
+ "warning": "SIMULATED DATA: these numbers say nothing about real players.",
+ "stamp": {
+  "tool": "sudoku_ml.study_size",
+  "version": "0.0.0",
+  "source_md5": "ff8ad94d0b7308744421d6db950123b9",
+  "python": "3.13.18",
+  "torch": "2.16.0",
+  "settings": {
+   "repeats": 100,
+   "folds": 5
+  }
+ },
+ "sizes": [
+  {
+   "world": "markov",
+   "games": 1,
+   "players": 5,
+   "right": 9,
+   "wrong": 0,
+   "open": 91
+  },
+  {
+   "world": "markov",
+   "games": 1,
+   "players": 10,
+   "right": 16,
+   "wrong": 1,
+   "open": 83
+  },
+  {
+   "world": "markov",
+   "games": 1,
+   "players": 20,
+   "right": 27,
+   "wrong": 0,
+   "open": 73
+  },
+  {
+   "world": "markov",
+   "games": 1,
+   "players": 40,
+   "right": 57,
+   "wrong": 0,
+   "open": 43
+  },
+  {
+   "world": "markov",
+   "games": 1,
+   "players": 80,
+   "right": 98,
+   "wrong": 0,
+   "open": 2
+  },
+  {
+   "world": "markov",
+   "games": 3,
+   "players": 5,
+   "right": 20,
+   "wrong": 0,
+   "open": 80
+  },
+  {
+   "world": "markov",
+   "games": 3,
+   "players": 10,
+   "right": 51,
+   "wrong": 0,
+   "open": 49
+  },
+  {
+   "world": "markov",
+   "games": 3,
+   "players": 20,
+   "right": 90,
+   "wrong": 0,
+   "open": 10
+  },
+  {
+   "world": "markov",
+   "games": 3,
+   "players": 40,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "markov",
+   "games": 3,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "markov",
+   "games": 10,
+   "players": 5,
+   "right": 85,
+   "wrong": 0,
+   "open": 15
+  },
+  {
+   "world": "markov",
+   "games": 10,
+   "players": 10,
+   "right": 99,
+   "wrong": 0,
+   "open": 1
+  },
+  {
+   "world": "markov",
+   "games": 10,
+   "players": 20,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "markov",
+   "games": 10,
+   "players": 40,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "markov",
+   "games": 10,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "bkt",
+   "games": 1,
+   "players": 5,
+   "right": 1,
+   "wrong": 2,
+   "open": 97
+  },
+  {
+   "world": "bkt",
+   "games": 1,
+   "players": 10,
+   "right": 0,
+   "wrong": 2,
+   "open": 98
+  },
+  {
+   "world": "bkt",
+   "games": 1,
+   "players": 20,
+   "right": 0,
+   "wrong": 1,
+   "open": 99
+  },
+  {
+   "world": "bkt",
+   "games": 1,
+   "players": 40,
+   "right": 2,
+   "wrong": 2,
+   "open": 96
+  },
+  {
+   "world": "bkt",
+   "games": 1,
+   "players": 80,
+   "right": 20,
+   "wrong": 1,
+   "open": 79
+  },
+  {
+   "world": "bkt",
+   "games": 3,
+   "players": 5,
+   "right": 0,
+   "wrong": 6,
+   "open": 94
+  },
+  {
+   "world": "bkt",
+   "games": 3,
+   "players": 10,
+   "right": 0,
+   "wrong": 2,
+   "open": 98
+  },
+  {
+   "world": "bkt",
+   "games": 3,
+   "players": 20,
+   "right": 0,
+   "wrong": 1,
+   "open": 99
+  },
+  {
+   "world": "bkt",
+   "games": 3,
+   "players": 40,
+   "right": 18,
+   "wrong": 0,
+   "open": 82
+  },
+  {
+   "world": "bkt",
+   "games": 3,
+   "players": 80,
+   "right": 85,
+   "wrong": 0,
+   "open": 15
+  },
+  {
+   "world": "bkt",
+   "games": 10,
+   "players": 5,
+   "right": 0,
+   "wrong": 10,
+   "open": 90
+  },
+  {
+   "world": "bkt",
+   "games": 10,
+   "players": 10,
+   "right": 2,
+   "wrong": 5,
+   "open": 93
+  },
+  {
+   "world": "bkt",
+   "games": 10,
+   "players": 20,
+   "right": 40,
+   "wrong": 0,
+   "open": 60
+  },
+  {
+   "world": "bkt",
+   "games": 10,
+   "players": 40,
+   "right": 93,
+   "wrong": 0,
+   "open": 7
+  },
+  {
+   "world": "bkt",
+   "games": 10,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 1,
+   "players": 5,
+   "right": 18,
+   "wrong": 0,
+   "open": 82
+  },
+  {
+   "world": "elo",
+   "games": 1,
+   "players": 10,
+   "right": 41,
+   "wrong": 0,
+   "open": 59
+  },
+  {
+   "world": "elo",
+   "games": 1,
+   "players": 20,
+   "right": 73,
+   "wrong": 0,
+   "open": 27
+  },
+  {
+   "world": "elo",
+   "games": 1,
+   "players": 40,
+   "right": 95,
+   "wrong": 0,
+   "open": 5
+  },
+  {
+   "world": "elo",
+   "games": 1,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 3,
+   "players": 5,
+   "right": 49,
+   "wrong": 0,
+   "open": 51
+  },
+  {
+   "world": "elo",
+   "games": 3,
+   "players": 10,
+   "right": 80,
+   "wrong": 0,
+   "open": 20
+  },
+  {
+   "world": "elo",
+   "games": 3,
+   "players": 20,
+   "right": 97,
+   "wrong": 0,
+   "open": 3
+  },
+  {
+   "world": "elo",
+   "games": 3,
+   "players": 40,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 3,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 10,
+   "players": 5,
+   "right": 82,
+   "wrong": 0,
+   "open": 18
+  },
+  {
+   "world": "elo",
+   "games": 10,
+   "players": 10,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 10,
+   "players": 20,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 10,
+   "players": 40,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  },
+  {
+   "world": "elo",
+   "games": 10,
+   "players": 80,
+   "right": 100,
+   "wrong": 0,
+   "open": 0
+  }
+ ]
+}
