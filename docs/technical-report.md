@@ -434,15 +434,55 @@ What the table shows:
    is more often one that falls away as soon as the singles on the board are filled in: 14.1% of
    those digits are left out, against 3.9% of the others.
 
-What it does not show: that the network uses this list to find its answer. The information is there in
-a form that is easy to read; whether removing it would change the answer was not tested. In a larger
-network of a related design, removing what such probes found changed the answers no more than removing
-random directions did [8]. Lists of possible digits have been found before in transformers trained on
-solutions written out move by move, in their answer scores [9] and with linear probes [10]. This
-network never saw a single move. The control with the wrong lists follows the idea of control tasks
-[11].
+Lists of possible digits have been found before in transformers trained on solutions written out move
+by move, in their answer scores [9] and with linear probes [10]. This network never saw a single move.
+The control with the wrong lists follows the idea of control tasks [11].
 
 The solver page of the app draws these lists on the board, mistakes included.
+
+### Does it use that list?
+
+A list that can be read from the network need not matter to it. So the next experiment changes the
+list on purpose and watches the answer. If the network used it the way people use pencil marks, a
+digit that is crossed out would lose its chance to be the answer.
+
+In every empty cell one digit is crossed out: its reading drops by the usual distance between a
+possible and an impossible digit. This is done again after every update of the state, so the network
+never works on with the list it wrote itself. All other readings stay the same, and so do the scores
+of the draft answer. The network's chances for the digit are read after four steps. Two controls
+change the state by the same amount in the same cells: one lowers the digit's score in the draft and
+leaves the list alone, the other goes in a random direction that touches neither. The table shows the
+average chance of the changed digit on 500 new puzzles:
+
+| What is changed | A wrong digit that is possible | The right digit |
+|---|---|---|
+| Nothing | 9.7% | 74.6% |
+| The digit is crossed out on the list | 9.7% | 73.9% |
+| Neither the list nor the draft, by the same amount | 10.1% | 73.9% |
+| The digit's score in the draft, by the same amount | 3.9% | 50.3% |
+| The digit is crossed out, and the draft may move along | 6.9% | 62.4% |
+
+What the table shows:
+
+1. **The answer is no, not this list.** Crossing out a digit does no more than a random change. For
+   wrong digits the chance moves by less than 0.3 points either way (95% interval).
+2. **The change did arrive.** After it, only 1.0% of the wrong digits still read as possible; before,
+   89.5% did. And a change of this size is large enough to matter: made to the draft, it takes more
+   than half of the chance from a wrong digit and about a third from the right one.
+3. **A quicker experiment would have said yes.** The simplest way to lower a reading also lowers the
+   digit's score in the draft, by 0.56 on average (last row). The list ends up the same as in the
+   second row, so the difference between the two rows comes from the draft.
+
+Writing an impossible digit into the list changes nothing either: its chance stays at 0.2%. But
+raising its score in the draft by the same amount does not help it, so this case cannot tell the two
+apart.
+
+A likely reason is that the network sees the clues again at every update and does not need a note of
+what they rule out. The experiment does not prove that. It has two more limits: the network may use
+the possible digits in a form that this probe does not read, and it may work them out and use them
+within a single update, where nothing was changed. The result agrees with a study of a larger network
+of a related design, where removing what such probes found changed the answers no more than removing
+random directions did [8].
 
 ## 8. The lab
 
@@ -470,8 +510,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
-- The solver was trained once, with one random seed. What it keeps track of was measured on that one
-  network, and only on puzzles from the generator it was trained on.
+- The solver was trained once, with one random seed. What it keeps track of, and whether it uses that,
+  was measured on that one network, and only on puzzles from the generator it was trained on.
 
 ## 10. Reproducing the numbers
 
@@ -482,13 +522,15 @@ uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-p
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
+uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
 cd ../web
 npm run measure-loop
 ```
 
 The `human_times` and `measure-loop` commands need the web dependencies (`cd web && npm ci`), because
 they use the game's own engine. The `solver.probe` command writes
-[`solver-probe.json`](../ml/reports/solver-probe.json). The training log of the solver is
+[`solver-probe.json`](../ml/reports/solver-probe.json), and `solver.intervene` writes
+[`solver-intervention.json`](../ml/reports/solver-intervention.json). The training log of the solver is
 [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
 report is stamped with the version of the tool, its settings and a checksum of the source.

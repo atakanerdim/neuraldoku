@@ -248,6 +248,56 @@ def test_solver_summary_matches_the_report() -> None:
         assert minutes in text
 
 
+def intervention(aim: str, changed: str) -> dict[str, Any]:
+    changes = load("solver-intervention.json")["changes"]
+    [row] = [row for row in changes if (row["aim"], row["changed"]) == (aim, changed)]
+    found: dict[str, Any] = row
+    return found
+
+
+def test_intervention_numbers_match_the_report() -> None:
+    aims = ("cross out a wrong digit that is possible", "cross out the right digit")
+    names = {
+        "list": "The digit is crossed out on the list",
+        "neither": "Neither the list nor the draft, by the same amount",
+        "draft": "The digit's score in the draft, by the same amount",
+        "list, draft not held": "The digit is crossed out, and the draft may move along",
+    }
+    before = [percent(intervention(aim, "list")["chance_before"]) for aim in aims]
+    rows = [f"| Nothing | {' | '.join(before)} |"]
+    for changed, label in names.items():
+        after = [percent(intervention(aim, changed)["chance"]) for aim in aims]
+        rows.append(f"| {label} | {' | '.join(after)} |")
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    text = " ".join(text.split())
+    crossed_out = intervention(aims[0], "list")
+    assert f"on {load('solver-intervention.json')['stamp']['settings']['puzzles']} new" in text
+    assert (
+        f"only {percent(crossed_out['read_as_possible'])} of the wrong digits still read as "
+        f"possible; before, {percent(crossed_out['read_as_possible_before'])} did"
+    ) in text
+    not_held = intervention(aims[0], "list, draft not held")
+    assert f"by {-not_held['score_moved']:.2f} on average" in text
+
+
+def test_the_network_does_not_use_its_list() -> None:
+    """The report and the README say so in words; this ties the words to the numbers."""
+    for aim in ("cross out a wrong digit that is possible", "cross out the right digit"):
+        moved = {
+            changed: intervention(aim, changed)["chance_moved"]
+            for changed in ("list", "neither", "draft")
+        }
+        assert abs(moved["list"]["value"]) <= abs(moved["neither"]["value"])
+        assert moved["draft"]["high"] < 10 * moved["list"]["low"]
+    wrong = intervention("cross out a wrong digit that is possible", "list")["chance_moved"]
+    assert -0.003 < wrong["low"] < 0 < wrong["high"] < 0.003
+    for changed in ("list", "draft"):
+        written_in = intervention("write in an impossible digit", changed)
+        assert percent(written_in["chance_before"]) == percent(written_in["chance"]) == "0.2%"
+
+
 def test_probe_numbers_match_the_report() -> None:
     names = {
         "inner state": "Inner state",
