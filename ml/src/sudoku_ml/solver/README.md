@@ -15,6 +15,7 @@ Reading order:
 7. `intervene.py`: changes that list inside the network and watches whether the answer changes.
 8. `confidence.py`: measures which puzzles are hard for the network and whether it knows when it is
    wrong.
+9. `measure.py`: measures a trained network on a file of puzzles, such as Sudoku-Extreme.
 
 ```bash
 cd ml
