@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import type { Grid } from '../engine/grid';
+import type { Candidates, Grid } from '../engine/grid';
 import type { SolverMessage, SolverRequest } from './solver.worker';
 import type { Thought } from './thought';
 
@@ -9,11 +9,13 @@ export type SolverEnd = { thought: Thought; steps: number; solved: boolean };
 export type SolverState = {
   phase: 'idle' | 'loading' | 'thinking' | 'solved' | 'gave-up' | 'error';
   thoughts: readonly Thought[];
+  /** For each thought, the digits the network counted as possible (see mind.ts). */
+  minds: readonly Candidates[];
   /** How much of the network has been downloaded. Null if it was there already. */
   percent: number | null;
 };
 
-const IDLE: SolverState = { phase: 'idle', thoughts: [], percent: null };
+const IDLE: SolverState = { phase: 'idle', thoughts: [], minds: [], percent: null };
 
 function reduce(state: SolverState, action: SolverMessage | { type: 'start' | 'reset' }) {
   switch (action.type) {
@@ -27,7 +29,8 @@ function reduce(state: SolverState, action: SolverMessage | { type: 'start' | 'r
       return { ...state, percent: action.percent };
     case 'thought': {
       const phase = action.solved ? 'solved' : action.last ? 'gave-up' : 'thinking';
-      return { ...state, phase, thoughts: [...state.thoughts, action.thought] } as const;
+      const thoughts = [...state.thoughts, action.thought];
+      return { ...state, phase, thoughts, minds: [...state.minds, action.mind] } as const;
     }
   }
 }

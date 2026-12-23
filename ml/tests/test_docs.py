@@ -194,3 +194,49 @@ def test_solver_summary_matches_the_report() -> None:
         text = page.read_text(encoding="utf-8")
         assert f"solves {100 * last['last_step']:.0f}% of" in text
         assert minutes in text
+
+
+def test_probe_numbers_match_the_report() -> None:
+    names = {
+        "inner state": "Inner state",
+        "answer scores": "Only the scores of its answer",
+        "clues with the digit, counted on the whole board": (
+            "No network: how many clues on the board have the digit"
+        ),
+        "inner state before training": "Inner state of an untrained network",
+        "one round before training, a probe per cell": (
+            "Untrained, one round only, with a probe for every cell"
+        ),
+        "inner state, lists of other puzzles": (
+            "Inner state, probe fitted to the lists of other puzzles"
+        ),
+    }
+    report = load("solver-probe.json")
+    scores = {row["reads"]: row["steps"] for row in report["told_apart"]}
+    rows = [
+        f"| {label} | {scores[name]['1']['value']:.3f} | "
+        + (f"{scores[name]['16']['value']:.3f} |" if "16" in scores[name] else "\N{EN DASH} |")
+        for name, label in names.items()
+    ]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    first, text = report["first_step"], " ".join(text.split())
+    settings = report["stamp"]["settings"]
+    for phrase in (
+        f"fitted on {settings['fit_puzzles']} puzzles",
+        f"On {settings['test_puzzles']} puzzles",
+        f"{percent(first['digits_right'])} of all digits",
+        f"would give {percent(first['digits_right_if_all_impossible'])}",
+        f"right in {100 * first['cells_right']:.0f}% of the cells",
+        f"{percent(first['possible_left_out_if_a_single_rules_it_out'])} of those digits are left "
+        f"out, against {percent(first['possible_left_out_otherwise'])} of the others",
+    ):
+        assert phrase in text
+
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    trained, untrained = (
+        scores[name]["1"]["value"] for name in ("inner state", "inner state before training")
+    )
+    assert f"an impossible one {100 * trained:.0f}% of the time" in readme
+    assert f"from an untrained network it gets {100 * untrained:.0f}%" in readme

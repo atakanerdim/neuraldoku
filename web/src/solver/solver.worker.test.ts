@@ -3,6 +3,8 @@ import type { SolverMessage, SolverRequest } from './solver.worker';
 
 const EMPTY = Array<number>(81).fill(0);
 
+const STATE = new Float32Array(81 * 128);
+
 /** Stands in for the network: never finds the answer, and counts the steps running at once. */
 const network = vi.hoisted(() => ({ running: 0, mostAtOnce: 0 }));
 vi.mock('./network', () => ({
@@ -12,7 +14,7 @@ vi.mock('./network', () => ({
         network.mostAtOnce = Math.max(network.mostAtOnce, ++network.running);
         await new Promise((resolve) => setTimeout(resolve, 5));
         network.running--;
-        return new Float32Array(81 * 9);
+        return { scores: new Float32Array(81 * 9), y: STATE, z: STATE };
       },
     }),
 }));

@@ -12,9 +12,17 @@ declare const SOLVER_BYTES: { model: number; cpu: number; gpu: number };
 /** The model's file name, which changes with its content in a build: tells networks apart. */
 export const NETWORK_ID = modelUrl.split('/').at(-1)!;
 
+export type NetworkStep = {
+  /** 81 × 9: a score for every digit in every cell. */
+  scores: Float32Array;
+  /** The inner state, the same number of values for each of the 81 cells: draft and scratchpad. */
+  y: Float32Array;
+  z: Float32Array;
+};
+
 export type Network = {
-  /** Starts the puzzle from scratch; every call is one thinking step and returns 81 × 9 scores. */
-  start: (givens: Grid) => () => Promise<Float32Array>;
+  /** Starts the puzzle from scratch; every call is one thinking step. */
+  start: (givens: Grid) => () => Promise<NetworkStep>;
 };
 
 /** A GPU emulated in software is far slower than the CPU, so it is not used. */
@@ -78,7 +86,11 @@ export async function openNetwork({ file, onPercent }: Options = {}): Promise<Ne
         first = false;
         y = result.next_y!;
         z = result.next_z!;
-        return result.logits!.data as Float32Array;
+        return {
+          scores: result.logits!.data as Float32Array,
+          y: y.data as Float32Array,
+          z: z.data as Float32Array,
+        };
       };
     },
   };
