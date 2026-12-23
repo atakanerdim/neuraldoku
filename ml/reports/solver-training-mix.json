@@ -2,7 +2,6 @@
  "question": "Does a harder training mix teach the solver network faster?",
  "answer": "No sign of it: after 700 more steps the harder mix is not ahead on any set.",
  "tool": {
-  "commit": "2a78281",
   "script_sha256": "28f1105368c4",
   "start_state_sha256": "749c61aadcc8",
   "test_levels_sha256": "e83d7200fffd"

@@ -21,7 +21,7 @@ const done = <T>(request: IDBRequest<T>) =>
 const byStart = (a: GameRecord, b: GameRecord) => a.startedAt.localeCompare(b.startedAt);
 
 async function openIndexedDb(): Promise<GameStore> {
-  // Named before the game was called Neuraldoku. A new name would leave recorded games behind.
+  // A new name would leave recorded games behind.
   const request = indexedDB.open('neuraldoku', 1);
   request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'id' });
   const db = await done(request);

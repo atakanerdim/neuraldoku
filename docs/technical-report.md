@@ -238,10 +238,17 @@ A puzzle counts as solved by the network if its answer is right after any of the
 keeps only puzzles that the technique engine can solve, so that engine's full marks on the game's
 own levels are no surprise.
 
-Sudoku-Extreme is a public benchmark of hard puzzles. The paper reports 87.4% on it, with a larger
-network and far longer training; the early network solves 9 of 100. Search solves every puzzle, in
-about a millisecond. The point of the network is that it was never told the rules. The arena also
-lists published results of language models on this benchmark [7], which this project did not measure.
+Sudoku-Extreme is a public benchmark of hard puzzles. The arena uses the first 100 puzzles of the
+hard test file in its [small version](https://huggingface.co/datasets/sapientinc/sudoku-extreme-1k),
+and the early network solves 9 of 100. From the full test set it solves 16% of 300
+([`solver-training-mix.json`](../ml/reports/solver-training-mix.json), step 1,250). On the full test
+set the paper reports 87.4%, with a larger network and far longer training. A later paper [7]
+measured 79.5% for that network's released weights, and more than 99.9% for its own network of
+800,000 parameters.
+
+Search solves every puzzle, in about a millisecond. The point of the network is that it was never
+told the rules. The arena also lists the results of language models in [7], which this project did
+not measure.
 
 ## 8. The lab
 

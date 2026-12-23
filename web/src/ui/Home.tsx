@@ -7,6 +7,8 @@ import { TARGETS } from '../predict/decision';
 import type { GameChoice } from '../predict/decision';
 import { formatPercent, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
 
+const REPOSITORY = 'https://github.com/atakanerdim/neuraldoku';
+
 type Props = {
   /** The game in progress. */
   session: GameSession | null;
@@ -146,6 +148,12 @@ export function Home({ session, preparing, daily, target, onTarget, onStart, onC
           </li>
         ))}
       </ul>
+      <p className="about">
+        <a href={REPOSITORY}>Code on GitHub</a>
+        <a href={`${REPOSITORY}/blob/main/docs/technical-report.md`}>
+          Technical report: the models and how well they work
+        </a>
+      </p>
     </main>
   );
 }

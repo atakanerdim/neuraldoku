@@ -2,7 +2,7 @@
 
     uv run python -m sudoku_ml.solver.notebook solver-training.ipynb
 
-The repo is private, so Kaggle cannot download the code; the files are embedded instead.
+The files are embedded, so the notebook needs neither internet access nor a copy of the repo.
 """
 
 import argparse
