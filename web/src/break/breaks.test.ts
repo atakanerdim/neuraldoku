@@ -20,8 +20,8 @@ test('keeps the five breaks with the most digits, and those of earlier networks'
 });
 
 test('ignores a stored list it cannot read', () => {
-  localStorage.setItem('sudoku-ai-breaks', '[{"givens":"12"},null,3]');
+  localStorage.setItem('neuraldoku-breaks', '[{"givens":"12"},null,3]');
   expect(loadBreaks()).toEqual([]);
-  localStorage.setItem('sudoku-ai-breaks', 'not a list');
+  localStorage.setItem('neuraldoku-breaks', 'not a list');
   expect(loadBreaks()).toEqual([]);
 });

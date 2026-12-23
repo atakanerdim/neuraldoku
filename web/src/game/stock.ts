@@ -7,7 +7,7 @@ import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
 import { randomSeed } from '../engine/random';
 
-const KEY = 'sudoku-ai-stock';
+const KEY = 'neuraldoku-stock';
 
 /** The levels that need a search; easy and Easy+ puzzles are made on the spot. */
 export const STOCKED: readonly Level[] = ['medium', 'hard', 'expert'];

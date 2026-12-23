@@ -10,7 +10,7 @@ import { findSolutions } from '../engine/solver';
 import { freshPuzzle } from './newPuzzle';
 import { fillStock, loadStock, nextMissing, STOCK_SIZE, STOCKED } from './stock';
 
-const KEY = 'sudoku-ai-stock';
+const KEY = 'neuraldoku-stock';
 const save = (stock: unknown) => localStorage.setItem(KEY, JSON.stringify(stock));
 const fresh = (level: Level, seed: number): FreshPuzzle => ({
   level,

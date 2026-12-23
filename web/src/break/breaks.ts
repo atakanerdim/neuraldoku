@@ -9,7 +9,7 @@ export type Break = {
   network: string;
 };
 
-const KEY = 'sudoku-ai-breaks';
+const KEY = 'neuraldoku-breaks';
 const KEPT_PER_NETWORK = 5;
 
 export const digitsLeft = ({ givens }: Break) => countDigits(parseGrid(givens));

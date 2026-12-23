@@ -12,6 +12,8 @@ export default defineConfig({
   plugins: [react(), offline()],
   // The solver worker loads its runtime (CPU or GPU) after it starts.
   worker: { format: 'es' },
+  // The libraries' licenses ask that their text goes along with every copy.
+  build: { license: { fileName: 'licenses.md' } },
   assetsInclude: ['**/*.onnx'],
   // For the solver's download bar: a compressed answer does not say how large the file is.
   define: {

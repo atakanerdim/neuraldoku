@@ -5,7 +5,11 @@ test('once installed, the whole site works without a server', async ({ page }) =
   test.setTimeout(100_000);
   // A server of its own, so that it can really be gone: "offline" in the browser may not reach the
   // service worker.
-  const server = await preview({ preview: { port: 4174, strictPort: true } });
+  const server = await preview({
+    // Below the root of its host, as on GitHub Pages.
+    base: '/neuraldoku/',
+    preview: { port: 4174, strictPort: true },
+  });
   // A page in a tab cannot be shown as an installed app, so it is told that it is one.
   await page.addInitScript(() => {
     const matchMedia = window.matchMedia.bind(window);
