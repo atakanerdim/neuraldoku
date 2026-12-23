@@ -1,0 +1,267 @@
+"""Does the network use its list of possible digits to find the answer?
+
+    uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
+
+probe.py shows that such a list can be read from the network's inner state. That does not say that
+the network does anything with it. So this tool changes the list on purpose and watches the answer.
+If the network used its list the way people use pencil marks, a digit that is crossed out would lose
+its chance to be the answer, and a digit that is written in would gain some.
+
+In every empty cell one digit is changed, again after every update of the state, so that the network
+never works on with the list it wrote itself. The answer is read after the last update, which is
+left alone. Four changes, all of the same size in the same cell:
+
+- the list: the reading of the digit moves by the usual distance between a possible and an
+  impossible digit. All other readings stay as they are, and so do the scores of the draft answer.
+- the draft: the score of the digit moves, and all readings stay. This shows what a change of this
+  size does where the network does look.
+- neither: a random direction that moves no reading and no score. This shows what a change of this
+  size does by itself.
+- the list, draft not held: the smallest change that moves the reading, wherever it takes the draft.
+
+Needs the probe of the same network (web/src/solver/probe.json). Writes
+reports/solver-intervention.json.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import platform
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import onnx
+import torch
+import torch.nn.functional as F
+from onnx import numpy_helper
+from torch import Tensor
+
+from sudoku_ml.evaluation import Interval
+from sudoku_ml.solver.export import TOLERANCE, largest_difference
+from sudoku_ml.solver.model import Config, Solver
+from sudoku_ml.solver.probe import DIGITS, NETWORK, RESAMPLES, ROOT, Flags, Floats, Probe, Puzzles
+from sudoku_ml.solver.puzzles import Grids, generate
+
+STEPS = 4
+"""Most puzzles that the network solves are solved by then."""
+PUZZLES, SEED = 500, 5_000_011
+"""Not used for training, for fitting the probe or for trying out this experiment."""
+CHANGES = ("list", "draft", "neither", "list, draft not held")
+
+
+def read_back(network: Path, config: Config) -> Solver:
+    """The network in PyTorch again, from the file that the browser opens."""
+    solver = Solver(config)
+    names = list(solver.state_dict())
+    stored = [numpy_helper.to_array(part) for part in onnx.load(network).graph.initializer]
+    # The file keeps the weights of a layer turned on their side.
+    turned = [name.startswith(("blocks", "head")) for name in names]
+    solver.load_state_dict(
+        {
+            name: torch.from_numpy(values.T.copy() if turn else values.copy())
+            for name, values, turn in zip(names, stored, turned, strict=True)
+        }
+    )
+    solver = solver.eval().requires_grad_(False)
+    difference = largest_difference(solver, network)
+    if difference > TOLERANCE:
+        raise SystemExit(f"The network read from {network} differs by {difference:.2g}")
+    return solver
+
+
+def think(solver: Solver, grids: Grids, change: Tensor | None = None) -> tuple[Tensor, Tensor]:
+    """The chance of every digit after STEPS steps, and the state before the last update.
+
+    Follows Solver.forward. `change`: (puzzle, 81, numbers of the state), added to what every update
+    writes. y and z only get their own part of it, and the last update of y gets none.
+    """
+    puzzles = torch.from_numpy(grids).long()
+    x = solver.embed(puzzles) * math.sqrt(solver.config.width)
+    y, z = solver.start(len(grids))
+    for_y, for_z = (0, 0) if change is None else change.chunk(2, dim=-1)
+    rounds = STEPS * solver.config.h_cycles
+    for current in range(rounds):
+        for _ in range(solver.config.l_cycles):
+            z = solver.think(z, x + y) + for_z
+        before = torch.cat([y, z], dim=-1)
+        y = solver.think(y, z)
+        if current < rounds - 1:
+            y = y + for_y
+    return solver.head(y).softmax(-1), before
+
+
+def smallest_moves(columns: Tensor) -> Tensor:
+    """For every column the smallest change that moves its product by 1 and no other product."""
+    moves: Tensor = columns @ torch.linalg.inv(columns.T @ columns)
+    return moves
+
+
+@dataclass(frozen=True)
+class Changer:
+    """Makes the four changes. `marks` and `scores`: (numbers of the state, digit)."""
+
+    marks: Tensor
+    scores: Tensor
+
+    def make(self, kind: str, moves: Tensor, seed: int = 0) -> Tensor:
+        """`moves`: (puzzle, 81, digit), how far each reading should move."""
+        both = torch.cat([self.marks, self.scores], dim=1)
+        other: Tensor
+        on_list, on_draft = smallest_moves(both).chunk(2, dim=1)
+        listed: Tensor = moves @ on_list.T
+        if kind == "list":
+            return listed
+        if kind == "list, draft not held":
+            not_held: Tensor = moves @ smallest_moves(self.marks).T
+            return not_held
+        if kind == "draft":
+            other = moves @ on_draft.T
+        else:
+            draws = torch.Generator().manual_seed(seed)
+            other = torch.randn(listed.shape, generator=draws)
+            other = other - other @ both @ smallest_moves(both).T
+        size = listed.norm(dim=-1, keepdim=True)  # 0 in the cells where nothing should move
+        sized: Tensor = F.normalize(other, dim=-1) * size
+        return sized
+
+
+def one_each(flags: Flags, seed: int) -> Flags:
+    """Keeps one digit at random in every cell that has any."""
+    order = np.random.default_rng(seed).random(flags.shape) * flags
+    chosen: Flags = flags & (order == order.max(-1, keepdims=True))
+    return chosen
+
+
+def targets(puzzles: Puzzles) -> dict[str, tuple[Flags, int]]:
+    """Which digit is changed in every empty cell, and whether it is written in or crossed out."""
+    empty = puzzles.empty[..., None]
+    right = puzzles.solutions[..., None] == DIGITS
+    return {
+        "cross out a wrong digit that is possible": (
+            one_each(empty & puzzles.possible & ~right, seed=1),
+            -1,
+        ),
+        "cross out the right digit": (empty & right, -1),
+        "write in an impossible digit": (one_each(empty & ~puzzles.possible, seed=2), 1),
+    }
+
+
+def average(values: Floats, target: Flags, seed: int = 0) -> Interval:
+    """Mean over the target digits; the 95% interval comes from drawing the puzzles again."""
+    sums = np.where(target, values, 0).sum((1, 2), dtype=np.float64)
+    counts = target.sum((1, 2))
+    puzzles = len(target)
+    draws = np.random.default_rng(seed).multinomial(
+        puzzles, np.full(puzzles, 1 / puzzles), size=RESAMPLES
+    )
+    low, high = np.quantile(draws @ sums / (draws @ counts), [0.025, 0.975])
+    return Interval(float(sums.sum() / counts.sum()), float(low), float(high))
+
+
+def measure(
+    solver: Solver, probe: Probe, puzzles: Puzzles, report: Callable[[str], None] = print
+) -> dict[str, Any]:
+    chances, state = think(solver, puzzles.grids)
+    readings = probe.read(state).numpy()
+    empty, possible = puzzles.empty, puzzles.possible
+    gap = float(readings[empty][possible[empty]].mean() - readings[empty][~possible[empty]].mean())
+    scores = torch.cat([solver.head.weight.T, torch.zeros_like(solver.head.weight.T)])
+    changer = Changer(probe.weights[0], scores)
+
+    def solved(chances: Tensor) -> float:
+        answers = chances.argmax(-1).numpy() + 1
+        return float(((answers == puzzles.solutions) | ~empty).all(1).mean())
+
+    rows = []
+    for name, (target, sign) in targets(puzzles).items():
+        moves = torch.from_numpy(target).float() * sign * gap
+        cells = target.any(-1)
+        for kind in CHANGES:
+            change = changer.make(kind, moves)
+            after, seen = think(solver, puzzles.grids, change)
+            rows.append(
+                {
+                    "aim": name,
+                    "changed": kind,
+                    "size": float(change.norm(dim=-1).numpy()[cells].mean()),
+                    "reading_moved": float((change @ changer.marks).numpy()[target].mean()),
+                    "score_moved": float((change @ changer.scores).numpy()[target].mean()),
+                    "read_as_possible_before": float((readings > 0)[target].mean()),
+                    "read_as_possible": float((probe.read(seen).numpy() > 0)[target].mean()),
+                    "chance_before": float(chances.numpy()[target].mean()),
+                    "chance": float(after.numpy()[target].mean()),
+                    "chance_moved": asdict(average((after - chances).numpy(), target)),
+                    "solved": solved(after),
+                }
+            )
+            row = rows[-1]
+            report(f"{name}, {kind}: {row['chance_before']:.3f} -> {row['chance']:.3f}")
+    return {
+        "untouched": {
+            "solved": solved(chances),
+            "state_size": float(np.linalg.norm(state.numpy()[empty], axis=-1).mean()),
+        },
+        "changes": rows,
+    }
+
+
+def load_probe(path: Path, network: Path) -> Probe:
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    if stored["networkSha256"] != hashlib.sha256(network.read_bytes()).hexdigest():
+        raise SystemExit("The probe belongs to another network. Run sudoku_ml.solver.probe first.")
+    return Probe(torch.tensor(stored["weights"])[None], torch.tensor(stored["bias"]))
+
+
+def tool_stamp(network: Path, weights: Path, log: Path) -> dict[str, Any]:
+    folder = Path(__file__).parent
+    digest = hashlib.md5(usedforsecurity=False)
+    for name in ("intervene.py", "model.py", "probe.py", "puzzles.py"):
+        digest.update(name.encode())
+        digest.update((folder / name).read_bytes())
+    return {
+        "tool": "sudoku_ml.solver.intervene",
+        "version": version("sudoku-ml"),
+        "source_md5": digest.hexdigest(),
+        "network_sha256": hashlib.sha256(network.read_bytes()).hexdigest(),
+        "probe_sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
+        "network_log": log.name,
+        "python": platform.python_version(),
+        "torch": version("torch"),
+        "settings": {"puzzles": PUZZLES, "seed": SEED, "steps": STEPS, "resamples": RESAMPLES},
+    }
+
+
+def rounded(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: rounded(part) for key, part in value.items()}
+    if isinstance(value, list):
+        return [rounded(part) for part in value]
+    return round(value, 5) if isinstance(value, float) else value
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Changes the network's list, watches its answer.")
+    parser.add_argument("log", type=Path, help="log.json of the network's training")
+    parser.add_argument("--network", type=Path, default=NETWORK)
+    parser.add_argument("--weights", type=Path, default=NETWORK.with_name("probe.json"))
+    parser.add_argument("--report", type=Path, default=ROOT / "ml/reports/solver-intervention.json")
+    args = parser.parse_args()
+
+    config = Config(**json.loads(args.log.read_text(encoding="utf-8"))["config"])
+    results = measure(
+        read_back(args.network, config),
+        load_probe(args.weights, args.network),
+        Puzzles(*generate(PUZZLES, SEED)),
+    )
+    stamp = tool_stamp(args.network, args.weights, args.log)
+    report = json.dumps({"stamp": stamp, **rounded(results)}, indent=1)
+    args.report.write_text(report + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
