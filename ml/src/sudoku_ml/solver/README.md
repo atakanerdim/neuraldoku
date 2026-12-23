@@ -12,6 +12,7 @@ Reading order:
 5. `notebook.py`: builds the notebook that runs the training on Kaggle.
 6. `probe.py`: reads the digits that the network counts as possible from its inner state, and tests
    how far that reading can be trusted.
+7. `measure.py`: measures a trained network on a file of puzzles, such as Sudoku-Extreme.
 
 ```bash
 cd ml
