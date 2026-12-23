@@ -12,12 +12,14 @@ Reading order:
 5. `notebook.py`: builds the notebook that runs the training on Kaggle.
 6. `probe.py`: reads the digits that the network counts as possible from its inner state, and tests
    how far that reading can be trusted.
+7. `intervene.py`: changes that list inside the network and watches whether the answer changes.
 
 ```bash
 cd ml
 uv run python -m sudoku_ml.solver.notebook solver-training.ipynb        # the file to upload to Kaggle
 uv run python -m sudoku_ml.solver.export out ../web/src/solver/network.onnx
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json       # the log of that network
+uv run python -m sudoku_ml.solver.intervene reports/solver-early.json   # after the probe
 cd ../web && npm run measure-arena   # the arena shows measured results; a test fails until this is done
 ```
 
@@ -28,6 +30,10 @@ cd ../web && npm run measure-arena   # the arena shows measured results; a test 
 `ml/reports/solver-probe.json` and `web/src/solver/probe.json`. The second file belongs to one
 network: a test fails if `network.onnx` changes and the probe is not fitted again.
 
-When the network in the app is replaced, its log goes to `ml/reports`, the probe is fitted with that log
+`intervene` needs the probe of the same network and also takes about two minutes. It writes
+`ml/reports/solver-intervention.json`; a test fails if the network or the probe changes and it has not
+run again.
+
+When the network in the app is replaced, its log goes to `ml/reports`, the probe is fitted with that log and `intervene` runs after it
 (what the texts say about it may then need a new look), the numbers in the main README and in `docs/technical-report.md` (section 7) change with it (`tests/test_docs.py` checks them), and
 `cd web && npm run readme:images` redraws the pictures.
