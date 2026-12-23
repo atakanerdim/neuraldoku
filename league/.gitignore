@@ -1,0 +1,4 @@
+dist/
+.wrangler/
+# Puzzles of a season and everything about players stay out of the repo.
+private/

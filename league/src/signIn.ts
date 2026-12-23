@@ -1,0 +1,151 @@
+/**
+ * Signing in begins with a ticket that stays in the browser and ends with a code that comes from
+ * Google's page. Only both together open a session, so a code that someone else saw, or that was
+ * sent to someone as a link, is worth nothing by itself.
+ */
+import type { Consent } from './consent';
+import { readConsent } from './consent';
+import type { Context } from './env';
+import { DAY, MINUTE, Refusal } from './env';
+import { googleAccount, googlePage } from './google';
+import { fingerprint, hash, randomToken } from './secrets';
+import { endOf, latestSeason, openSeason } from './season';
+
+const SIGN_IN_LASTS = 10 * MINUTE;
+
+/** Returns the ticket, and the address of Google's page to go to. */
+export async function beginSignIn(
+  { env, now }: Context,
+  back: string,
+  body: { consent?: unknown },
+) {
+  const consent = readConsent(body.consent);
+  const ticket = randomToken();
+  const secrets = { state: randomToken(), nonce: randomToken(), verifier: randomToken() };
+  await env.DB.prepare(
+    `INSERT INTO sign_in (ticket_hash, state_hash, nonce, verifier, consent, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      await hash(ticket),
+      await hash(secrets.state),
+      secrets.nonce,
+      secrets.verifier,
+      consent && JSON.stringify(consent),
+      now + SIGN_IN_LASTS,
+    )
+    .run();
+  return { ticket, url: await googlePage(env, back, secrets) };
+}
+
+/** Google sends the browser here. Returns the address in the game to go on to. */
+export async function returnFromGoogle(
+  { env, now }: Context,
+  back: string,
+  query: URLSearchParams,
+) {
+  const page = (rest: string) => `${env.SITE_URL}#league/${rest}`;
+  // Taking the state out makes sure that it is used once.
+  const begun = await env.DB.prepare(
+    `UPDATE sign_in SET state_hash = NULL WHERE state_hash = ? AND expires_at > ?
+     RETURNING ticket_hash, nonce, verifier`,
+  )
+    .bind(await hash(query.get('state') ?? ''), now)
+    .first<{ ticket_hash: string; nonce: string; verifier: string }>();
+  const answer = query.get('code');
+  if (!begun || !answer) return page('not-signed-in');
+  try {
+    const account = await googleAccount(env, back, answer, begun, now);
+    const code = randomToken();
+    await env.DB.prepare('UPDATE sign_in SET fingerprint = ?, code_hash = ? WHERE ticket_hash = ?')
+      .bind(await fingerprint(env, account), await hash(code), begun.ticket_hash)
+      .run();
+    return page(`signed-in/${code}`);
+  } catch {
+    // The browser is on this server's address now; it must get back to the game in any case.
+    return page('not-signed-in');
+  }
+}
+
+export async function finishSignIn(context: Context, body: { ticket?: unknown; code?: unknown }) {
+  const begun = await context.env.DB.prepare(
+    `DELETE FROM sign_in WHERE ticket_hash = ? AND code_hash = ? AND expires_at > ?
+     RETURNING fingerprint, consent`,
+  )
+    .bind(await hash(String(body.ticket)), await hash(String(body.code)), context.now)
+    .first<{ fingerprint: string; consent: string | null }>();
+  if (!begun) throw new Refusal(403, 'sign_in_expired');
+  const consent = begun.consent === null ? null : (JSON.parse(begun.consent) as Consent);
+  const player = await admit(context, begun.fingerprint, consent);
+  return { session: await openSession(context, player) };
+}
+
+/** The player with this account; a new one only with consent and while a season is open. */
+async function admit(context: Context, account: string, consent: Consent | null): Promise<string> {
+  const { env } = context;
+  const known = await env.DB.prepare('SELECT id FROM player WHERE fingerprint = ?')
+    .bind(account)
+    .first<string>('id');
+  if (known) {
+    if (consent) await join(context, known, consent);
+    return known;
+  }
+  // Nothing about someone who has not agreed is kept.
+  if (!consent) throw new Refusal(404, 'not_joined');
+  const season = await openSeason(context);
+  const left = await env.DB.prepare('SELECT 1 FROM departed WHERE fingerprint = ? AND season = ?')
+    .bind(account, season.id)
+    .first();
+  if (left) throw new Refusal(403, 'left_this_season');
+  const id = randomToken();
+  await env.DB.prepare(
+    `INSERT INTO player (id, fingerprint, season, consent_version, consented_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  )
+    .bind(id, account, season.id, consent.version, context.now)
+    .run();
+  await agreeToModels(context, id, consent.models);
+  return id;
+}
+
+/** For players of an earlier season, who agree again before they play in a new one. */
+export async function join(context: Context, player: string, consent: Consent) {
+  const season = await openSeason(context);
+  await context.env.DB.prepare(
+    'UPDATE player SET season = ?, consent_version = ?, consented_at = ? WHERE id = ?',
+  )
+    .bind(season.id, consent.version, context.now, player)
+    .run();
+  await agreeToModels(context, player, consent.models);
+}
+
+/** Withdrawing deletes the copies here and marks the number for copies made earlier. */
+export async function agreeToModels({ env, now }: Context, player: string, agrees: boolean) {
+  if (agrees) {
+    await env.DB.prepare(
+      `UPDATE player SET model_number = ?, models_consented_at = ?
+       WHERE id = ? AND model_number IS NULL`,
+    )
+      .bind(randomToken(), now, player)
+      .run();
+    return;
+  }
+  await env.DB.batch(
+    [
+      `INSERT INTO withdrawn (model_number, season)
+       SELECT model_number, season FROM player WHERE id = ? AND model_number IS NOT NULL`,
+      'DELETE FROM model_game WHERE model_number = (SELECT model_number FROM player WHERE id = ?)',
+      'UPDATE player SET model_number = NULL, models_consented_at = NULL WHERE id = ?',
+    ].map((sql) => env.DB.prepare(sql).bind(player)),
+  );
+}
+
+async function openSession(context: Context, player: string): Promise<string> {
+  const { env, now } = context;
+  const season = await latestSeason(context);
+  const session = randomToken();
+  await env.DB.prepare('INSERT INTO session (hash, player, expires_at) VALUES (?, ?, ?)')
+    .bind(await hash(session), player, Math.max(season ? endOf(season) : 0, now + DAY))
+    .run();
+  return session;
+}

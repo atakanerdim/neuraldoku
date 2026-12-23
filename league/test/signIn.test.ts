@@ -1,0 +1,131 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { CONSENT, DAY, League, MINUTE, START, WEEK } from './league';
+
+let league: League;
+beforeAll(async () => {
+  league = await League.open();
+});
+beforeEach(() => league.reset());
+afterAll(() => league.close());
+
+describe('signing in', () => {
+  test('the same account comes back to the same nickname on another device', async () => {
+    const first = await league.player('Ada');
+    const second = await league.signIn('google-Ada', null);
+    expect(second.session).not.toBe(first);
+    expect(await league.ask('GET /me', { session: second.session })).toMatchObject({ nick: 'Ada' });
+    // Signing out on one device leaves the other signed in.
+    await league.ask('POST /me/sign-out', { session: first });
+    expect((await league.ask('GET /me', { session: first })).status).toBe(401);
+    expect((await league.ask('GET /me', { session: second.session })).status).toBe(200);
+  });
+
+  test('without consent nobody is admitted and nothing about them is kept', async () => {
+    const before = await league.everything();
+    expect(await league.signIn('google-Ada', null)).toMatchObject({ error: 'not_joined' });
+    for (const box of ['adult', 'notice', 'league', 'public', 'abroad']) {
+      const answer = await league.ask('POST /sign-in', {
+        body: { consent: { ...CONSENT, [box]: false } },
+      });
+      expect(answer).toMatchObject({ status: 400, error: 'consent_missing' });
+    }
+    expect(await league.everything()).toBe(before);
+  });
+
+  test('the database holds neither the account number nor the address', async () => {
+    await league.player('Ada');
+    const kept = await league.everything();
+    expect(kept).toContain('Ada');
+    expect(kept).not.toMatch(/google-Ada|@/);
+  });
+
+  test.each([
+    ['another account', { sub: 'someone-else' }],
+    ['a token for another app', { aud: 'client-2', resigned: true }],
+    ['another issuer', { iss: 'https://evil.example', resigned: true }],
+    ['an old token', { exp: START / 1000 - 60, resigned: true }],
+    ['a token for another sign-in', { nonce: 'other', resigned: true }],
+  ])('refuses %s', async (_, forged) => {
+    league.google.forged = forged;
+    expect(await league.signIn('google-Ada')).toMatchObject({ error: 'sign_in_expired' });
+    expect(await league.all('SELECT * FROM player')).toEqual([]);
+  });
+
+  test('needs both the ticket and the code, once and in time', async () => {
+    const begin = async () => {
+      const { ticket, url } = await league.ask<{ ticket: string; url: string }>('POST /sign-in', {
+        body: { consent: CONSENT },
+      });
+      const { pathname, search } = new URL(league.google.choose(url, 'google-Ada'));
+      const { location } = await league.ask<{ location: string }>(`GET ${pathname}${search}`);
+      return { ticket, code: location.split('/').at(-1)!, back: `GET ${pathname}${search}` };
+    };
+    const finish = (body: object) => league.ask('POST /sign-in/finish', { body });
+    const [mine, other] = [await begin(), await begin()];
+    expect((await finish({ ticket: mine.ticket, code: other.code })).status).toBe(403);
+    expect((await finish({ code: mine.code })).status).toBe(403);
+    // Loading Google's answer a second time gives no second code.
+    expect(await league.ask(mine.back)).toMatchObject({
+      location: 'https://game.example/neuraldoku/#league/not-signed-in',
+    });
+    expect((await finish(mine)).status).toBe(200);
+    expect((await finish(mine)).status).toBe(403);
+    league.now += 11 * MINUTE;
+    expect((await finish(other)).status).toBe(403);
+  });
+
+  test('is closed while there is no season', async () => {
+    league.now = START - DAY;
+    expect(await league.signIn('google-Ada')).toMatchObject({ error: 'no_season' });
+    league.now = START + 4 * WEEK;
+    expect(await league.signIn('google-Ada')).toMatchObject({ error: 'no_season' });
+  });
+});
+
+describe('nicknames', () => {
+  const choose = async (nick: unknown) => {
+    const { session } = await league.signIn(`google-${Math.random()}`);
+    return league.ask('POST /me/nick', { session, body: { nick } });
+  };
+
+  test('two cannot be confused', async () => {
+    await league.player('Işık 10');
+    for (const nick of ['Işık 10', 'ISIK10', 'isik_io']) {
+      expect(await choose(nick)).toMatchObject({ status: 409, error: 'nick_taken' });
+    }
+  });
+
+  test.each(['ab', 'x'.repeat(17), '<b>Ada</b>', '', null, 'Neuraldoku', 'f.u.c.k', 'S1KT1R'])(
+    'refuses %s',
+    async (nick) => expect((await choose(nick)).status).toBe(400),
+  );
+
+  test.each(['Ada', 'Çiğdem', 'Basiktaş', 'Müzik Kutusu', 'Søren-3'])('accepts %s', async (nick) =>
+    expect(await choose(nick)).toMatchObject({ status: 200, nick }),
+  );
+
+  test('is chosen once, and again when the owner hides it', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    const change = (nick: string) => league.ask('POST /me/nick', { session: ada, body: { nick } });
+    expect(await change('Eve')).toMatchObject({ error: 'nick_chosen' });
+    await league.play(ada, 0);
+    await league.ask('POST /report', { session: bob, body: { nick: 'Ada' } });
+
+    expect((await league.ask('GET /owner/waiting', { session: bob })).status).toBe(404);
+    await league.makeOwner('Bob');
+    const { reports } = await league.ask<{ reports: { id: string }[] }>('GET /owner/waiting', {
+      session: bob,
+    });
+    expect(reports).toMatchObject([{ nick: 'Ada', reports: 1 }]);
+    await league.ask(`POST /owner/players/${reports[0]!.id}`, {
+      session: bob,
+      body: { hide: true },
+    });
+    expect(await league.nicks()).toEqual([null]);
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 1 } })).toMatchObject({
+      error: 'no_nick',
+    });
+    expect((await change('Eve')).status).toBe(200);
+    expect(await league.nicks()).toEqual(['Eve']);
+  });
+});

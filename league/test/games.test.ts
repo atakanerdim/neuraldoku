@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { parseGrid } from '../../web/src/engine/grid';
+import { solveUnique } from '../../web/src/engine/solver';
+import { League, LEVELS, MINUTE, START, WEEK, type Ranking } from './league';
+
+let league: League;
+beforeAll(async () => {
+  league = await League.open();
+});
+beforeEach(() => league.reset());
+afterAll(() => league.close());
+
+describe('playing', () => {
+  test('everyone gets the same puzzle in a version of their own', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    for (const [slot, level] of LEVELS.entries()) {
+      const [mine, theirs] = [await league.begin(ada, slot), await league.begin(bob, slot)];
+      expect(mine.level).toBe(level);
+      expect(mine.givens).not.toBe(theirs.givens);
+      expect(solveUnique(parseGrid(mine.givens))).not.toBeNull();
+      // A friend's solution does not fit.
+      league.now += 60 * MINUTE;
+      expect((await league.hand(ada, mine.id, theirs.moves)).status).toBe(400);
+      expect(await league.hand(ada, mine.id, mine.moves)).toMatchObject({ state: 'solved' });
+    }
+  });
+
+  test('the server keeps the time, also over a reload', async () => {
+    const ada = await league.player('Ada');
+    const first = await league.begin(ada, 0);
+    league.now += 10 * MINUTE;
+    const again = await league.begin(ada, 0);
+    expect(again).toMatchObject({ id: first.id, givens: first.givens, ms: 10 * MINUTE });
+    league.now += 10 * MINUTE;
+    const result = await league.hand(ada, first.id, first.moves);
+    expect(result).toMatchObject({ state: 'solved', ms: 20 * MINUTE, hints: 0, waiting: false });
+    // Sent again because the answer was lost: the same result, not a better or worse one.
+    league.now += MINUTE;
+    expect(await league.hand(ada, first.id, first.moves)).toEqual(result);
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 0 } })).toMatchObject({
+      error: 'already_played',
+    });
+  });
+
+  test('refuses games that do not solve the puzzle or cannot have happened', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    const { id, givens, moves } = await league.begin(ada, 0);
+    league.now += 60 * MINUTE;
+    const [t, , cell, digit] = moves[0]!;
+    const given = [...givens].findIndex((character) => character !== '.');
+    const tries = {
+      half: moves.slice(0, 20),
+      wrong: [[t, 'p', cell, (digit % 9) + 1], ...moves.slice(1)],
+      given: [[0, 'p', given, 1], ...moves],
+      backwards: [...moves].reverse(),
+      future: moves.map(([at, ...rest]) => [at + 3600, ...rest]),
+      text: ['x'],
+      nothing: undefined as unknown as [],
+    };
+    for (const [name, moves] of Object.entries(tries)) {
+      expect((await league.hand(ada, id, moves)).status, name).toBe(400);
+    }
+    expect((await league.hand(bob, id, moves)).status).toBe(404);
+    expect((await league.hand(ada, id, moves)).status).toBe(200);
+  });
+
+  test('undoing, emptying and correcting are part of a game', async () => {
+    const ada = await league.player('Ada');
+    const { id, moves } = await league.begin(ada, 0);
+    const [t, , cell, digit] = moves[0]!;
+    const wrong = (digit % 9) + 1;
+    league.now += 60 * MINUTE;
+    const tried = [
+      [0, 'p', cell, wrong],
+      [0, 'e', cell],
+      [0, 'p', cell, wrong],
+      [0, 'c'],
+      [0, 'u'],
+      [t, 'p', cell, digit],
+      ...moves.slice(1),
+    ];
+    expect(await league.hand(ada, id, tried)).toMatchObject({ state: 'solved', hints: 1 });
+  });
+
+  test('a game can be given up, and ends after three hours', async () => {
+    const ada = await league.player('Ada');
+    const given = await league.begin(ada, 0);
+    league.now += MINUTE;
+    expect(await league.hand(ada, given.id, [], true)).toMatchObject({ state: 'left' });
+    const late = await league.begin(ada, 1);
+    league.now += 182 * MINUTE;
+    expect(await league.hand(ada, late.id, late.moves)).toMatchObject({ error: 'too_late' });
+    expect(await league.nicks()).toEqual([]);
+  });
+
+  test('each week brings new puzzles, and only that week', async () => {
+    const ada = await league.player('Ada');
+    await league.play(ada, 0);
+    league.now = START + WEEK + 1000;
+    expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 3 } })).toMatchObject({
+      error: 'no_puzzle',
+    });
+    // The season's end signs everyone out; who comes back can look, but not play.
+    league.now = START + 4 * WEEK;
+    const { session } = await league.signIn('google-Ada', null);
+    expect(await league.ask('POST /games', { session, body: { slot: 1 } })).toMatchObject({
+      error: 'no_season',
+    });
+  });
+});
+
+describe('the ranking', () => {
+  test('counts puzzles, then hints, then time, and is open to everyone', async () => {
+    const plans = {
+      Slow: [{ pace: 1.5 }, { pace: 1.5 }],
+      Quick: [{ pace: 0.7 }, { pace: 0.7 }],
+      Helped: [{ pace: 0.5, hints: 1 }, { pace: 0.5 }],
+      One: [{ pace: 0.6 }],
+    };
+    for (const [nick, games] of Object.entries(plans)) {
+      const session = await league.player(nick);
+      for (const [slot, game] of games.entries()) await league.play(session, slot, game);
+    }
+    expect(await league.nicks()).toEqual(['Quick', 'Slow', 'Helped', 'One']);
+    expect(await league.nicks(0)).toEqual(['Quick', 'Slow', 'Helped', 'One']);
+    expect(await league.nicks(2)).toEqual([]);
+
+    const { rows } = await league.ask<Ranking>('GET /ranking?week=1');
+    expect(Object.keys(rows[0]!)).toEqual(['nick', 'solved', 'hints', 'ms']);
+    const { session } = await league.signIn('google-Slow', null);
+    expect(await league.ask('GET /me', { session })).toMatchObject({
+      places: { week: 2, season: 2 },
+    });
+  });
+
+  test('a copied game waits for the owner', async () => {
+    const [ada, eve] = [await league.player('Ada'), await league.player('Eve')];
+    await league.makeOwner('Ada');
+    const { id, moves } = await league.begin(eve, 2);
+    const copied = moves.map(([, ...rest], i) => [(i + 1) * 4, ...rest]);
+    league.now += copied.length * 4000;
+    expect(await league.hand(eve, id, copied)).toMatchObject({ state: 'solved', waiting: true });
+    expect(await league.nicks()).toEqual([]);
+
+    const { games } = await league.ask<{ games: object[] }>('GET /owner/waiting', { session: ada });
+    expect(games).toMatchObject([{ id, nick: 'Eve' }]);
+    await league.ask(`POST /owner/games/${id}`, { session: ada, body: { counts: true } });
+    expect(await league.nicks()).toEqual(['Eve']);
+    await league.ask(`POST /owner/games/${id}`, { session: ada, body: { counts: false } });
+    expect(await league.nicks()).toEqual([]);
+  });
+});
