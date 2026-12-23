@@ -1,4 +1,6 @@
 dist
+dist-android
+android
 coverage
 playwright-report
 test-results

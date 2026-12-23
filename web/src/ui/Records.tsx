@@ -5,6 +5,7 @@ import { replay } from '../game/state';
 import type { GameState } from '../game/state';
 import { toExport } from '../game/storage';
 import type { GameStore } from '../game/storage';
+import { saveFile } from '../platform/files';
 import { formatTime, gameName } from './labels';
 
 type Props = { store: GameStore; onCleared: () => void };
@@ -28,12 +29,8 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeS
 
 function download(games: GameRecord[]) {
   const text = JSON.stringify(toExport(games, new Date()));
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'neuraldoku-records.json';
-  link.click();
-  URL.revokeObjectURL(url);
+  const file = new File([text], 'neuraldoku-records.json', { type: 'application/json' });
+  saveFile(file).catch(console.warn);
 }
 
 export function Records({ store, onCleared }: Props) {
@@ -60,7 +57,7 @@ export function Records({ store, onCleared }: Props) {
     <main className="records">
       <h1>Game records</h1>
       <p>
-        Every move you make is stored in this browser and sent nowhere. You can download the file or
+        Every move you make is stored on this device and sent nowhere. You can download the file or
         delete everything.
       </p>
       {failed && <p role="alert">Could not reach the records. Reload the page and try again.</p>}
