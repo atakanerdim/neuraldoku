@@ -16,6 +16,7 @@ const WINDOWS: readonly (readonly [number, number])[] = [
   [10, 10],
   [30, 30],
   [21, 30],
+  [1, 30],
 ];
 
 /** Two thirds of a normal distribution lie closer to the middle, or further on one side. */
@@ -31,10 +32,13 @@ const rank = (level: Round['level']) => LEVELS.indexOf(level);
 const METRICS: Record<string, (round: Round, target: number) => number | null> = {
   /** Chance of success with the player's weakest technique in the puzzle, and how far it is off. */
   success: ({ weakest }) => weakest,
+  successTrying: ({ weakest, trying }) => (trying ? weakest : null),
   offTarget: ({ weakest }, target) => Math.abs(weakest - target),
   bestOffTarget: ({ best }, target) => Math.abs(best.weakest - target),
   easierThanBest: ({ level, best }) => Number(rank(level) < rank(best.level)),
   harderThanBest: ({ level, best }) => Number(rank(level) > rank(best.level)),
+  /** Puzzles picked to try a new technique. */
+  trying: ({ trying }) => Number(trying),
   /** How wrong the picker is about the technique it names, and about all techniques. */
   errorNamed: ({ named }) => Math.abs(named.expected - named.actual),
   errorMet: ({ error }) => error.met,

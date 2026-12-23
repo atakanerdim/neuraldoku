@@ -38,6 +38,9 @@ export const TECHNIQUE_NAMES: Record<Technique, string> = {
   swordfish: 'Swordfish',
 };
 
+export const namesOf = (techniques: readonly Technique[]) =>
+  techniques.map((technique) => TECHNIQUE_NAMES[technique]).join(', ');
+
 export const TECHNIQUE_NOTES: Record<Technique, string> = {
   'hidden-single': 'The only spot a digit fits',
   'naked-single': 'The only digit a cell can take',

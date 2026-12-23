@@ -12,7 +12,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - No player model has been tested on real players. The results show that the models and the measuring
   tool work, not which model describes people.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
-  stays near its target. It rarely gives a player a technique they have not met yet.
+  stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
+  tries a technique they have not met.
 - The difficulty rating has been tested on people, with solving times for 1,533 puzzles. Harder
   ratings do take people longer, but the rating misses most of what makes a puzzle slow.
 - A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
@@ -181,7 +182,9 @@ The dataset has no single moves, so it cannot test the player models. The full a
 **Choosing a puzzle.** “Pick for me” compares up to three puzzles of each level. A puzzle counts
 as hard as its weakest link: the technique it requires with which the player is least likely to
 succeed. The puzzle whose weakest link is closest to the target wins. An average over all moves
-would let dozens of easy ones hide the few that matter.
+would let dozens of easy ones hide the few that matter. Every fifth of these games tries a technique
+the player has not met: then only puzzles that need one are compared, unless even the closest gives
+the player a chance more than 25 points below the target.
 
 Elo makes this choice because it can judge techniques the player has not met yet. The default target
 of 85% is borrowed from a theoretical result on learning by gradient descent in classification tasks
@@ -190,7 +193,7 @@ in the game start from parameters chosen by hand.
 
 **Does the game get to know a player?** The whole loop was run with 1,000 simulated players. Each
 plays 30 “Pick for me” games in a row on the game's own puzzles, and the game's own code writes the
-log, updates the model and picks the next puzzle. The players are built the way Elo sees them: an
+log, updates the model and picks the next puzzle. First without the turns for new techniques. The players are built the way Elo sees them: an
 overall ability and a skill per technique, spread at random around the player the game starts from.
 They never improve, so the right answer does not move. The table shows how far the model's chances
 are from the true ones, in percentage points: for the technique it names as the player's weakest in
@@ -222,16 +225,29 @@ the target and the player's true chance with their weakest technique in the puzz
 - **The picker stays near the target.** Even with the player's true chances it would miss by 6.7
   points: puzzles come in steps, and the weakest players find even the easiest ones too hard.
 - **A better model would gain little.** A picker that is also told how the simulated players are
-  spread, which no real game can know, comes only 0.2 points closer. So the rule stayed as it was.
+  spread, which no real game can know, comes only 0.2 points closer.
 - **It rarely tries anything new.** By game 30 the average player has met 2.7 of the ten techniques,
   and 4% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
   85%, and 54% of their puzzles are of an easier level than the best pick. A Medium puzzle
   comes close enough to the target, so the model often does not find out that they can do more.
 
-Two other kinds of players show where this ends. If players improve with every move, the picks are
-8.6 points off, against 9.5 without a model. If a player either knows a technique or does not, no
-puzzle fits an 85% target, and the model does not help the picks at all (10.3 against 10.1). All of
-this is about simulated players; how real ones are spread is not known.
+The turns for new techniques are the answer to the last point. The same players with and without
+them:
+
+| Rule | Techniques met before game 30 | Ever get Hard or Expert | Success, all games | Points off target, games 21 to 30 |
+|---|---|---|---|---|
+| Always the closest | 2.7 | 3.9% | 81.9% | 7.8 |
+| With the turns | 4.6 | 51.8% | 80.4% | 7.9 |
+
+About 2.1 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
+is right 65% of the time with their weakest technique. That is the price for meeting more
+techniques; later picks do not get closer to the target.
+
+Two other kinds of players show where all this ends. If players improve with every move, the closest
+picks are 8.6 points off in games 21 to 30, 9.7 with the turns for new techniques, and 9.5 without a
+model. If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
+does not help the picks at all: 10.3, 10.5 and 10.1. All of this is about simulated players; how
+real ones are spread is not known.
 
 **Offering a hint.** A second hidden Markov model with two states, making progress and stuck, runs
 once per second. It sees a digit, an undo or erase, a note, or silence. Time is measured in the

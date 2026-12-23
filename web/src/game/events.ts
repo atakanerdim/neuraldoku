@@ -99,6 +99,8 @@ export type GameRecord = {
     technique: Technique;
     /** Expected chance of success with that technique, before the game started. */
     chance: number;
+    /** The techniques the puzzle was picked to try: the player had not met them. Often absent. */
+    trying?: Technique[];
   };
   /**
    * How long the model named in `model` said the game would take, before the first move; the

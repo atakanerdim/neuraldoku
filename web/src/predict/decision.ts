@@ -2,8 +2,10 @@
 import type { Chances } from '../engine/choose';
 import type { Level } from '../engine/difficulty';
 import { TECHNIQUES } from '../engine/techniques';
+import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { MODELS, trackPlayer } from '.';
+import { attemptsOf } from './attempts';
 
 /** `race`: a puzzle picked as for `personal`, played against a ghost (ghost.ts). */
 export type GameChoice = Level | 'personal' | 'daily' | 'race';
@@ -19,6 +21,21 @@ export function chancesFor(games: readonly GameRecord[]): Chances {
   return Object.fromEntries(
     TECHNIQUES.map(({ id }) => [id, tracker.predict({ technique: id })]),
   ) as Chances;
+}
+
+/** One in this many “Pick for me” games tries a technique the player has not met. */
+const TRY_NEW_EVERY = 5;
+
+/**
+ * The techniques the next “Pick for me” game may try: those without a single attempt, if it is
+ * time for one. The model learns only from what the player meets, and the puzzles closest to the
+ * target rarely hold anything new (technical report, section 6).
+ */
+export function untriedFor(games: readonly GameRecord[]): Technique[] {
+  const picked = games.filter(({ choice, race }) => choice && !race).length;
+  if ((picked + 1) % TRY_NEW_EVERY !== 0) return [];
+  const met = new Set(attemptsOf(games).map(({ technique }) => technique));
+  return TECHNIQUES.map(({ id }) => id).filter((technique) => !met.has(technique));
 }
 
 /** Target success is the player's setting; the 85% default is an untested hypothesis. */

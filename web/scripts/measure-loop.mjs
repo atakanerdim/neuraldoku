@@ -20,11 +20,14 @@ const SETTINGS = { games: 30, target: 0.85 };
 /** The informed picker is told how the steady players are spread, so it only suits them. */
 const TRIALS = [
   { kind: 'steady', picker: 'nothing' },
+  { kind: 'steady', picker: 'closest' },
   { kind: 'steady', picker: 'game' },
   { kind: 'steady', picker: 'informed' },
   { kind: 'learning', picker: 'nothing' },
+  { kind: 'learning', picker: 'closest' },
   { kind: 'learning', picker: 'game' },
   { kind: 'all-or-nothing', picker: 'nothing' },
+  { kind: 'all-or-nothing', picker: 'closest' },
   { kind: 'all-or-nothing', picker: 'game' },
 ].map((trial) => ({ ...trial, ...SETTINGS }));
 
