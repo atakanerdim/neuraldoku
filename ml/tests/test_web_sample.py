@@ -8,62 +8,33 @@ To refresh: uv run python tests/test_web_sample.py
 """
 
 import json
-from dataclasses import asdict
-from pathlib import Path
 from typing import Any
 
 from sudoku_ml.data import Attempt, History, Question
 from sudoku_ml.evaluation import predict_player
 from sudoku_ml.event_log import load_histories
-from sudoku_ml.models.baseline import TechniqueRate
-from sudoku_ml.models.bkt import BayesianKnowledgeTracing
-from sudoku_ml.models.elo import Elo
-from sudoku_ml.models.markov import MarkovChain
+from sudoku_ml.parameters import SHARED, fit_browser_models, from_browser, to_browser
 from sudoku_ml.simulation import bkt_world, simulate
 
-SHARED = Path(__file__).parents[2] / "shared"
 SAMPLE = SHARED / "player-models-sample.json"
 
 
 def build_sample() -> dict[str, Any]:
-    *training, tested = [p.history for p in simulate(bkt_world, 41, 60, seed=11)]
-    baseline, markov, bkt, elo = TechniqueRate(), MarkovChain(), BayesianKnowledgeTracing(), Elo()
-    for model in (baseline, markov, bkt, elo):
-        model.fit(training)
-
-    markov_rates: dict[str, dict[str, float]] = {}
-    for (technique, previous), rate in markov.rates.items():
-        markov_rates.setdefault(technique, {})[previous] = rate
-
+    *training, tested = [p.history for p in simulate(bkt_world, 41, 3, seed=11)]
+    models = fit_browser_models(training)
     # The sample log (counting rules), a simulated player, and a technique never seen in training.
     (from_log,) = load_histories([SHARED / "event-log-sample.json"])
-    unseen = [Attempt(Question("swordfish"), success) for success in (False, True, True)]
+    unseen = [Attempt(Question("hidden-triple"), success) for success in (False, True, True)]
+    assert "hidden-triple" not in models.baseline.rates
     history = History("sample", (*from_log.attempts, *tested.attempts, *unseen))
     return {
-        "parameters": {
-            "source": "fitted",
-            "baseline": {"overall": baseline.overall_rate, "techniques": baseline.rates},
-            "markov": {"overall": markov.overall, "techniques": markov_rates},
-            "bkt": {
-                "overall": asdict(bkt.overall),
-                "techniques": {t: asdict(skill) for t, skill in bkt.skills.items()},
-            },
-            "elo": {
-                "step": elo.step,
-                "decay": elo.decay,
-                "usualDifficulty": elo.usual_difficulty,
-                "difficulty": elo.difficulty,
-            },
-        },
+        "parameters": to_browser(models),
         "attemptsFromLog": len(from_log.attempts),
         "attempts": [
             {"technique": a.question.technique, "success": a.success} for a in history.attempts
         ],
         "predictions": {
-            "baseline": predict_player(baseline, history),
-            "markov": predict_player(markov, history),
-            "bkt": predict_player(bkt, history),
-            "elo": predict_player(elo, history),
+            name: predict_player(model, history) for name, model in models._asdict().items()
         },
     }
 
@@ -75,6 +46,11 @@ def rounded(value: Any) -> Any:
     if isinstance(value, list):
         return [rounded(item) for item in value]
     return round(value, 9) if isinstance(value, float) else value
+
+
+def test_starting_parameters_survive_the_round_trip() -> None:
+    written = json.loads((SHARED / "starting-parameters.json").read_text(encoding="utf-8"))
+    assert to_browser(from_browser(written)) == {**written, "source": "fitted"}
 
 
 def test_sample_is_current() -> None:

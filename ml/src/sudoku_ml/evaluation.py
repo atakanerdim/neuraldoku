@@ -8,7 +8,7 @@ Rules:
 
 import math
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from sudoku_ml.data import History
@@ -90,6 +90,23 @@ def log_loss(chance: float, success: bool) -> float:
     return -math.log(given) if given > 0 else math.inf
 
 
+def loss_on_advanced_moves(
+    predictions: PlayerPredictions, histories: Sequence[History]
+) -> float | None:
+    """Log loss on the moves that need more than a single; None if there are none.
+
+    Nine in ten moves of the game are hidden singles, so they decide the overall log loss. The
+    difficulty of a puzzle depends on the others.
+    """
+    losses = [
+        log_loss(chance, attempt.success)
+        for player, history in zip(predictions, histories, strict=True)
+        for chance, attempt in zip(player, history.attempts, strict=True)
+        if not attempt.question.technique.endswith("-single")
+    ]
+    return sum(losses) / len(losses) if losses else None
+
+
 def auc(chances: Sequence[float], outcomes: Sequence[bool]) -> float:
     """How often a random success is given a higher probability than a random failure.
 
@@ -155,6 +172,34 @@ def loss_difference(
         value=mean_difference(per_player),
         low=samples[int(0.025 * resamples)],
         high=samples[int(0.975 * resamples)],
+    )
+
+
+@dataclass(frozen=True)
+class Lead:
+    """The model with the lowest log loss, and how far the others are behind it."""
+
+    best: str
+    behind: dict[str, Interval]
+
+    @property
+    def is_clear(self) -> bool:
+        """True if the best model beats every other one by more than chance would explain."""
+        return all(interval.low > 0 for interval in self.behind.values())
+
+
+def find_lead(
+    predictions: Mapping[str, PlayerPredictions], histories: Sequence[History], seed: int
+) -> Lead:
+    losses = {name: score(of_model, histories).log_loss for name, of_model in predictions.items()}
+    best = min(losses, key=losses.__getitem__)
+    return Lead(
+        best,
+        {
+            name: loss_difference(of_model, predictions[best], histories, seed)
+            for name, of_model in predictions.items()
+            if name != best
+        },
     )
 
 

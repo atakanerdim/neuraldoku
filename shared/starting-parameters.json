@@ -1,0 +1,164 @@
+{
+ "source": "assumed",
+ "baseline": {
+  "overall": 0.5,
+  "techniques": {
+   "hidden-single": 0.9,
+   "naked-single": 0.85,
+   "locked-candidates": 0.75,
+   "naked-pair": 0.7,
+   "hidden-pair": 0.6,
+   "naked-triple": 0.6,
+   "hidden-triple": 0.5,
+   "x-wing": 0.45,
+   "xy-wing": 0.4,
+   "swordfish": 0.35
+  }
+ },
+ "markov": {
+  "overall": {
+   "first": 0.5,
+   "failure": 0.2689414213699951,
+   "success": 0.7310585786300049
+  },
+  "techniques": {
+   "hidden-single": {
+    "first": 0.9,
+    "failure": 0.7680306833159262,
+    "success": 0.9607296994499495
+   },
+   "naked-single": {
+    "first": 0.85,
+    "failure": 0.6758141293247989,
+    "success": 0.9390377611509814
+   },
+   "locked-candidates": {
+    "first": 0.75,
+    "failure": 0.5246331135813282,
+    "success": 0.890768227426964
+   },
+   "naked-pair": {
+    "first": 0.7,
+    "failure": 0.461898473775551,
+    "success": 0.8638095285778118
+   },
+   "hidden-pair": {
+    "first": 0.6,
+    "failure": 0.35559501735519544,
+    "success": 0.8030496866860279
+   },
+   "naked-triple": {
+    "first": 0.6,
+    "failure": 0.35559501735519544,
+    "success": 0.8030496866860279
+   },
+   "hidden-triple": {
+    "first": 0.5,
+    "failure": 0.2689414213699951,
+    "success": 0.7310585786300049
+   },
+   "x-wing": {
+    "first": 0.45,
+    "failure": 0.2313559249955741,
+    "success": 0.6898309945878842
+   },
+   "xy-wing": {
+    "first": 0.4,
+    "failure": 0.19695031331397195,
+    "success": 0.6444049826448046
+   },
+   "swordfish": {
+    "first": 0.35,
+    "failure": 0.16533741771943214,
+    "success": 0.5941048132675038
+   }
+  }
+ },
+ "bkt": {
+  "overall": {
+   "known": 0.39999999999999997,
+   "learn": 0.1,
+   "slip": 0.05,
+   "guess": 0.2
+  },
+  "techniques": {
+   "hidden-single": {
+    "known": 0.9333333333333332,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "naked-single": {
+    "known": 0.8666666666666666,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "locked-candidates": {
+    "known": 0.7333333333333334,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "naked-pair": {
+    "known": 0.6666666666666666,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "hidden-pair": {
+    "known": 0.5333333333333333,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "naked-triple": {
+    "known": 0.5333333333333333,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "hidden-triple": {
+    "known": 0.39999999999999997,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "x-wing": {
+    "known": 0.3333333333333333,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "xy-wing": {
+    "known": 0.26666666666666666,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   },
+   "swordfish": {
+    "known": 0.19999999999999996,
+    "learn": 0.1,
+    "slip": 0.05,
+    "guess": 0.2
+   }
+  }
+ },
+ "elo": {
+  "step": 0.4,
+  "decay": 0.05,
+  "usualDifficulty": 0,
+  "difficulty": {
+   "hidden-single": -2.1972245773362196,
+   "naked-single": -1.7346010553881062,
+   "locked-candidates": -1.0986122886681096,
+   "naked-pair": -0.8472978603872034,
+   "hidden-pair": -0.4054651081081642,
+   "naked-triple": -0.4054651081081642,
+   "hidden-triple": 0,
+   "x-wing": 0.20067069546215124,
+   "xy-wing": 0.4054651081081643,
+   "swordfish": 0.6190392084062235
+  }
+ }
+}

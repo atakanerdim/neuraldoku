@@ -10,7 +10,7 @@ from sudoku_ml.evaluation import predict_player
 from sudoku_ml.models.bkt import BayesianKnowledgeTracing, SkillParameters, em_step, smooth
 from sudoku_ml.models.elo import Elo
 from sudoku_ml.models.markov import MarkovChain
-from sudoku_ml.simulation import BKT_SKILLS, MARKOV_RATES, WORLDS, bkt_world, markov_world, simulate
+from sudoku_ml.simulation import STARTING, WORLDS, bkt_world, markov_world, simulate
 
 
 def history(outcomes: Sequence[bool], technique: str = "t") -> History:
@@ -34,12 +34,16 @@ def test_markov_counts_transitions() -> None:
     assert model.rates["t", "failure"] == 1 / 3
 
 
+# In the game's own puzzles the hard techniques are too rare to recover their parameters exactly.
+DRILL = ("hidden-single", "naked-pair", "x-wing", "swordfish")
+
+
 def test_markov_recovers_simulated_rates() -> None:
     model = MarkovChain()
-    model.fit([p.history for p in simulate(markov_world, 1000, 100, seed=5)])
-    for technique, rates in MARKOV_RATES.items():
-        for previous, rate in zip(("first", "failure", "success"), rates, strict=True):
-            assert model.rates[technique, previous] == pytest.approx(rate, abs=0.05)  # type: ignore[index]
+    model.fit([p.history for p in simulate(markov_world, 1000, 25, seed=5, puzzles=[DRILL])])
+    assert model.rates.keys() == {(t, previous) for t in DRILL for previous in model.overall}
+    for case, rate in model.rates.items():
+        assert rate == pytest.approx(STARTING.markov.rates[case], abs=0.05)
 
 
 def path_probability(
@@ -86,9 +90,10 @@ def test_em_never_lowers_the_likelihood() -> None:
 
 def test_bkt_recovers_simulated_parameters() -> None:
     model = BayesianKnowledgeTracing(max_iterations=500, tolerance=1e-7)
-    model.fit([p.history for p in simulate(bkt_world, 1000, 100, seed=6)])
-    for technique, truth in BKT_SKILLS.items():
-        found = model.skills[technique]
+    model.fit([p.history for p in simulate(bkt_world, 1000, 25, seed=6, puzzles=[DRILL])])
+    assert model.skills.keys() == set(DRILL)
+    for technique, found in model.skills.items():
+        truth = STARTING.bkt.skills[technique]
         for field in ("known", "learn", "slip", "guess"):
             assert getattr(found, field) == pytest.approx(getattr(truth, field), abs=0.05)
 
@@ -115,7 +120,7 @@ def test_elo_moves_more_on_surprises_and_ranks_techniques() -> None:
 )
 def test_each_model_wins_in_its_own_world(world: str, expected: str) -> None:
     """Positive control: the model holding the assumption that made the data must come first."""
-    players = simulate(WORLDS[world], players=150, attempts=80, seed=7)
+    players = simulate(WORLDS[world], players=150, games=20, seed=7, puzzles=[DRILL])
     rows = compare([p.history for p in players], folds=3, seed=0)
     assert min(rows, key=lambda row: row["log_loss"])["model"] == expected
     # DKT, which knows no assumption, and the generating model must beat the baseline everywhere.
