@@ -111,6 +111,16 @@ test('every screen has its own page title', async () => {
   }
 });
 
+test('the home page leads to the code and the technical report', async () => {
+  await open();
+  const repository = 'https://github.com/atakanerdim/neuraldoku';
+  expect(screen.getByRole('link', { name: /^Code/ })).toHaveAttribute('href', repository);
+  expect(screen.getByRole('link', { name: /^Technical report/ })).toHaveAttribute(
+    'href',
+    `${repository}/blob/main/docs/technical-report.md`,
+  );
+});
+
 test('note mode and Shift tell notes from digits', async () => {
   await open();
   const { puzzle } = await startEasy();

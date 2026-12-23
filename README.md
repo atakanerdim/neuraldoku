@@ -109,7 +109,8 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
-  100. The paper its design comes from reports 87.4%, with a larger network and longer training.
+  100 from the hard test file and 16% of 300 from the full test set. The paper its design comes from
+  reports 87.4% on the full set, with a larger network and longer training.
 - **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
   points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
   says more than the hardest technique. The measured time per move now sets the ghost's pace and the

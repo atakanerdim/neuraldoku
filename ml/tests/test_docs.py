@@ -99,6 +99,15 @@ def test_arena_table_matches_the_measurement() -> None:
         assert f"solves {extreme} of 100" in text
 
 
+def test_share_of_the_full_extreme_set_matches_the_report() -> None:
+    mix = load("solver-training-mix.json")
+    assert mix["setup"]["from_step"] == load("solver-early.json")["steps_done"]
+    share = mix["share_solved_by_step"]["current"]["1250"]["sudoku_extreme"]
+    for page in (ROOT / "README.md", TECHNICAL_REPORT):
+        text = " ".join(page.read_text(encoding="utf-8").split())
+        assert f"{100 * share:.0f}% of 300" in text
+
+
 def test_human_time_tables_match_the_report() -> None:
     text = TECHNICAL_REPORT.read_text(encoding="utf-8")
     assert "\n".join(score_rows()) in text

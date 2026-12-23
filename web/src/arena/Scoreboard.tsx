@@ -60,8 +60,8 @@ export function Scoreboard() {
         </li>
         <li>
           <a href="https://huggingface.co/datasets/sapientinc/sudoku-extreme-1k">Sudoku-Extreme</a>{' '}
-          is a research benchmark, mostly of puzzles that fans collected for being very hard. We use{' '}
-          {puzzlesPerSet} of them (license: ODC-BY).
+          is a research benchmark, mostly of puzzles that fans collected for being very hard. We use
+          the first {puzzlesPerSet} of its hard test file (license: ODC-BY).
         </li>
         <li>
           With {puzzlesPerSet} puzzles, a share near 50% can be off by about 10 points either way.
@@ -117,9 +117,10 @@ export function LanguageModels() {
           single one.
         </li>
         <li>
-          Small networks can do much better than ours: the{' '}
+          Small networks can do much better than ours. The{' '}
           <a href="https://arxiv.org/abs/2510.04871">5-million-parameter network</a> that ours is
-          modeled on reports 87.4% on this benchmark.
+          modeled on reports 87.4% on the full test set. The paper above measured 79.5% for it, and
+          more than 99.9% for its own network of 800,000 parameters.
         </li>
       </ul>
     </section>
