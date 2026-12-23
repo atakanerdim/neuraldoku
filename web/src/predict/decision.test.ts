@@ -1,12 +1,17 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { MODELS } from '.';
-import { demandsOf, producePuzzle, weakestDemand } from '../engine/choose';
+import { choosePuzzle, demandsOf, producePuzzle, weakestDemand } from '../engine/choose';
 import type { Chances } from '../engine/choose';
 import { LEVELS } from '../engine/difficulty';
 import { generate } from '../engine/generator';
 import { TECHNIQUES } from '../engine/techniques';
 import type { Technique } from '../engine/techniques';
-import { chancesFor } from './decision';
+import type { GameRecord } from '../game/events';
+import { newRecord } from '../game/state';
+import { attemptsOf } from './attempts';
+import { chancesFor, untriedFor } from './decision';
+import { playGhost } from './ghost';
+import { NEW_PLAYER as NEW_PACE } from './stuck';
 
 const NEW_PLAYER = chancesFor([]);
 const chances = (known: readonly Technique[], rest: number) =>
@@ -48,4 +53,61 @@ test('Elo carries success on easy techniques over to untried ones, BKT does not'
   };
   expect(after(MODELS.elo)).toBeGreaterThan(NEW_PLAYER['x-wing'] + 0.05);
   expect(after(MODELS.bkt)).toBeCloseTo(NEW_PLAYER['x-wing'], 10);
+});
+
+describe('trying a technique the player has not met', () => {
+  const puzzle = generate('easy-plus', 1);
+  const played = (number: number, extra: Partial<GameRecord> = {}): GameRecord => {
+    const record = newRecord(puzzle, {
+      id: `${number}`,
+      player: 'player',
+      startedAt: new Date(number),
+      choice: { model: 'elo', target: 0.85, technique: 'naked-single', chance: 0.85 },
+    });
+    const events = playGhost(record, { pace: NEW_PACE, chances: chances([], 0.9) }, number);
+    return { ...record, events, ...extra };
+  };
+  const four = [1, 2, 3, 4].map((number) => played(number));
+
+  test('is due in every fifth "Pick for me" game; other games do not count', () => {
+    expect(untriedFor([])).toEqual([]);
+    expect(untriedFor(four.slice(1))).toEqual([]);
+    const met = new Set(attemptsOf(four).map(({ technique }) => technique));
+    expect(met).toEqual(new Set(['hidden-single', 'naked-single']));
+    expect(untriedFor(four)).toEqual(TECHNIQUES.map(({ id }) => id).filter((id) => !met.has(id)));
+    expect(untriedFor([...four, played(5)])).toEqual([]);
+
+    const own = played(6, { choice: undefined });
+    const race = played(7, { race: { model: 'ghost-2', slowness: 1, moves: 0, ghost: [] } });
+    expect(untriedFor([...four.slice(1), own, race])).toEqual([]);
+    expect(untriedFor([...four, own, race])).toEqual(untriedFor(four));
+  });
+
+  const known: Technique[] = ['hidden-single', 'naked-single'];
+  const candidates = [
+    known,
+    [...known, 'naked-pair'],
+    [...known, 'x-wing'],
+    [...known, 'swordfish'],
+  ].map((demands) => ({ demands: demands as Technique[] }));
+  const pick = (own: Partial<Chances>, untried: Technique[], target = 0.85) =>
+    choosePuzzle(candidates, {
+      chances: { ...chances(known, 0.1), ...own },
+      target,
+      untried,
+    }).candidate.demands.at(-1);
+
+  test('takes the closest to the target among the puzzles with something new', () => {
+    const own: Partial<Chances> = { 'naked-single': 0.86, 'naked-pair': 0.8, 'x-wing': 0.7 };
+    expect(pick(own, [])).toBe('naked-single');
+    expect(pick(own, ['naked-pair', 'x-wing'])).toBe('naked-pair');
+    expect(pick(own, ['x-wing', 'swordfish'])).toBe('x-wing');
+  });
+
+  test('waits if everything new would be far too hard for the target', () => {
+    const own: Partial<Chances> = { 'naked-single': 0.86, 'x-wing': 0.59 };
+    expect(pick(own, ['x-wing', 'swordfish'])).toBe('naked-single');
+    expect(pick(own, ['x-wing', 'swordfish'], 0.8)).toBe('x-wing');
+    expect(pick(own, ['hidden-triple'])).toBe('naked-single');
+  });
 });

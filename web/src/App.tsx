@@ -11,7 +11,7 @@ import { dailyRequest } from './daily/daily';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
 import { saveBreaks } from './break/breaks';
-import { weakestDemand } from './engine/choose';
+import { demandsOf, weakestDemand } from './engine/choose';
 import type { Puzzle } from './engine/generator';
 import { formatGrid } from './engine/grid';
 import type { GameRecord } from './game/events';
@@ -21,7 +21,7 @@ import { fillStock } from './game/stock';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
 import type { GameStore } from './game/storage';
-import { chancesFor, DECISION_MODEL, loadTarget, saveTarget } from './predict/decision';
+import { chancesFor, DECISION_MODEL, loadTarget, saveTarget, untriedFor } from './predict/decision';
 import type { GameChoice } from './predict/decision';
 import { forecastTime } from './predict/forecast';
 import { withGhost } from './predict/ghost';
@@ -85,11 +85,20 @@ export function App({ store, games }: Props) {
   const daily = useDaily(store, games, route);
   const [target, setTarget] = useState(loadTarget);
 
-  /** The puzzle closest to the target, given all of the player's records. */
-  const personalPuzzle = async () => {
-    const chances = chancesFor(await store.all().catch(() => games));
-    const puzzle = await freshPuzzle({ chances, target, seed: randomSeed() });
-    const choice = { model: DECISION_MODEL.id, target, ...weakestDemand(puzzle.givens, chances) };
+  /** A puzzle that fits the player, given all of their records. A race never tries a technique. */
+  const personalPuzzle = async (wanted: 'personal' | 'race') => {
+    const past = await store.all().catch(() => games);
+    const chances = chancesFor(past);
+    const untried = wanted === 'personal' ? untriedFor(past) : [];
+    const puzzle = await freshPuzzle({ chances, target, untried, seed: randomSeed() });
+    const demands = demandsOf(puzzle.givens);
+    const trying = untried.filter((technique) => demands.has(technique));
+    const choice = {
+      model: DECISION_MODEL.id,
+      target,
+      ...weakestDemand(puzzle.givens, chances),
+      ...(trying.length > 0 && { trying }),
+    };
     return { puzzle, choice };
   };
 
@@ -97,7 +106,7 @@ export function App({ store, games }: Props) {
     wanted: GameChoice | OwnPuzzle,
   ): Promise<{ puzzle: Puzzle; choice?: GameRecord['choice'] }> => {
     if (typeof wanted === 'object') return { puzzle: wanted.puzzle };
-    if (wanted === 'personal' || wanted === 'race') return personalPuzzle();
+    if (wanted === 'personal' || wanted === 'race') return personalPuzzle(wanted);
     if (wanted === 'daily') return { puzzle: await newPuzzle(dailyRequest(daily.day)) };
     return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
   };

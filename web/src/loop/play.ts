@@ -2,7 +2,7 @@
  * The game's loop with a simulated player: play, event log, prediction, "Pick for me", play.
  * The log, the model and the picking rule are the game's own.
  */
-import { CANDIDATES_PER_LEVEL, closestToTarget, demandsOf } from '../engine/choose';
+import { CANDIDATES_PER_LEVEL, choosePuzzle, closestToTarget, demandsOf } from '../engine/choose';
 import type { Chances } from '../engine/choose';
 import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
@@ -13,7 +13,7 @@ import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { newRecord } from '../game/state';
 import { attemptsInGame } from '../predict/attempts';
-import { chancesFor } from '../predict/decision';
+import { chancesFor, DECISION_MODEL, untriedFor } from '../predict/decision';
 import { playGhost } from '../predict/ghost';
 import { NEW_PLAYER } from '../predict/stuck';
 import { InformedTracker } from './informed';
@@ -35,13 +35,15 @@ function candidate(level: Level, seed: number) {
 }
 
 /**
- * What the picker knows about the player.
- * `nothing`: every player gets the average player's chances. `game`: what the game's model reads
- * from the log. `informed`: the yardstick in informed.ts reads the same log.
+ * What the picker believes about the player. `game` is the game itself: its model reads the log,
+ * and every fifth puzzle tries a new technique. The others always take the puzzle closest to the
+ * target. `nothing`: every player gets the average player's chances. `closest`: the game's model.
+ * `informed`: the yardstick in informed.ts reads the same log.
  */
 export const PICKERS = {
-  nothing: () => () => chancesFor([]),
   game: () => chancesFor,
+  nothing: () => () => chancesFor([]),
+  closest: () => chancesFor,
   informed: () => {
     const tracker = new InformedTracker();
     let read = 0;
@@ -57,6 +59,8 @@ export type Picker = keyof typeof PICKERS;
 /** One pick. All chances are of success with a single technique. */
 export type Round = {
   level: Level;
+  /** Was the puzzle picked to try a technique the player had not met? */
+  trying: boolean;
   /** The technique the picker expects to be the player's weakest in this puzzle. */
   named: { technique: Technique; expected: number; actual: number };
   /** The player's true chance with the technique that really is their weakest in this puzzle. */
@@ -92,7 +96,12 @@ export function playThrough({ kind, picker, games, target }: Trial, seed: number
         candidate(level, 1 + Math.floor(random() * PUZZLES_PER_LEVEL)),
       ),
     );
-    const { candidate: picked, weakest: named } = closestToTarget(candidates, chances, target);
+    const untried = picker === 'game' ? untriedFor(records) : [];
+    const { candidate: picked, weakest: named } = choosePuzzle(candidates, {
+      chances,
+      target,
+      untried,
+    });
     const best = closestToTarget(candidates, truth, target);
     const errorOver = (wanted: boolean) =>
       meanOrNull(
@@ -106,6 +115,7 @@ export function playThrough({ kind, picker, games, target }: Trial, seed: number
       id: `${number}`,
       player: `simulated-${seed}`,
       startedAt: new Date(Date.UTC(2026, 0, 1 + number)),
+      choice: { model: DECISION_MODEL.id, target, ...named },
     });
     const ghost = { pace: NEW_PLAYER, chances: truth };
     record.events = playGhost(record, ghost, Math.floor(random() * 2 ** 32));
@@ -120,6 +130,7 @@ export function playThrough({ kind, picker, games, target }: Trial, seed: number
     return {
       ...before,
       level: picked.puzzle.rating.level,
+      trying: untried.some((technique) => picked.demands.has(technique)),
       named: {
         technique: named.technique,
         expected: named.chance,

@@ -12,7 +12,7 @@ import { ForecastNote } from './Forecast';
 import { HintOffer } from './HintOffer';
 import { HintPanel } from './HintPanel';
 import { hintViews } from './hintText';
-import { ARROWS, formatTime, gameName } from './labels';
+import { ARROWS, formatTime, gameName, namesOf } from './labels';
 import { RaceStrip } from './RaceStrip';
 import { Result } from './Result';
 import { useHintOffer } from './useHintOffer';
@@ -165,6 +165,11 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
                 forecast={session.record.forecast}
                 level={session.record.puzzle.level}
               />
+            )}
+            {session.record.choice?.trying && (
+              <p className="new-technique">
+                New to you in this puzzle: <strong>{namesOf(session.record.choice.trying)}</strong>.
+              </p>
             )}
           </>
         )}

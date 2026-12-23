@@ -18,6 +18,7 @@ const play = (picker: Picker, players: number) =>
 const players = {
   nothing: play('nothing', 30),
   game: play('game', 30),
+  closest: play('closest', 10),
   informed: play('informed', 10),
 };
 
@@ -50,8 +51,18 @@ test('a picker that knows nothing never improves, the game does', () => {
   expect(errorIn('game', GAMES)).toBeLessThan(0.5 * errorIn('game', 1));
 });
 
+test('only the game tries new techniques, in every fifth game at most', () => {
+  const triedBy = (picker: Picker) =>
+    players[picker].map(({ rounds }) =>
+      rounds.flatMap(({ trying }, game) => (trying ? [game + 1] : [])),
+    );
+  expect(triedBy('closest').flat()).toEqual([]);
+  expect(triedBy('game').every((games) => games.every((game) => game % 5 === 0))).toBe(true);
+  expect(triedBy('game').flat().length).toBeGreaterThan(players.game.length);
+});
+
 test('nobody comes closer to the target than a picker who knows the player', () => {
-  for (const { rounds } of players.informed)
+  for (const { rounds } of [...players.closest, ...players.informed])
     for (const { weakest, best } of rounds)
       expect(Math.abs(best.weakest - target)).toBeLessThanOrEqual(Math.abs(weakest - target));
 });

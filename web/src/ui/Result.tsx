@@ -7,7 +7,7 @@ import { attemptsInGame } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
 import { ForecastResult } from './Forecast';
 import { RaceResult } from './RaceResult';
-import { formatPercent, formatTime, LEVEL_NAMES, TECHNIQUE_NAMES } from './labels';
+import { formatPercent, formatTime, LEVEL_NAMES, namesOf, TECHNIQUE_NAMES } from './labels';
 
 type Props = {
   record: GameRecord;
@@ -20,11 +20,12 @@ type Props = {
 /** If the model picked the puzzle: what did it expect, and what happened? */
 function ChoiceOutcome({ record }: { record: GameRecord }) {
   if (!record.choice) return null;
-  const { technique, chance } = record.choice;
+  const { technique, chance, trying } = record.choice;
   const tried = attemptsInGame(record).filter((a) => a.technique === technique);
   const succeeded = tried.filter((a) => a.success).length;
   return (
     <p>
+      {trying && `This puzzle was picked to try something new to you: ${namesOf(trying)}. `}
       Hardest technique for you, according to the model: {TECHNIQUE_NAMES[technique]}. It expected{' '}
       <strong className="by-model">{formatPercent(chance)}</strong> success with it.{' '}
       {tried.length === 0 ? (

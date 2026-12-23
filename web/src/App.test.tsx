@@ -3,7 +3,9 @@ import { fireEvent } from '@testing-library/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { dailyRequest, dateKey } from './daily/daily';
+import { generate } from './engine/generator';
 import { solveUnique } from './engine/solver';
+import { newRecord } from './game/state';
 import { memoryStore } from './game/storage';
 import type { GameStore } from './game/storage';
 import { FakeWorker } from './solver/fakeWorker';
@@ -304,6 +306,24 @@ test('"Pick for me" lets the model choose; the basis is recorded and shown', asy
   });
   expect(screen.getByText(/Hardest technique for you.*Hidden single/)).toHaveTextContent('90%');
   expect(screen.getByRole('button', { name: 'Pick another for me' })).toHaveClass('primary');
+}, 30_000);
+
+test('the fifth "Pick for me" game tries a technique the player has not met, and says so', async () => {
+  const choice = { model: 'elo', target: 0.85, technique: 'hidden-single', chance: 0.9 } as const;
+  for (let game = 0; game < 4; game++) {
+    const puzzle = generate('easy', game);
+    const about = { id: `${game}`, player: 'me', startedAt: new Date(game), choice };
+    await store.save({ ...newRecord(puzzle, about), events: [{ t: 0, type: 'abandon' }] });
+  }
+  await open();
+  fireEvent.click(screen.getByRole('button', { name: 'Pick for me' }));
+  await screen.findByRole('grid', {}, { timeout: 20_000 });
+
+  const { trying } = (await store.all()).at(-1)!.choice!;
+  expect(trying).toContain('hidden-single');
+  expect(screen.getByText(/^New to you in this puzzle/)).toHaveTextContent('Hidden single');
+  await solveByKeyboard();
+  expect(screen.getByText(/picked to try something new to you: Hidden single/)).toBeInTheDocument();
 }, 30_000);
 
 test('a race shows the ghost, keeps its game apart and ends with the outcome', async () => {

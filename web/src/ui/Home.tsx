@@ -83,7 +83,8 @@ export function Home({ session, preparing, daily, target, onTarget, onStart, onC
         <p>
           The model looks at your past games and picks a puzzle where, with the technique that will
           give you the most trouble, it expects you to get {formatPercent(target)} of your moves
-          right without a hint.
+          right without a hint. Every fifth puzzle tries a technique you have not met yet, unless it
+          would be far too hard.
         </p>
         <label>
           <span>Target success: {formatPercent(target)}</span>
