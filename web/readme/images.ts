@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import type { GameRecord } from '../src/game/events';
 import { comparisonChart } from './comparison';
 import type { Report } from './comparison';
-import { gameBeforeXWing, pastGames } from './player';
+import { gameBeforeXWing } from './player';
 
 const ROOT = join(import.meta.dirname, '../..');
 const image = (name: string) => join(ROOT, 'docs/images', name);
@@ -103,10 +103,10 @@ test('solver: the network revises its answer', async ({ page }) => {
 });
 
 test('profile: how the model sees a simulated player', async ({ page }) => {
-  await open(page, '#profile', pastGames(9));
+  await open(page, '#example');
   // The README's captions rest on these two.
   await expect(page.getByRole('heading', { level: 1 })).toContainText('hidden pair');
-  const skills = page.getByRole('region', { name: 'You, technique by technique' });
+  const skills = page.getByRole('region', { name: 'The example player, technique by technique' });
   const table = (await skills.getByRole('table').boundingBox())!;
   await page.screenshot({
     path: image('profile.png'),

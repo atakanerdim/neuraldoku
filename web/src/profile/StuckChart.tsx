@@ -6,24 +6,28 @@ import { formatPercent, formatTime, LEVEL_NAMES } from '../ui/labels';
 import styles from './Profile.module.css';
 import { lastStuckGame } from './stuckGame';
 import type { Offer, StuckGame } from './stuckGame';
+import { usePerson } from './text';
 
 const ANSWERS: Record<Offer['answer'], string> = {
-  accepted: 'you accepted',
-  declined: 'you declined',
-  ignored: 'you kept playing',
+  accepted: 'accepted',
+  declined: 'declined',
+  ignored: 'kept playing',
 };
 
 export function StuckChart({ games }: { games: readonly GameRecord[] }) {
+  const { they, their } = usePerson();
   const last = useMemo(() => lastStuckGame(games), [games]);
   return (
     <figure className={styles.panel}>
       <figcaption>
-        <h2>When did you get stuck in your last game?</h2>
+        <h2>
+          When did {they} get stuck in {their} last game?
+        </h2>
         {last ? (
           <p>
-            The pink area is how likely the hidden Markov model thinks you are stuck; the blue ticks
-            below are the digits you placed. The longer the gap, the higher the chance, and past the
-            threshold the game offers a hint.
+            The pink area is how likely the hidden Markov model thinks {they} are stuck; the blue
+            ticks below are the digits {they} placed. The longer the gap, the higher the chance, and
+            past the threshold the game offers a hint.
           </p>
         ) : (
           <p>Finish or abandon a game that lasts at least a minute and it will appear here.</p>
@@ -39,6 +43,7 @@ const WIDTH = 1000;
 const HEIGHT = 100;
 
 function Timeline({ last }: { last: StuckGame }) {
+  const { they } = usePerson();
   const { game, duration, points, placements, offers, otherModel } = last;
   const [hovered, setHovered] = useState<number | null>(null);
   const x = (t: number) => (t / duration) * WIDTH;
@@ -120,7 +125,7 @@ function Timeline({ last }: { last: StuckGame }) {
                 className={answer === 'accepted' ? styles.acceptedMark : styles.offerMark}
               />
             </svg>
-            {formatTime(t)} hint offered, {ANSWERS[answer]}
+            {formatTime(t)} hint offered, {they} {ANSWERS[answer]}
           </span>
         ))}
       </p>

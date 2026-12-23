@@ -23,7 +23,8 @@ account, no server, and your games stay on your device.
 ### See what the model thinks of you
 
 For each technique, the pink band is where the model expects your success rate to be, and the bar is
-where it really is. When the model is wrong about you, the page says so.
+where it really is. When the model is wrong about you, the page says so. No games yet? Look at an
+[example player](https://atakanerdim.github.io/neuraldoku/#example), a made-up one.
 
 <p align="center">
   <img src="docs/images/profile.png" width="800" alt="The profile page: a table of sudoku techniques, each with the model's expected range and the player's actual success rate.">

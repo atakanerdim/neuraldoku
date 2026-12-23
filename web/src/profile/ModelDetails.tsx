@@ -8,6 +8,8 @@ import type { Previous } from '../predict/markov';
 import type { ModelId } from '../predict/types';
 import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
 import styles from './Profile.module.css';
+import { capital, usePerson } from './text';
+import type { Person } from './text';
 
 type View = {
   explanation: ReactNode;
@@ -18,20 +20,19 @@ type View = {
 const LAST: Record<Previous, string> = { first: 'none', failure: 'miss', success: 'success' };
 
 /** The selected model's current inner state, read from its own tracker. */
-function viewOf(modelId: ModelId, games: readonly GameRecord[]): View {
+function viewOf(modelId: ModelId, games: readonly GameRecord[], { they, their }: Person): View {
   const { baseline, markov, bkt, elo } = STARTING_PARAMETERS;
   switch (modelId) {
     case 'baseline':
       return {
-        explanation: 'Every technique has a fixed success chance. Your results do not change it.',
+        explanation: `Every technique has a fixed success chance. ${capital(their)} results do not change it.`,
         columns: ['Fixed chance'],
         cells: (t) => [formatPercent(baseline.techniques[t] ?? baseline.overall)],
       };
     case 'markov': {
       const tracker = trackPlayer(MODELS.markov, games);
       return {
-        explanation:
-          'The state of the chain is your last result with this technique. The next chance depends only on that state; anything older is forgotten.',
+        explanation: `The state of the chain is ${their} last result with this technique. The next chance depends only on that state; anything older is forgotten.`,
         columns: ['Last result', 'After a miss', 'After a success'],
         cells: (t) => {
           const rates = { ...markov.overall, ...markov.techniques[t] };
@@ -48,8 +49,9 @@ function viewOf(modelId: ModelId, games: readonly GameRecord[]): View {
       return {
         explanation: (
           <>
-            Hidden state: you either know the technique or you do not. It is updated with Bayes’
-            rule after every result. P(success) = P(known) · (1 − slip) + P(not known) · guess.
+            Hidden state: {they} either know the technique or {they} do not. It is updated with
+            Bayes’ rule after every result. P(success) = P(known) · (1 − slip) + P(not known) ·
+            guess.
           </>
         ),
         columns: ['P(known)', 'Learn', 'Slip', 'Guess'],
@@ -64,9 +66,9 @@ function viewOf(modelId: ModelId, games: readonly GameRecord[]): View {
       return {
         explanation: (
           <>
-            P(success) = sigmoid(overall skill + technique skill − difficulty). Your overall skill
-            is now {formatNumber(tracker.ability)}; a new player starts at 0. A surprising result
-            moves the ratings a lot, an expected one only a little.
+            P(success) = sigmoid(overall skill + technique skill − difficulty). {capital(their)}{' '}
+            overall skill is now {formatNumber(tracker.ability)}; a new player starts at 0. A
+            surprising result moves the ratings a lot, an expected one only a little.
           </>
         ),
         columns: ['Technique skill', 'Difficulty'],
@@ -86,7 +88,8 @@ type Props = {
 };
 
 export function ModelDetails({ modelId, games, rows }: Props) {
-  const { explanation, columns, cells } = viewOf(modelId, games);
+  const person = usePerson();
+  const { explanation, columns, cells } = viewOf(modelId, games, person);
   return (
     <details className={styles.details}>
       <summary>Technical details: {MODELS[modelId].name}</summary>
@@ -120,7 +123,7 @@ export function ModelDetails({ modelId, games, rows }: Props) {
       {STARTING_PARAMETERS.source === 'assumed' && (
         <p>
           The models’ starting values were chosen by hand, not learned from player data. So some of
-          the misses in your first games come from those values, not from you.
+          the misses in {person.their} first games come from those values, not from {person.them}.
         </p>
       )}
       <p>
