@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
+import { canShare, saveFile, share } from '../platform/files';
 import { CARD, drawCard } from './drawCard';
 import { shareText, summarize } from './summary';
 import type { DailyGame } from './summary';
@@ -40,47 +41,35 @@ function Card({ record, games }: { record: DailyGame; games: readonly GameRecord
     return () => void (current = false);
   }, [record, games]);
 
-  const share = async () => {
-    const withImage = { text, files: image ? [image] : [] };
-    try {
-      await navigator.share(image && navigator.canShare?.(withImage) ? withImage : { text });
-    } catch (error) {
-      // Closing the share sheet is not a failure.
-      if ((error as Error).name !== 'AbortError') setCopy('by-hand');
-    }
-  };
+  const byHand = () => setCopy('by-hand');
   const copyText = () =>
     // Missing on pages without HTTPS, and may be refused inside another page.
     Promise.resolve(navigator.clipboard)
       .then((clipboard) => clipboard.writeText(text))
-      .then(
-        () => setCopy('copied'),
-        () => setCopy('by-hand'),
-      );
-  const saveImage = () => {
-    if (!image) return;
-    const url = URL.createObjectURL(image);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = image.name;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+      .then(() => setCopy('copied'), byHand);
 
   return (
     <section className="daily-card" aria-labelledby="card-title">
       <h3 id="card-title">Share your day</h3>
       <canvas ref={canvas} {...CARD} role="img" aria-label={text} />
       <div className="hint-actions">
-        {'share' in navigator && (
-          <button type="button" className="primary" onClick={() => void share()}>
+        {canShare() && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void share(text, image).catch(byHand)}
+          >
             Share
           </button>
         )}
         <button type="button" onClick={() => void copyText()}>
           Copy as text
         </button>
-        <button type="button" disabled={!image} onClick={saveImage}>
+        <button
+          type="button"
+          disabled={!image}
+          onClick={() => image && void saveFile(image).catch(console.warn)}
+        >
           Save image
         </button>
         <span role="status">{copy === 'copied' && 'Copied.'}</span>

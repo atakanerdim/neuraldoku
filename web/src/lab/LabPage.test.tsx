@@ -17,6 +17,7 @@ const choose = (region: HTMLElement, label: string, value: string) =>
   fireEvent.change(within(region).getByLabelText(label), { target: { value } });
 const training = () => screen.getByRole('region', { name: /Train your own model/ });
 const race = () => screen.getByRole('region', { name: /bottom of the valley/ });
+const models = () => screen.getByRole('region', { name: /get to know you/ });
 const play = (seconds: number) => {
   act(() => {
     vi.advanceTimersByTime(seconds * 1000);
@@ -125,4 +126,65 @@ test('the race finishes; a learning rate above the limit shows a warning', async
   expect(within(race()).queryByText(/above the limit/)).not.toBeInTheDocument();
   fireEvent.change(within(race()).getByLabelText(/Learning rate/), { target: { value: '9' } });
   expect(within(race()).getByText(/above the limit/)).toBeInTheDocument();
+});
+
+/** A row of the summary table: with the visitor's settings, and with the game's. */
+const row = (name: RegExp) =>
+  within(within(models()).getByRole('row', { name }))
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
+
+test('player models: a slider moves only the visitor’s estimate, and can be put back', async () => {
+  await open();
+  click('Lucky guess');
+  const [yours, game] = row(/^You know the technique/);
+  expect(yours).not.toBe(game);
+  click('Back to the game’s settings');
+  expect(row(/^You know the technique/)).toEqual([game, game]);
+  fireEvent.change(within(models()).getByLabelText('Learn'), { target: { value: '0' } });
+  const [changed, same] = row(/^You know the technique/);
+  expect(same).toBe(game);
+  expect(changed).toBe('<1%');
+  choose(models(), 'Technique', 'x-wing');
+  const [afterwards, inGame] = row(/^You know the technique/);
+  expect(afterwards).toBe(inGame);
+});
+
+test('player models: the visitor decides what happens next', async () => {
+  await open();
+  click('Markov chain');
+  click('Next: miss');
+  expect(within(models()).getByText(/it was a miss\. All it keeps/)).toBeInTheDocument();
+  expect(row(/^Success on the next try/)).toEqual(['36%', '36%']);
+  // Going back and choosing again replaces what was to come.
+  click('1 back');
+  click('Next: right');
+  expect(row(/^Success on the next try/)).toEqual(['80%', '80%']);
+  expect(within(models()).getByText('After 9 of 9 attempts')).toBeInTheDocument();
+});
+
+test('player models: the results play one by one from the start', async () => {
+  await open();
+  click('Elo');
+  click('Play from the start');
+  expect(within(models()).getByText(/^Before the first try/)).toBeInTheDocument();
+  play(1);
+  expect(within(models()).getByText(/^After [23] of 8 attempts$/)).toBeInTheDocument();
+  play(4);
+  expect(within(models()).getByText('After 8 of 8 attempts')).toBeInTheDocument();
+  expect(within(models()).getByRole('button', { name: 'Play from the start' })).toBeEnabled();
+});
+
+test('player models: opens on the player’s own results', async () => {
+  await open(playGames(3, { mistakeEvery: 6 }));
+  // Nothing to choose: with a miss in the records, the section opens on them.
+  expect(within(models()).getByText(/^Your own results: your latest 40/)).toBeInTheDocument();
+  expect(within(models()).getByText('After 40 of 40 attempts')).toBeInTheDocument();
+  expect(within(models()).getByRole('button', { name: 'Next: right' })).toBeDisabled();
+  // No made-up game has needed a swordfish, so the lab says that these are not the player's.
+  choose(models(), 'Technique', 'swordfish');
+  expect(within(models()).getByText(/^Made-up results, not yours/)).toBeInTheDocument();
+  choose(models(), 'Technique', 'hidden-single');
+  choose(models(), 'Results', 'own');
+  expect(within(models()).getByText(/^Your own results/)).toBeInTheDocument();
 });

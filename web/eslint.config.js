@@ -5,7 +5,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results']),
+  globalIgnores([
+    'dist',
+    'dist-android',
+    'android',
+    'coverage',
+    'playwright-report',
+    'test-results',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -20,5 +27,5 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   { files: ['offline/sw.js'], languageOptions: { globals: globals.serviceworker } },
-  { files: ['scripts/**'], languageOptions: { globals: globals.node } },
+  { files: ['scripts/**', 'e2e-android/**'], languageOptions: { globals: globals.node } },
 ]);

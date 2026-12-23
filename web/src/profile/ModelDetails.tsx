@@ -123,6 +123,11 @@ export function ModelDetails({ modelId, games, rows }: Props) {
           the misses in your first games come from those values, not from you.
         </p>
       )}
+      {modelId !== 'baseline' && (
+        <p>
+          <a href="#lab">Change this model’s numbers in the lab</a> and see how its estimate moves.
+        </p>
+      )}
       <p>
         The pink band is the 95% range of the success count, built from the chance the model gave
         each move (Poisson binomial). With ten techniques side by side, a row can fall outside its

@@ -197,6 +197,20 @@ says nothing yet about real players.
 **The ghost** runs the models in reverse. It takes a player's estimated speed and chances and writes
 an event log from them, which you then race against.
 
+**Forecasting the time.** Before each game the app says how long it will probably take, and at the
+end it puts the real time next to that and says whether the forecast held. The forecast multiplies
+two numbers: the measured seconds of all moves on the easiest path (section 5), and how many times
+longer than that the player's finished games took. On a logarithmic scale these ratios are treated
+as normally distributed with unknown mean and spread, which start from a guess about new players and
+are updated by Bayes' rule after every game. Games at another level count a quarter. The range shown
+should hold in 8 of 10 games.
+
+On the 1,478 puzzles of Cloud Sudoku that the engine solves, the mean human time grows in
+proportion to the expected time: the slope between their logarithms is 1.00. For made-up players
+who follow the model's assumptions, 80% of the ranges hold, after 0, 1, 5 and 20 games. How often
+they hold for real players is not measured; the starting guess was chosen by hand. Only finished
+games count, so the forecast is about games that get finished.
+
 ## 7. The solver network
 
 The solver is a simplified version of the Tiny Recursive Model [6]. It carries a draft answer and a
@@ -257,6 +271,13 @@ project, without a machine learning library. They are checked against outside re
 against numerical derivatives, the optimizers against [optax](https://github.com/google-deepmind/optax),
 the linear model against least squares, and the learning rate at which gradient descent diverges
 against its theoretical value.
+
+It also opens up the Markov chain, BKT and Elo of section 2. A reader changes learn, slip, guess or
+the Elo step, decides whether the next attempt succeeds, and sees the estimate move next to the one
+from the game's own settings. This is the code the game runs, not a copy: with the game's settings
+both give the same numbers, and a test checks that. The ready-made cases show how the assumptions
+differ. After eight successes and one miss, the Markov chain's estimate falls by more than 40
+percentage points, Elo's by less than 15 and BKT's by less than one.
 
 ## 9. Limits
 

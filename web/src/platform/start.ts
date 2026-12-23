@@ -1,5 +1,9 @@
-/** Makes the site work offline, and more so once it is installed. */
+/** Prepares the page for where it runs: the Android app, or a site that also works offline. */
 export async function startPlatform(): Promise<void> {
+  if (import.meta.env.MODE === 'android') {
+    const { handleBackButton } = await import('./android');
+    return handleBackButton();
+  }
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   await navigator.serviceWorker.register('./sw.js');
   if (!window.matchMedia('(display-mode: standalone)').matches) return;

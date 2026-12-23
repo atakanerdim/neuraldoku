@@ -55,7 +55,8 @@ arena it meets two solvers that do know the rules, on the same puzzle.
 
 The lab trains small models in front of you. Race four optimizers down the same error surface,
 change the learning rate, break the training on purpose, and see why it broke. With enough games
-played, the lab trains on your own moves.
+played, the lab trains on your own moves. It also opens up the models that guess your chances: change
+what they assume, decide whether the next move is right, and see the estimate move.
 
 <p align="center">
   <img src="docs/images/lab.png" width="800" alt="The lab: SGD, momentum, RMSProp and Adam take different paths to the lowest point of the same error surface.">
@@ -67,6 +68,9 @@ played, the lab trains on your own moves.
 technique you find hardest right about 85% of the time. You can move that target. You can also pick
 a level yourself, play the daily puzzle that is the same for everyone, or race a “ghost”: a
 simulated player with your speed and your weak spots.
+
+Before every game the app forecasts how long it will take you, with a range that narrows as it gets
+to know you. At the end it shows your real time next to it, and says so when it was wrong.
 
 ## How the pieces connect
 

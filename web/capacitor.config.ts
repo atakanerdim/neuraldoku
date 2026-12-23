@@ -1,0 +1,16 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+/** The Android app: the same pages as the site, inside the APK (`npm run build:android`). */
+const config: CapacitorConfig = {
+  // Neither can change once people have the app: Android takes another ID for another app, and the
+  // records are stored under the address the pages are served from (https://localhost).
+  appId: 'app.neuraldoku',
+  appName: 'Neuraldoku',
+  webDir: 'dist-android',
+  plugins: {
+    // Keeps the pages clear of the status bar and the gesture bar.
+    SystemBars: { insetsHandling: 'native' },
+  },
+};
+
+export default config;

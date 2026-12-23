@@ -6,10 +6,11 @@ import { offline } from './offline/plugin.ts';
 const bytes = (path: string) => statSync(new URL(path, import.meta.url)).size;
 const RUNTIME = './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative paths: works from a subfolder and on any static host.
   base: './',
-  plugins: [react(), offline()],
+  // The Android app carries its files with it.
+  plugins: [react(), mode !== 'android' && offline()],
   // The solver worker loads its runtime (CPU or GPU) after it starts.
   worker: { format: 'es' },
   // The libraries' licenses ask that their text goes along with every copy.
@@ -28,4 +29,4 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'offline/*.test.ts'],
     setupFiles: ['./src/test-setup.ts'],
   },
-});
+}));

@@ -27,6 +27,7 @@ export function newRecord(
     daily,
     broke,
     choice,
+    forecast,
   }: {
     id: string;
     player: string;
@@ -34,6 +35,7 @@ export function newRecord(
     daily?: string;
     broke?: string;
     choice?: GameRecord['choice'];
+    forecast?: GameRecord['forecast'];
   },
 ): GameRecord {
   const { level, hardest, advanced, uses } = puzzle.rating;
@@ -54,6 +56,7 @@ export function newRecord(
       uses,
     },
     ...(choice && { choice }),
+    ...(forecast && { forecast }),
     events: [],
   };
 }

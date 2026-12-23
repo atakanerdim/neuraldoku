@@ -1,4 +1,5 @@
 // Draws the app icons from public/favicon.svg: `npm run icons`, after the mark changes.
+// The Android icon is a drawing of its own: android/app/src/main/res/drawable/ic_launcher_foreground.xml
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 

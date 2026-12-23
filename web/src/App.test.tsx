@@ -30,18 +30,44 @@ async function startEasy() {
   return (await store.all()).at(-1)!;
 }
 
-test('a game played entirely by keyboard ends on the result screen', async () => {
-  await open();
-  const { puzzle } = await startEasy();
-
+async function solveByKeyboard() {
+  const { puzzle } = (await store.all()).at(-1)!;
   [...puzzle.givens].forEach((given, cell) => {
     if (given !== '.') return;
     fireEvent.click(cells()[cell]!);
     key(`Digit${puzzle.solution[cell]}`);
   });
+}
+
+test('a game played entirely by keyboard ends on the result screen', async () => {
+  await open();
+  await startEasy();
+  await solveByKeyboard();
 
   expect(screen.getByRole('heading', { name: 'Solved' })).toBeInTheDocument();
   expect((await store.all())[0]!.events.at(-1)?.type).toBe('complete');
+});
+
+test('a game shows a forecast of its time, and afterwards whether it was right', async () => {
+  await open();
+  const { forecast } = await startEasy();
+  expect(forecast).toMatchObject({ games: 0, sameLevel: 0 });
+  const note = () => screen.getByText(/^Forecast/);
+  expect(note()).toHaveTextContent(`about ${forecast!.expected / 60_000} min, likely`);
+  expect(note()).toHaveTextContent('It does not know you yet.');
+  await solveByKeyboard();
+
+  const result = screen.getByRole('region', { name: 'Time forecast' });
+  expect(result).toHaveTextContent('The time forecast was wrong: you were faster');
+  expect(result).toHaveTextContent('it guessed for a new player');
+  const again = screen.getByRole('button', { name: 'New easy game' });
+  expect(again).toHaveFocus();
+
+  fireEvent.click(again);
+  await waitFor(() => expect(note()).toHaveTextContent(/^Forecast for you/));
+  const next = (await store.all()).at(-1)!.forecast!;
+  expect(next).toMatchObject({ games: 1, sameLevel: 1 });
+  expect(next.expected).toBeLessThan(forecast!.expected);
 });
 
 test('focus goes to the board when the control in use disappears', async () => {

@@ -21,6 +21,14 @@
      }
     ]
    },
+   "forecast": {
+    "model": "sample",
+    "expected": 540000,
+    "low": 180000,
+    "high": 1320000,
+    "games": 0,
+    "sameLevel": 0
+   },
    "events": [
     {
      "t": 6700,
@@ -536,6 +544,14 @@
       "count": 1
      }
     ]
+   },
+   "forecast": {
+    "model": "sample",
+    "expected": 540000,
+    "low": 180000,
+    "high": 1320000,
+    "games": 0,
+    "sameLevel": 0
    },
    "events": [
     {
