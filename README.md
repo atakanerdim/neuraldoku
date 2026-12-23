@@ -2,6 +2,8 @@
 
 **The sudoku that learns how you play, and lets you look inside the AI that does it.**
 
+**[Play it in your browser](https://atakanerdim.github.io/neuraldoku/)**. You can also install it on a phone, and it works offline.
+
 It guesses your chance of getting each move right, picks puzzles from those guesses, and offers a
 hint when it thinks you are stuck. You can see what it thinks of you, watch a neural network solve
 puzzles step by step, and take the learning itself apart. Everything runs in your browser: no
