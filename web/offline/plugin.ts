@@ -11,8 +11,7 @@ export function offline(): Plugin {
   let publicDir: string;
   return {
     name: 'offline',
-    // Not when a script builds a single module for Node: there is no site in that build.
-    apply: ({ build }, { command }) => command === 'build' && !build?.ssr,
+    apply: 'build',
     enforce: 'post',
     configResolved: (config) => void (publicDir = config.publicDir),
     generateBundle: {
