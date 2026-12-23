@@ -265,6 +265,13 @@ against numerical derivatives, the optimizers against [optax](https://github.com
 the linear model against least squares, and the learning rate at which gradient descent diverges
 against its theoretical value.
 
+It also opens up the Markov chain, BKT and Elo of section 2. A reader changes learn, slip, guess or
+the Elo step, decides whether the next attempt succeeds, and sees the estimate move next to the one
+from the game's own settings. This is the code the game runs, not a copy: with the game's settings
+both give the same numbers, and a test checks that. The ready-made cases show how the assumptions
+differ. After eight successes and one miss, the Markov chain's estimate falls by more than 40
+percentage points, Elo's by less than 15 and BKT's by less than one.
+
 ## 9. Limits
 
 - There are no records of real players' moves. Every result about the player models comes from

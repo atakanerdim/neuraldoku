@@ -14,3 +14,10 @@ export function formatNumber(value: number): string {
 }
 
 export const formatPercent = (value: number) => percent.format(value);
+
+/** For a model's belief: near-certainty is never shown as certainty. */
+export function formatChance(value: number): string {
+  if (value > 0 && value < 0.005) return '<1%';
+  if (value < 1 && value >= 0.995) return '>99%';
+  return formatPercent(value);
+}
