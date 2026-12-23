@@ -100,13 +100,16 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
 ## What the results show so far
 
 <p align="center">
-  <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule does best, and DKT comes second.">
+  <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule beats the other two classical models; DKT comes second or ties with it.">
 </p>
 
-- **Player models.** On 300 simulated players, each classical model does best on players who follow
-  its own rule. That is what a correct implementation should do. DKT, which is told no rule, comes
-  second each time; with only 30 players it falls to last place in one of the three groups. None of
-  this says which model fits real people.
+- **Player models.** Simulated players play the game's own puzzles, so nine in ten of their moves are
+  hidden singles, the easiest kind. On 300 of them, each classical model beats the other two on
+  players who follow its own rule. That is what a correct implementation should do. DKT, which is
+  told no rule, comes second twice and ties for first once; with only 30 players it falls well
+  behind in two of the three groups. None of this says which model fits real people. Repeated
+  simulated studies suggest how many it takes to find out: 40 people with ten games each, or ten
+  people if they follow the Markov or the Elo rule.
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
@@ -145,11 +148,12 @@ build. To compare the player models again:
 ```bash
 cd ml
 uv run python -m sudoku_ml.compare                          # simulated players
-uv run python -m sudoku_ml.compare --log a.json b.json ...  # recorded games
+uv run python -m sudoku_ml.player_report records/*.json     # recorded games
 ```
 
-The second command takes the files that players download from the Records page. It tests each player
-with a model that learned from the others, so it needs at least five people.
+The second command takes the files that players download from the Records page, and writes a report:
+which model predicts them best, and what the models learn from them. Each player is tested with a model
+that learned from the others, so it needs at least five people.
 
 The pictures on this page come from the app itself. `cd web && npm run readme:images` draws them
 again.

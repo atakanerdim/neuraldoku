@@ -5,9 +5,8 @@ from typing import Any
 
 import pytest
 
-from sudoku_ml.compare import compare_logs
 from sudoku_ml.data import Attempt, Question
-from sudoku_ml.event_log import TECHNIQUES, attempts_in_game, load_histories
+from sudoku_ml.event_log import TECHNIQUES, attempts_in_game, histories_of, load_games
 
 REPO = Path(__file__).parents[2]
 SAMPLE = REPO / "shared" / "event-log-sample.json"
@@ -24,7 +23,7 @@ def test_technique_order_matches_the_web_engine() -> None:
 
 
 def test_reads_the_shared_sample() -> None:
-    histories = load_histories([SAMPLE])
+    histories = histories_of(load_games([SAMPLE]))
     games = json.loads(SAMPLE.read_text(encoding="utf-8"))["games"]
     assert {h.player for h in histories} == {game["player"] for game in games}
     attempts = [attempt for h in histories for attempt in h.attempts]
@@ -58,15 +57,10 @@ def test_games_are_merged_once_and_in_time_order(tmp_path: Path) -> None:
     late, early = ("b", "2026-02-01", True), ("a", "2026-01-01", False)
     first = export(tmp_path / "1.json", 1, late)
     second = export(tmp_path / "2.json", 1, late, early)
-    (history,) = load_histories([first, second])
+    (history,) = histories_of(load_games([first, second]))
     assert [attempt.success for attempt in history.attempts] == [False, True]
 
 
 def test_unknown_schema_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="schema 2"):
-        load_histories([export(tmp_path / "1.json", 2, ("a", "2026-01-01", True))])
-
-
-def test_compare_refuses_too_few_players() -> None:
-    with pytest.raises(SystemExit, match="1 players"):
-        compare_logs([SAMPLE], folds=5, seed=0)
+        load_games([export(tmp_path / "1.json", 2, ("a", "2026-01-01", True))])

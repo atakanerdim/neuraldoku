@@ -12,7 +12,7 @@ from typing import Any
 
 from sudoku_ml.data import Attempt, History, Question
 from sudoku_ml.evaluation import predict_player
-from sudoku_ml.event_log import load_histories
+from sudoku_ml.event_log import histories_of, load_games
 from sudoku_ml.parameters import SHARED, fit_browser_models, from_browser, to_browser
 from sudoku_ml.simulation import bkt_world, simulate
 
@@ -23,7 +23,7 @@ def build_sample() -> dict[str, Any]:
     *training, tested = [p.history for p in simulate(bkt_world, 41, 3, seed=11)]
     models = fit_browser_models(training)
     # The sample log (counting rules), a simulated player, and a technique never seen in training.
-    (from_log,) = load_histories([SHARED / "event-log-sample.json"])
+    (from_log,) = histories_of(load_games([SHARED / "event-log-sample.json"]))
     unseen = [Attempt(Question("hidden-triple"), success) for success in (False, True, True)]
     assert "hidden-triple" not in models.baseline.rates
     history = History("sample", (*from_log.attempts, *tested.attempts, *unseen))

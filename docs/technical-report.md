@@ -7,8 +7,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 **In short**
 
 - Four models predict whether a player will get their next move right. On simulated players, each
-  classical model does best where its own assumption holds, and a recurrent network without such an
-  assumption comes second every time if it has 300 players to learn from.
+  classical model beats the other two where its own assumption holds. A recurrent network without
+  such an assumption comes second or ties for first, if it has 300 players to learn from.
 - No player model has been tested on real players. The results show that the models and the measuring
   tool work, not which model describes people.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
@@ -95,9 +95,26 @@ techniques that Elo cannot represent.
 ### Simulated players
 
 There are three kinds of simulated players. Each kind follows the assumption of one model exactly:
-a Markov chain, a hidden Markov model (BKT), or Elo. They make 100 attempts each on four techniques,
-with parameters picked by hand. Because we generate the players, we know the true probability of
-every outcome, and so the lowest log loss any model could reach on average.
+a Markov chain, a hidden Markov model (BKT), or Elo. Because we generate the players, we know the
+true probability of every outcome, and so the lowest log loss any model could reach on average.
+
+They play whole puzzles of the game, ten each, with every level equally often. The engine gives the
+technique of every move for someone who always places the easiest next digit. So the players meet the
+techniques in the proportions of real games: 91.5% hidden singles, 1.9%
+naked singles, and 6.6% moves that need one of seven harder techniques. Hidden triples do not occur at all, because
+in these puzzles the engine always finds something easier first. With each technique a new player is
+as good as the game expects a new player to be. Those chances were picked by hand.
+
+Because hidden singles decide most of the log loss, the reports also give it for the advanced moves
+alone, the ones that need more than a single. The difficulty of a puzzle depends on those.
+
+### How many people does it take?
+
+Before asking real people to play, we asked how many are needed. The whole comparison, without DKT,
+was repeated on 100 groups of simulated players for each kind of player and each size of group. A
+study counts as a success if the right model is best and its lead over each of the others is more
+than chance would explain (95% intervals). DKT is left out because it has no rule of its own that
+players could follow, and training it thousands of times takes too long.
 
 ## 4. Results
 
@@ -105,42 +122,90 @@ Log loss with 300 players. Bold marks the best model in each column.
 
 | Model | Markov players | BKT players | Elo players |
 |---|---|---|---|
-| Technique average (baseline) | 0.523 | 0.511 | 0.559 |
-| Markov chain | **0.447** | 0.444 | 0.545 |
-| Hidden Markov (BKT) | 0.509 | **0.390** | 0.512 |
-| Elo | 0.509 | 0.435 | **0.497** |
-| DKT (GRU) | 0.456 | 0.400 | 0.499 |
-| True probability (unreachable limit) | 0.447 | 0.336 | 0.468 |
+| Technique average (baseline) | 0.222 | 0.227 | 0.424 |
+| Markov chain | **0.208** | 0.220 | 0.414 |
+| Hidden Markov (BKT) | 0.220 | **0.214** | 0.385 |
+| Elo | 0.223 | 0.221 | 0.360 |
+| DKT (GRU) | 0.212 | 0.219 | **0.359** |
+| True probability (unreachable limit) | 0.208 | 0.205 | 0.352 |
 
-Log loss with 30 players:
+The same on the advanced moves alone:
 
 | Model | Markov players | BKT players | Elo players |
 |---|---|---|---|
-| Technique average (baseline) | 0.510 | 0.546 | 0.566 |
-| Markov chain | **0.439** | 0.471 | 0.551 |
-| Hidden Markov (BKT) | 0.498 | **0.412** | 0.512 |
-| Elo | 0.494 | 0.449 | **0.491** |
-| DKT (GRU) | 0.491 | 0.490 | 0.504 |
-| True probability (unreachable limit) | 0.438 | 0.350 | 0.458 |
+| Technique average (baseline) | 0.561 | 0.527 | 0.638 |
+| Markov chain | **0.500** | 0.433 | 0.624 |
+| Hidden Markov (BKT) | 0.534 | **0.396** | 0.603 |
+| Elo | 0.542 | 0.430 | **0.569** |
+| DKT (GRU) | 0.534 | 0.445 | 0.577 |
+| True probability (unreachable limit) | 0.498 | 0.283 | 0.534 |
+
+Log loss on all moves with 30 players:
+
+| Model | Markov players | BKT players | Elo players |
+|---|---|---|---|
+| Technique average (baseline) | 0.212 | 0.219 | 0.442 |
+| Markov chain | **0.200** | 0.211 | 0.432 |
+| Hidden Markov (BKT) | 0.211 | **0.206** | 0.400 |
+| Elo | 0.213 | 0.211 | **0.368** |
+| DKT (GRU) | 0.205 | 0.217 | 0.418 |
+| True probability (unreachable limit) | 0.199 | 0.195 | 0.360 |
 
 ![Log loss saved against the baseline, with 95% intervals, for 300 players](images/model-comparison.png)
 
 What the tables show:
 
-1. **Each classical model does best on the players built from its own rule.** This checks the tool and
-   the models: a serious mistake in either would probably break this pattern.
-2. **DKT comes second in all three columns with 300 players**, although nobody told it the rule. With
-   30 players it is second in two columns and last of the four in the BKT column. Without a
-   built-in assumption, a model needs more data.
-3. **The Markov chain practically reaches the limit on its own players; BKT does not on its own.** The
+1. **Each classical model beats the other two on the players built from its own rule.** This checks
+   the tool and the models: a serious mistake in either would probably break this pattern.
+2. **DKT comes second on Markov and BKT players and ties with Elo on Elo players**, although nobody
+   told it the rule. That takes 300 players; with 30 it is last of the four on BKT players and far
+   behind Elo on Elo players. Without a built-in assumption, a model needs more data.
+3. **In real proportions, all gaps are small.** A player gets most hidden singles right, whatever
+   the model says, and they are nine in ten moves. On Markov and BKT players the best model saves
+   0.013 of about 0.22 on all moves, but 0.061 and 0.131 on the advanced ones.
+4. **The Markov chain practically reaches the limit on its own players; BKT does not on its own.** The
    limit for BKT players uses the hidden state, whether the player knows the technique. A
    model that sees only outcomes cannot know it for sure, so part of that gap cannot be closed.
-4. **On Elo players, Elo and DKT are too close to call.** Their intervals against the baseline
-   overlap, and the difference between the two was not tested directly.
+5. **Elo can do harm.** On Markov players it is slightly but clearly worse than the baseline over all
+   moves, probably because it takes a passing streak for lasting ability. The game uses Elo to
+   pick puzzles, so this is one more reason to measure it on people.
 
-What they do not show: which model fits real people. Real players may follow none of the three
-rules. The comparison command accepts records downloaded from the game, and that comparison is the
-next step once enough people have played.
+### How many people it takes
+
+In how many of 100 simulated studies the right model won clearly (section 3):
+
+| Players | Games each | Markov players | BKT players | Elo players |
+|---|---|---|---|---|
+| 5 | 1 | 9 | 1 | 18 |
+| 10 | 1 | 16 | 0 | 41 |
+| 20 | 1 | 27 | 0 | 73 |
+| 40 | 1 | 57 | 2 | 95 |
+| 80 | 1 | 98 | 20 | 100 |
+| 5 | 3 | 20 | 0 | 49 |
+| 10 | 3 | 51 | 0 | 80 |
+| 20 | 3 | 90 | 0 | 97 |
+| 40 | 3 | 100 | 18 | 100 |
+| 80 | 3 | 100 | 85 | 100 |
+| 5 | 10 | 85 | 0 | 82 |
+| 10 | 10 | 99 | 2 | 100 |
+| 20 | 10 | 100 | 40 | 100 |
+| 40 | 10 | 100 | 93 | 100 |
+| 80 | 10 | 100 | 100 | 100 |
+
+- **Games count about as much as people.** With one game each, even 80 people reveal the BKT rule in
+  only 20 of 100 studies. With ten games each, 40 people are enough for all three rules.
+- **Ten people with ten games each settle two of the three cases.** The Markov and the Elo rule then
+  show almost every time. The BKT rule nearly always stays hidden, probably because it matters most
+  on advanced moves, which are rare.
+- **A clear answer from five people can be wrong.** On BKT players with ten games each, another model
+  won clearly in 10 of 100 such studies. With so little to learn from, a simpler model can really
+  predict better, and intervals over five people are not reliable. From 20 people on, a wrong model
+  won clearly in at most 2 of 100.
+
+What none of this shows: which model fits real people. Real players may follow none of the three
+rules. The command `sudoku_ml.player_report` makes the same comparison on records downloaded from the
+game. It also puts the parameters learned from those players next to the hand-picked ones, and
+checks the assumed times and pauses. No records have been collected yet.
 
 ## 5. Does the difficulty rating agree with people?
 
@@ -398,8 +463,10 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 
 - There are no records of real players' moves. Every result about the player models comes from
   simulated players. Only the difficulty rating has been compared with people.
-- In the comparison of the models (section 4), the simulated players use four techniques, not ten, and
-  meet them equally often. In real games most moves are hidden singles.
+- The simulated players always place the easiest next digit, play every level equally often and
+  never give up. People choose their levels, and hard moves may be more or less common for them.
+- The number of people needed was worked out on players who follow one model exactly. Real people
+  will differ less clearly from one model to the next, and then more of them are needed.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
@@ -412,6 +479,7 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
+uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 cd ../web

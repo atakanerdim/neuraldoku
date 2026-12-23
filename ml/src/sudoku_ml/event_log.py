@@ -38,8 +38,8 @@ TECHNIQUES = (
 )
 
 
-def load_histories(paths: Iterable[Path]) -> list[History]:
-    """Merges the files. If a game is in two files, the one from the later file is kept."""
+def load_games(paths: Iterable[Path]) -> list[dict[str, Any]]:
+    """Merges the files, oldest game first. A game in two files is taken from the later file."""
     games: dict[str, dict[str, Any]] = {}
     for path in paths:
         export = json.loads(path.read_text(encoding="utf-8"))
@@ -47,10 +47,14 @@ def load_histories(paths: Iterable[Path]) -> list[History]:
             if record["schema"] != SCHEMA:
                 raise ValueError(f"{path}: schema {record['schema']}, expected {SCHEMA}.")
         games.update({game["id"]: game for game in export["games"]})
-
-    by_player: defaultdict[str, list[Attempt]] = defaultdict(list)
     # startedAt is always UTC and ISO 8601, so text order is time order.
-    for game in sorted(games.values(), key=lambda game: game["startedAt"]):
+    return sorted(games.values(), key=lambda game: game["startedAt"])
+
+
+def histories_of(games: Iterable[dict[str, Any]]) -> list[History]:
+    """`games`: oldest first."""
+    by_player: defaultdict[str, list[Attempt]] = defaultdict(list)
+    for game in games:
         by_player[game["player"]] += attempts_in_game(game["events"])
     return [History(player, tuple(attempts)) for player, attempts in by_player.items() if attempts]
 
