@@ -120,6 +120,9 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   an impossible one 99% of the time; from an untrained network it gets 50%, the same as guessing.
   But it does not use this list the way people use pencil marks: crossing a digit out of it changes the
   answer no more than a random change does, while the same push to its draft answer does change it.
+- **The solver's limits.** Puzzles in which one digit has to wait for many others are hard for the
+  network and slow for people. The network can tell when it has failed: its least certain cell separates
+  a wrong board from a solved one 99% of the time. It is worse at pointing to the mistake.
 - **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
   points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
   says more than the hardest technique. The measured time per move now sets the ghost's pace and the

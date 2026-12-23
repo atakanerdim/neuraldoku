@@ -1,6 +1,7 @@
 """The numbers in README.md and docs/technical-report.md must match the files in reports/."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ REPORTS = ROOT / "ml" / "reports"
 TECHNICAL_REPORT = ROOT / "docs" / "technical-report.md"
 
 WORLDS = ("markov", "bkt", "elo")
+SAYS_RIGHT = ("says", "right")
 
 
 def load(name: str) -> dict[str, Any]:
@@ -296,6 +298,66 @@ def test_the_network_does_not_use_its_list() -> None:
     for changed in ("list", "draft"):
         written_in = intervention("write in an impossible digit", changed)
         assert percent(written_in["chance_before"]) == percent(written_in["chance"]) == "0.2%"
+
+
+def test_limits_of_the_solver_match_the_report() -> None:
+    sets = load("solver-confidence.json")["sets"]
+    timed, new = sets["timed on people"], sets["generated"]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+    rounds = [
+        f"| {a['rounds'].capitalize()} | {a['puzzles']} | {percent(a['solved'])} "
+        f"| {a['median_seconds']:.0f} s | {b['puzzles']} | {percent(b['solved'])} |"
+        for a, b in zip(timed["hard"]["by_rounds"], new["hard"]["by_rounds"], strict=True)
+    ]
+    assert "\n".join(rounds) in text
+
+    places: dict[str, Callable[[dict[str, Any]], dict[str, float]]] = {
+        "After the first step": lambda knows: knows["by_step"][0],
+        "After 16 steps": lambda knows: knows["by_step"][-1],
+        "After 16 steps, boards it solves": lambda knows: knows["on_solved_boards"],
+        "After 16 steps, boards it gets wrong": lambda knows: knows["on_wrong_boards"],
+    }
+    rows = []
+    for label, pick in places.items():
+        cells = [percent(pick(part["knows"])[key]) for part in (timed, new) for key in SAYS_RIGHT]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+    assert "\n".join(rows) in text
+
+    text = " ".join(text.split())
+    boards, spots = (
+        [part["knows"][key]["value"] for part in (timed, new)]
+        for key in (
+            "lowest_confidence_points_to_wrong_boards",
+            "confidence_points_to_right_cells_of_a_wrong_board",
+        )
+    )
+    sure = [part["knows"]["every_cell_above"][1] for part in (timed, new)]
+    assert [(row["above"], row["wrong"]) for row in sure] == [(0.8, 0), (0.8, 0)]
+    old_failure, new_failure = (part["hard"]["points_to_failure"] for part in (timed, new))
+    quarters = timed["hard"]["solved_by_quarter_of_human_time"]
+    both = timed["hard"]["failed_and_slow"]
+    failed = round(timed["puzzles"] * (1 - timed["hard"]["solved"]["value"]))
+    chain, empty = "rounds of singles", "empty cells"
+    for phrase in (
+        f"the {timed['puzzles']:,} puzzles that people were timed on (section 5), and "
+        f"{new['puzzles']:,} new ones",
+        f"needs more rounds {100 * old_failure[chain]['value']:.0f}% of the time",
+        f"The number of empty cells manages {100 * old_failure[empty]['value']:.0f}%",
+        f"as well as the rounds ({100 * new_failure[chain]['value']:.0f}% for both)",
+        f"It solves {100 * quarters[0]:.0f}% of the quarter that people were quickest on and "
+        f"{100 * quarters[-1]:.0f}% of the slowest quarter",
+        f"of the {failed} puzzles it fails, {both['puzzles']} are among the {failed} slowest for "
+        f"people; {both['if_unrelated']:.0f} would",
+        f"{percent(boards[0])} of the time on the timed puzzles and {percent(boards[1])} on the",
+        f"only {100 * sure[0]['boards']:.0f}% and {100 * sure[1]['boards']:.0f}% of the boards",
+        f"{100 * spots[0]:.0f}% of the time on the timed puzzles and {100 * spots[1]:.0f}% on the",
+    ):
+        assert phrase in text
+    assert round(new_failure[chain]["value"], 2) == round(new_failure[empty]["value"], 2)
+
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
 
 
 def test_probe_numbers_match_the_report() -> None:
