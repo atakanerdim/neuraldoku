@@ -32,7 +32,7 @@ def simulate(seed: int, puzzles: int = 300) -> tuple[list[RatedPuzzle], list[Hum
         kinds = [kind for kind, n in zip(KINDS, counts, strict=True) for _ in range(n)]
         moves = tuple(Move(TECHNIQUE.get(k, "hidden-single"), k, 10.0, 5) for k in kinds)
         level = "expert" if "advanced" in kinds else "easy"
-        rated.append(RatedPuzzle("." * 81, level, level, moves))
+        rated.append(RatedPuzzle("." * 81, level, level, counts[3], moves))
         times.append(HumanTime("." * 81, 10, sum(TRUE_SECONDS[k] for k in kinds), None, None))
     return rated, times
 
@@ -62,7 +62,7 @@ def test_known_seconds_per_move_are_recovered() -> None:
         assert row["seconds"]["value"] == pytest.approx(TRUE_SECONDS[row["kind"]])
     scores = scores_of(result["scores"])
     assert scores[FITTED]["value"] > 0.95
-    assert scores["number of advanced moves"]["low"] > 0.5
+    assert scores["how often no single is left"]["low"] > 0.5
     easy, *_, expert, _ = result["technique_levels"]
     assert easy["puzzles"] + expert["puzzles"] == len(puzzles)
     assert expert["longer_than"]["low"] > 0.9
@@ -82,7 +82,7 @@ def test_shuffled_times_show_no_agreement() -> None:
 def test_kinds_are_the_ones_the_game_uses() -> None:
     kinds = ("box-single", "line-single", "naked-single", "advanced")
     moves = [{"technique": "naked-pair", "kind": k, "seconds": 12, "places": 3} for k in kinds]
-    row = {"puzzle": "." * 81, "techniqueLevel": "medium", "level": None}
+    row = {"puzzle": "." * 81, "techniqueLevel": "medium", "level": None, "advanced": 1}
     rated = parse_rating({**row, "moves": moves})
     assert tuple(m.kind for m in rated.moves) == KINDS
     assert rated.hardest_kind == "advanced"

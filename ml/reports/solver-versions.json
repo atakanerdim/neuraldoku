@@ -5,7 +5,7 @@
   "source_md5": "ecb76fc20faaea9f1f9f4d6f64a0f4a8",
   "network_sha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
   "network_log": "solver-early.json",
-  "puzzles_sha256": "40e7cb0219f24ef6911bee8745786f0c2fb26d4e8c6c4e6dd030557dfc2136c0",
+  "puzzles_sha256": "9255bdffa5401f11848e3ec9df1a0aa866e5fe1c4a7a2ad94fd0e7440be6a9ad",
   "python": "3.13.18",
   "onnxruntime": "1.32.0",
   "settings": {
@@ -269,306 +269,58 @@
    "solved": {
     "longer": {
      "16": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
      },
      "32": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
      },
      "64": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
      },
      "128": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
      }
     },
     "new drafts": {
      "16": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
      },
      "32": {
-      "value": 0.41,
-      "low": 0.31,
-      "high": 0.5
+      "value": 0.5,
+      "low": 0.4,
+      "high": 0.6
      },
      "64": {
-      "value": 0.45,
-      "low": 0.35,
-      "high": 0.55
-     },
-     "128": {
-      "value": 0.45,
-      "low": 0.35,
-      "high": 0.55
-     }
-    },
-    "versions": {
-     "16": {
-      "value": 0.37,
-      "low": 0.28,
-      "high": 0.46
-     },
-     "32": {
-      "value": 0.65,
-      "low": 0.56,
-      "high": 0.74
-     },
-     "64": {
-      "value": 0.82,
-      "low": 0.74,
-      "high": 0.89
-     },
-     "128": {
-      "value": 0.97,
-      "low": 0.93,
-      "high": 1.0
-     }
-    }
-   },
-   "versions_ahead_of": {
-    "longer": {
-     "value": 0.6,
-     "low": 0.5,
-     "high": 0.7
-    },
-    "new drafts": {
-     "value": 0.52,
-     "low": 0.42,
-     "high": 0.62
-    }
-   },
-   "steps_used_on_average": {
-    "longer": 82.2,
-    "new drafts": 74.6,
-    "versions": 29.6
-   },
-   "first_attempt_wrong": {
-    "puzzles": 63,
-    "later_attempts": 441,
-    "with_the_same_answer": {
-     "longer": 409,
-     "new drafts": 303,
-     "versions": 1
-    }
-   },
-   "agreement": {
-    "right_per_version": 0.3812,
-    "puzzles_by_versions_right": [
-     3,
-     15,
-     18,
-     32,
-     16,
-     6,
-     8,
-     0,
-     2
-    ],
-    "pairs_that_differ": 0.8404,
-    "wrong_pairs": 1111,
-    "wrong_pairs_with_the_same_answer": 1,
-    "right_by_vote": {
-     "value": 0.83,
-     "low": 0.75,
-     "high": 0.9
-    }
-   },
-   "first_right_step": {
-    "longer": "0 3 2 0 0 0 0 3 5 0 0 0 0 0 0 3 3 3 3 0 0 0 3 0 0 5 0 0 2 5 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 3 3 0 0 0 0 5 4 0 0 0 0 0 16 2 0 3 2 4 0 4 0 3 9 6 0 3 6 5 2 0 4 4 0 0 9 0 0 0 0 0 0 4 0 4 2 0 0 0 0",
-    "new drafts": "0 3 2 0 0 0 0 3 5 0 0 0 0 0 0 3 3 3 3 0 0 0 3 36 0 5 0 0 2 5 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 4 51 3 3 0 0 0 0 5 4 53 0 0 21 0 16 2 43 3 2 4 0 4 0 3 9 6 0 3 6 5 2 20 4 4 0 0 9 0 0 0 0 0 0 4 0 4 2 0 23 0 20",
-    "versions": "23 3 2 19 19 83 54 3 5 20 0 22 19 0 67 3 3 3 3 85 36 36 3 19 84 5 37 82 2 5 19 19 20 83 3 40 71 19 51 68 0 21 36 19 20 19 20 67 4 67 3 3 35 20 53 19 5 4 20 90 36 19 19 16 2 35 3 2 4 20 4 53 3 9 6 20 3 6 5 2 67 4 4 35 53 9 19 67 34 99 51 22 4 20 4 2 41 20 67 21"
-   }
-  },
-  "hard": {
-   "puzzles": 100,
-   "solved": {
-    "longer": {
-     "16": {
-      "value": 0.28,
-      "low": 0.19,
-      "high": 0.37
-     },
-     "32": {
-      "value": 0.3,
-      "low": 0.21,
-      "high": 0.39
-     },
-     "64": {
-      "value": 0.31,
-      "low": 0.22,
-      "high": 0.4
-     },
-     "128": {
-      "value": 0.31,
-      "low": 0.22,
-      "high": 0.4
-     }
-    },
-    "new drafts": {
-     "16": {
-      "value": 0.28,
-      "low": 0.19,
-      "high": 0.37
-     },
-     "32": {
-      "value": 0.31,
-      "low": 0.22,
-      "high": 0.4
-     },
-     "64": {
-      "value": 0.36,
-      "low": 0.27,
-      "high": 0.45
-     },
-     "128": {
-      "value": 0.4,
-      "low": 0.3,
-      "high": 0.5
-     }
-    },
-    "versions": {
-     "16": {
-      "value": 0.28,
-      "low": 0.19,
-      "high": 0.37
-     },
-     "32": {
-      "value": 0.51,
-      "low": 0.41,
-      "high": 0.61
-     },
-     "64": {
-      "value": 0.74,
-      "low": 0.65,
-      "high": 0.82
-     },
-     "128": {
-      "value": 0.87,
-      "low": 0.8,
-      "high": 0.93
-     }
-    }
-   },
-   "versions_ahead_of": {
-    "longer": {
-     "value": 0.56,
-     "low": 0.46,
-     "high": 0.66
-    },
-    "new drafts": {
-     "value": 0.47,
-     "low": 0.37,
-     "high": 0.57
-    }
-   },
-   "steps_used_on_average": {
-    "longer": 90.5,
-    "new drafts": 84.0,
-    "versions": 43.8
-   },
-   "first_attempt_wrong": {
-    "puzzles": 72,
-    "later_attempts": 504,
-    "with_the_same_answer": {
-     "longer": 465,
-     "new drafts": 336,
-     "versions": 0
-    }
-   },
-   "agreement": {
-    "right_per_version": 0.325,
-    "puzzles_by_versions_right": [
-     13,
-     13,
-     28,
-     17,
-     14,
-     8,
-     5,
-     2,
-     0
-    ],
-    "pairs_that_differ": 0.8704,
-    "wrong_pairs": 1340,
-    "wrong_pairs_with_the_same_answer": 3,
-    "right_by_vote": {
-     "value": 0.76,
-     "low": 0.68,
-     "high": 0.84
-    }
-   },
-   "first_right_step": {
-    "longer": "0 3 4 0 0 0 0 0 21 0 3 0 6 0 3 0 4 0 6 21 0 0 6 0 0 0 0 0 5 0 0 0 0 0 0 0 3 3 0 0 0 0 5 0 0 0 0 0 0 34 0 9 0 0 6 3 4 3 3 4 0 6 0 0 0 0 0 11 0 0 0 0 0 0 9 0 0 0 0 0 12 0 0 0 0 0 2 0 0 0 3 0 0 0 0 0 4 0 3 5",
-    "new drafts": "0 3 4 0 0 0 0 68 0 0 3 0 6 0 3 0 4 0 6 42 0 0 6 0 22 0 0 0 5 0 20 67 0 84 0 0 3 3 0 0 0 0 5 0 0 36 0 0 0 0 0 9 0 38 6 3 4 3 3 4 0 6 0 0 0 0 0 11 0 68 0 0 0 0 9 0 0 0 0 0 12 0 0 0 0 0 2 0 0 0 3 26 0 0 52 0 4 55 3 5",
-    "versions": "84 3 4 55 51 20 19 19 84 19 3 0 6 0 3 39 4 36 6 18 0 19 6 19 29 21 0 61 5 37 35 21 19 43 19 52 3 3 51 0 102 20 5 115 37 41 21 99 0 107 0 9 53 67 6 3 4 3 3 4 18 6 18 37 35 102 37 11 20 35 68 0 32 34 9 70 0 0 18 67 12 52 35 21 0 19 2 0 35 83 3 0 19 54 18 85 4 36 3 5"
-   }
-  },
-  "expert": {
-   "puzzles": 100,
-   "solved": {
-    "longer": {
-     "16": {
-      "value": 0.33,
-      "low": 0.24,
-      "high": 0.42
-     },
-     "32": {
-      "value": 0.34,
-      "low": 0.25,
-      "high": 0.43
-     },
-     "64": {
-      "value": 0.34,
-      "low": 0.25,
-      "high": 0.43
-     },
-     "128": {
-      "value": 0.34,
-      "low": 0.25,
-      "high": 0.43
-     }
-    },
-    "new drafts": {
-     "16": {
-      "value": 0.33,
-      "low": 0.24,
-      "high": 0.42
-     },
-     "32": {
-      "value": 0.42,
-      "low": 0.32,
-      "high": 0.52
-     },
-     "64": {
-      "value": 0.47,
-      "low": 0.37,
-      "high": 0.57
-     },
-     "128": {
-      "value": 0.47,
-      "low": 0.37,
-      "high": 0.57
-     }
-    },
-    "versions": {
-     "16": {
-      "value": 0.33,
-      "low": 0.24,
-      "high": 0.42
-     },
-     "32": {
       "value": 0.56,
       "low": 0.46,
       "high": 0.66
+     },
+     "128": {
+      "value": 0.6,
+      "low": 0.5,
+      "high": 0.69
+     }
+    },
+    "versions": {
+     "16": {
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
+     },
+     "32": {
+      "value": 0.63,
+      "low": 0.53,
+      "high": 0.72
      },
      "64": {
       "value": 0.82,
@@ -578,62 +330,310 @@
      "128": {
       "value": 0.93,
       "low": 0.88,
-      "high": 0.97
+      "high": 0.98
      }
     }
    },
    "versions_ahead_of": {
     "longer": {
-     "value": 0.59,
-     "low": 0.49,
-     "high": 0.68
+     "value": 0.5,
+     "low": 0.4,
+     "high": 0.6
     },
     "new drafts": {
-     "value": 0.46,
-     "low": 0.35,
-     "high": 0.57
+     "value": 0.33,
+     "low": 0.22,
+     "high": 0.44
     }
    },
    "steps_used_on_average": {
-    "longer": 86.2,
-    "new drafts": 73.9,
-    "versions": 36.8
+    "longer": 74.8,
+    "new drafts": 60.8,
+    "versions": 32.9
    },
    "first_attempt_wrong": {
-    "puzzles": 67,
-    "later_attempts": 469,
+    "puzzles": 57,
+    "later_attempts": 399,
     "with_the_same_answer": {
-     "longer": 432,
-     "new drafts": 335,
-     "versions": 5
+     "longer": 327,
+     "new drafts": 266,
+     "versions": 0
     }
    },
    "agreement": {
-    "right_per_version": 0.3625,
+    "right_per_version": 0.4188,
     "puzzles_by_versions_right": [
      7,
+     12,
+     16,
+     16,
+     22,
      13,
-     27,
-     19,
-     19,
-     5,
-     6,
-     3,
+     9,
+     4,
      1
     ],
-    "pairs_that_differ": 0.8411,
-    "wrong_pairs": 1199,
-    "wrong_pairs_with_the_same_answer": 16,
+    "pairs_that_differ": 0.7936,
+    "wrong_pairs": 1028,
+    "wrong_pairs_with_the_same_answer": 5,
     "right_by_vote": {
-     "value": 0.81,
-     "low": 0.73,
-     "high": 0.88
+     "value": 0.8,
+     "low": 0.72,
+     "high": 0.87
     }
    },
    "first_right_step": {
-    "longer": "0 0 0 0 4 0 4 0 0 0 0 0 3 3 0 0 0 5 0 0 0 0 0 0 0 0 4 0 0 0 0 4 6 0 8 3 0 0 3 0 0 0 0 0 8 0 0 3 0 0 3 0 3 5 0 0 0 0 0 0 2 0 0 12 3 0 0 8 4 3 0 0 0 4 6 6 3 4 9 10 0 0 2 19 0 3 0 0 0 0 0 3 0 0 0 3 0 0 0 0",
-    "new drafts": "0 0 0 26 4 38 4 0 51 0 0 0 3 3 0 0 0 5 21 0 52 0 0 0 0 0 4 0 0 0 0 4 6 0 8 3 0 0 3 0 0 20 22 0 8 0 0 3 0 0 3 0 3 5 0 0 0 0 23 0 2 0 0 12 3 0 0 8 4 3 0 21 0 4 6 6 3 4 9 10 0 0 2 29 51 3 0 0 0 0 0 3 0 55 0 3 19 0 23 0",
-    "versions": "20 52 104 18 4 39 4 85 35 51 36 19 3 3 0 37 51 5 61 53 19 36 30 36 54 55 4 21 37 22 100 4 6 35 8 3 0 18 3 35 52 0 0 25 8 52 100 3 83 23 3 21 3 5 55 38 83 51 26 20 2 20 51 12 3 67 0 8 4 3 20 20 115 4 6 6 3 4 9 10 85 19 2 19 67 3 19 52 57 20 31 3 24 35 0 3 35 68 0 18"
+    "longer": "3 0 0 4 0 4 0 0 0 0 3 3 5 0 4 8 0 0 3 3 0 0 0 0 4 0 0 0 0 3 4 0 0 0 0 0 2 2 0 0 0 0 0 5 0 0 0 0 0 4 3 3 0 2 14 4 2 0 0 5 0 7 6 2 0 0 10 4 0 0 0 3 3 3 0 0 0 3 0 6 3 0 0 3 0 0 6 3 2 15 6 0 0 0 0 2 5 0 0 0",
+    "new drafts": "3 0 0 4 0 4 0 55 19 0 3 3 5 0 4 8 0 0 3 3 0 0 0 53 4 0 103 22 0 3 4 19 0 0 0 0 2 2 0 19 0 0 0 5 0 0 38 0 85 4 3 3 0 2 14 4 2 39 35 5 24 7 6 2 0 0 10 4 0 0 0 3 3 3 100 0 0 3 0 6 3 71 0 3 0 21 6 3 2 15 6 0 19 0 0 2 5 0 51 0",
+    "versions": "3 37 32 4 37 4 19 0 23 39 3 3 5 34 4 8 85 0 3 3 38 110 19 0 4 20 0 57 36 3 4 0 20 85 19 20 2 2 51 51 121 67 40 5 86 19 19 19 36 4 3 3 35 2 14 4 2 18 54 5 20 7 6 2 18 19 10 4 24 52 52 3 3 3 22 46 104 3 87 6 3 35 35 3 0 69 6 3 2 15 6 0 19 36 69 2 5 18 18 119"
+   }
+  },
+  "hard": {
+   "puzzles": 100,
+   "solved": {
+    "longer": {
+     "16": {
+      "value": 0.27,
+      "low": 0.18,
+      "high": 0.36
+     },
+     "32": {
+      "value": 0.28,
+      "low": 0.19,
+      "high": 0.37
+     },
+     "64": {
+      "value": 0.28,
+      "low": 0.19,
+      "high": 0.37
+     },
+     "128": {
+      "value": 0.28,
+      "low": 0.19,
+      "high": 0.37
+     }
+    },
+    "new drafts": {
+     "16": {
+      "value": 0.27,
+      "low": 0.18,
+      "high": 0.36
+     },
+     "32": {
+      "value": 0.28,
+      "low": 0.19,
+      "high": 0.37
+     },
+     "64": {
+      "value": 0.3,
+      "low": 0.21,
+      "high": 0.39
+     },
+     "128": {
+      "value": 0.35,
+      "low": 0.26,
+      "high": 0.45
+     }
+    },
+    "versions": {
+     "16": {
+      "value": 0.27,
+      "low": 0.18,
+      "high": 0.36
+     },
+     "32": {
+      "value": 0.52,
+      "low": 0.42,
+      "high": 0.62
+     },
+     "64": {
+      "value": 0.78,
+      "low": 0.7,
+      "high": 0.86
+     },
+     "128": {
+      "value": 0.94,
+      "low": 0.89,
+      "high": 0.98
+     }
+    }
+   },
+   "versions_ahead_of": {
+    "longer": {
+     "value": 0.66,
+     "low": 0.57,
+     "high": 0.75
+    },
+    "new drafts": {
+     "value": 0.59,
+     "low": 0.49,
+     "high": 0.68
+    }
+   },
+   "steps_used_on_average": {
+    "longer": 93.6,
+    "new drafts": 89.9,
+    "versions": 39.8
+   },
+   "first_attempt_wrong": {
+    "puzzles": 73,
+    "later_attempts": 511,
+    "with_the_same_answer": {
+     "longer": 452,
+     "new drafts": 373,
+     "versions": 0
+    }
+   },
+   "agreement": {
+    "right_per_version": 0.3325,
+    "puzzles_by_versions_right": [
+     6,
+     19,
+     25,
+     22,
+     15,
+     10,
+     1,
+     1,
+     1
+    ],
+    "pairs_that_differ": 0.875,
+    "wrong_pairs": 1283,
+    "wrong_pairs_with_the_same_answer": 5,
+    "right_by_vote": {
+     "value": 0.77,
+     "low": 0.69,
+     "high": 0.85
+    }
+   },
+   "first_right_step": {
+    "longer": "0 8 0 0 0 6 0 0 0 0 0 0 4 0 4 15 0 3 0 0 5 0 0 0 0 0 0 4 2 0 0 2 4 0 0 0 0 0 3 0 0 0 3 0 0 4 4 0 0 0 2 0 0 0 0 0 0 0 0 0 4 0 3 3 6 4 3 0 0 3 4 0 0 0 0 0 0 0 0 5 27 0 0 0 0 0 0 0 0 0 0 7 3 0 0 0 0 0 0 0",
+    "new drafts": "36 8 0 0 0 6 0 0 0 0 0 100 4 0 4 15 0 3 0 68 5 0 0 0 0 0 0 4 2 0 0 2 4 0 0 0 0 0 3 102 0 0 3 0 0 4 4 0 0 0 2 0 0 0 0 0 0 102 0 0 4 0 3 3 6 4 3 0 0 3 4 0 0 0 0 0 0 51 0 5 0 0 0 0 0 0 0 23 0 0 70 7 3 0 0 0 0 0 0 0",
+    "versions": "20 8 20 51 19 6 25 35 0 85 55 83 4 19 4 15 52 3 39 0 5 84 51 115 19 36 20 4 2 40 83 2 4 28 118 50 99 51 3 19 19 0 3 20 18 4 4 20 51 20 2 0 58 39 52 36 27 36 85 0 4 20 3 3 6 4 3 20 21 3 4 99 38 19 36 45 22 83 20 5 72 20 106 21 0 18 37 37 68 67 84 7 3 22 58 36 51 85 50 44"
+   }
+  },
+  "expert": {
+   "puzzles": 100,
+   "solved": {
+    "longer": {
+     "16": {
+      "value": 0.26,
+      "low": 0.18,
+      "high": 0.35
+     },
+     "32": {
+      "value": 0.26,
+      "low": 0.18,
+      "high": 0.35
+     },
+     "64": {
+      "value": 0.27,
+      "low": 0.18,
+      "high": 0.36
+     },
+     "128": {
+      "value": 0.27,
+      "low": 0.18,
+      "high": 0.36
+     }
+    },
+    "new drafts": {
+     "16": {
+      "value": 0.26,
+      "low": 0.18,
+      "high": 0.35
+     },
+     "32": {
+      "value": 0.35,
+      "low": 0.26,
+      "high": 0.45
+     },
+     "64": {
+      "value": 0.42,
+      "low": 0.32,
+      "high": 0.52
+     },
+     "128": {
+      "value": 0.43,
+      "low": 0.33,
+      "high": 0.53
+     }
+    },
+    "versions": {
+     "16": {
+      "value": 0.26,
+      "low": 0.18,
+      "high": 0.35
+     },
+     "32": {
+      "value": 0.48,
+      "low": 0.38,
+      "high": 0.58
+     },
+     "64": {
+      "value": 0.72,
+      "low": 0.63,
+      "high": 0.81
+     },
+     "128": {
+      "value": 0.94,
+      "low": 0.89,
+      "high": 0.98
+     }
+    }
+   },
+   "versions_ahead_of": {
+    "longer": {
+     "value": 0.67,
+     "low": 0.58,
+     "high": 0.76
+    },
+    "new drafts": {
+     "value": 0.51,
+     "low": 0.41,
+     "high": 0.61
+    }
+   },
+   "steps_used_on_average": {
+    "longer": 95.2,
+    "new drafts": 80.3,
+    "versions": 42.5
+   },
+   "first_attempt_wrong": {
+    "puzzles": 74,
+    "later_attempts": 518,
+    "with_the_same_answer": {
+     "longer": 488,
+     "new drafts": 380,
+     "versions": 0
+    }
+   },
+   "agreement": {
+    "right_per_version": 0.2775,
+    "puzzles_by_versions_right": [
+     6,
+     32,
+     21,
+     25,
+     10,
+     4,
+     1,
+     1,
+     0
+    ],
+    "pairs_that_differ": 0.9168,
+    "wrong_pairs": 1478,
+    "wrong_pairs_with_the_same_answer": 1,
+    "right_by_vote": {
+     "value": 0.68,
+     "low": 0.59,
+     "high": 0.77
+    }
+   },
+   "first_right_step": {
+    "longer": "0 4 5 0 4 3 5 0 4 0 0 0 0 3 8 14 0 0 0 0 0 4 0 5 4 4 2 0 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0 0 6 0 15 0 0 0 0 0 0 0 0 3 0 0 0 0 0 7 0 0 0 0 4 0 0 0 5 0 0 3 0 0 6 0 0 0 0 0 5 5 0 0 0 0 0 0 0 0 0 0 0 40 4 0 0 0",
+    "new drafts": "0 4 5 0 4 3 5 0 4 0 26 0 0 3 8 14 0 53 0 39 0 4 0 5 4 4 2 0 0 26 0 0 0 0 36 0 7 0 0 0 0 0 0 0 6 0 15 24 0 0 0 35 0 68 0 3 0 0 0 0 0 7 0 0 0 0 4 0 0 0 5 0 0 3 0 0 6 0 0 0 0 20 5 5 0 0 23 54 20 0 21 0 42 22 20 63 4 0 0 0",
+    "versions": "36 4 5 19 4 3 5 52 4 0 69 80 20 3 8 14 21 34 22 20 35 4 19 5 4 4 2 51 69 119 53 51 0 19 36 68 7 51 36 20 18 19 67 50 6 104 15 20 36 73 83 84 22 24 86 3 20 98 19 36 51 7 0 37 70 69 4 68 21 54 5 19 0 3 101 36 6 20 68 83 83 28 5 5 88 19 35 100 37 35 19 53 26 0 53 115 4 0 38 58"
    }
   },
   "extreme": {

@@ -3,7 +3,8 @@
  * for a hard or expert puzzle takes too long to wait for, but not longer than a game.
  */
 import type { FreshPuzzle } from '../engine/choose';
-import { LEVELS } from '../engine/difficulty';
+import { LEVELS, rate } from '../engine/difficulty';
+import { parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
 import type { SearchedLevel } from '../engine/search';
 
@@ -58,9 +59,14 @@ export function nextMissing(stock: readonly FreshPuzzle[]): SearchedLevel | null
 
 let searching = false;
 
+/** Drops puzzles that an earlier version saved and that no longer fit their level. */
+const pruneStock = () =>
+  saveStock(loadStock().filter(({ level, givens }) => rate(parseGrid(givens))?.level === level));
+
 /** Fills the stock one puzzle at a time in a worker, which stops when nothing is missing. */
 export function fillStock() {
   if (searching) return;
+  pruneStock();
   const first = nextMissing(loadStock());
   if (!first) return;
   let worker: Worker;

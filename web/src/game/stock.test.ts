@@ -45,6 +45,14 @@ test('a puzzle that no longer fits its level is not played', () => {
   expect(producePuzzle({ ...request, fresh: stock })).toEqual(generate('expert', 3));
 });
 
+test('puzzles that no longer fit their level make room for new ones', () => {
+  vi.stubGlobal('Worker', undefined);
+  const good = fresh('hard', 1);
+  save([{ ...fresh('medium', 1), level: 'expert' }, good]);
+  fillStock();
+  expect(loadStock()).toEqual([good]);
+});
+
 test('damaged data in the browser is ignored', () => {
   localStorage.setItem(KEY, 'not a list');
   expect(loadStock()).toEqual([]);
@@ -62,8 +70,7 @@ test('the worker is asked until every level is full, then stops', () => {
     terminate = terminate;
     postMessage({ level, seed }: { level: Level; seed: number }) {
       asked.push(level);
-      answer = () =>
-        this.onmessage?.({ data: { level, seed, givens: String(asked.length).padEnd(81, '.') } });
+      answer = () => this.onmessage?.({ data: { ...fresh(level, asked.length), seed } });
     }
   }
   vi.stubGlobal('Worker', SearchWorker);

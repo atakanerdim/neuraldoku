@@ -18,15 +18,21 @@ from sudoku_ml.parameters import SHARED, fit_browser_models, from_browser, to_br
 from sudoku_ml.simulation import bkt_world, simulate
 
 SAMPLE = SHARED / "player-models-sample.json"
+UNSEEN = "hidden-triple"
 
 
 def build_sample() -> dict[str, Any]:
-    *training, tested = [p.history for p in simulate(bkt_world, 41, 3, seed=11)]
+    *players, tested = [p.history for p in simulate(bkt_world, 41, 3, seed=11)]
+    # One technique is kept out of the training, to try it later as never seen.
+    training = [
+        History(h.player, tuple(a for a in h.attempts if a.question.technique != UNSEEN))
+        for h in players
+    ]
     models = fit_browser_models(training)
     # The sample log (counting rules), a simulated player, and a technique never seen in training.
     (from_log,) = histories_of(load_games([SHARED / "event-log-sample.json"]))
-    unseen = [Attempt(Question("hidden-triple"), success) for success in (False, True, True)]
-    assert "hidden-triple" not in models.baseline.rates
+    unseen = [Attempt(Question(UNSEEN), success) for success in (False, True, True)]
+    assert UNSEEN not in models.baseline.rates
     history = History("sample", (*from_log.attempts, *tested.attempts, *unseen))
     return {
         "parameters": to_browser(models),

@@ -65,7 +65,7 @@ def solver_rows() -> list[str]:
 def score_rows() -> list[str]:
     """Some of the scores in the report, weakest first."""
     names = {
-        "number of advanced moves": "Number of moves that need more than a single",
+        "how often no single is left": "How often no single is left",
         "level of the hardest technique": "Level of the hardest technique",
         "expected time in the game": "Expected time, from the measured seconds per move",
         "few places to go on": "How few places offer a next digit",
@@ -310,6 +310,7 @@ def test_vote_text_matches_the_report() -> None:
         f"{weight['bkt']['Hidden Markov (BKT)']:.2f} on BKT players",
         f"Elo has {weight['elo']['Elo']:.2f} on Elo players",
         f"{against['bkt']['Plain average']['all_moves']['value']:.4f} better on BKT players",
+        f"{-against['markov']['Plain average']['all_moves']['value']:.4f} worse on Markov players",
         f"it lost up to {lost['Plain average']:.0f} to Elo on one player",
     ):
         assert phrase in text, phrase
@@ -326,10 +327,10 @@ def test_the_vote_passes_its_rule() -> None:
         assert kind["1-30"]["offTarget"]["high"] < 0.005
     # On mixed players the vote beats every single model, and the plain average.
     assert all(gap["all_moves"]["high"] < 0 for gap in against["mixed"].values())
-    # On these two, the plain average is as good.
-    for world in ("markov", "learning"):
-        gap = against[world]["Plain average"]["all_moves"]
-        assert gap["low"] < 0 < gap["high"]
+    # On learning players the plain average is as good, on Markov players a little worse.
+    gap = against["learning"]["Plain average"]["all_moves"]
+    assert gap["low"] < 0 < gap["high"]
+    assert against["markov"]["Plain average"]["all_moves"]["high"] < 0
     # The model that made the players stays ahead.
     for world, right in (("markov", "Markov chain"), ("bkt", "Hidden Markov (BKT)")):
         assert against[world][right]["all_moves"]["low"] > 0
@@ -503,8 +504,7 @@ def test_version_numbers_match_the_report() -> None:
         f"is solved {100 * agreement['medium']['right_per_version']:.0f}% of the time",
         f"different answers {differ['medium']} of the time; on Easy it is {differ['easy']}, on "
         f"Sudoku-Extreme {differ['extreme']}",
-        f"Only {in_all} of the 100 Medium puzzles are solved in all eight versions, and only "
-        f"{in_none} in none",
+        f"Solved in all eight versions: {in_all} of the 100 Medium puzzles; in none: {in_none}.",
         f"the same in only {100 * same_wrong / wrong:.1f}% of the pairs",
         f"right for {vote['medium']} Medium, {vote['hard']} Hard, {vote['expert']} Expert and "
         f"{vote['extreme']} Sudoku-Extreme puzzles",
