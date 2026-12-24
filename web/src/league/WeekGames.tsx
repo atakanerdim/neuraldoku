@@ -84,7 +84,9 @@ export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props
           return (
             <li key={level} className={`paper ${game?.state === 'solved' ? styles.solved : ''}`}>
               <div className={styles.game}>
-                <i className={styles.tile} aria-hidden="true" />
+                <i className={styles.tile} aria-hidden="true">
+                  {game?.state === 'solved' ? '✓' : slot + 1}
+                </i>
                 <span>
                   <strong>{LEVEL_NAMES[level]}</strong>
                   {stateOf(game)}

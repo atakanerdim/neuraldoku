@@ -80,6 +80,7 @@
 
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 1.25rem;
 }
@@ -108,7 +109,7 @@
 
 .game {
   display: grid;
-  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   gap: 0.125rem 0.875rem;
   align-items: center;
   min-height: 3.25rem;
@@ -122,18 +123,22 @@
   line-height: 1.2;
 }
 
-/* Filled with the player's color once the puzzle is solved. */
+/* A cell of the board with the puzzle's number, in the player's color once it is solved. */
 .tile {
-  width: 1.125rem;
-  height: 1.375rem;
-  border: 2px solid var(--line);
-  border-radius: 0.3125rem;
-  forced-color-adjust: none;
+  display: grid;
+  place-items: center;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--tile);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .solved .tile {
-  border: 0;
   background: var(--mint);
+  color: var(--dark);
 }
 
 .question {
@@ -155,7 +160,7 @@
 }
 
 .nick input {
-  min-width: 0;
+  width: min(100%, 16rem);
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--line);

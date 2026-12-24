@@ -2,8 +2,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { overflow } from '../../web/e2e/measures';
 import { solveUnique } from '../../web/src/engine/solver';
 import { DAY, League } from '../test/league';
+import { choose, errorsOf, google } from './people';
 import { PORT } from './port';
 
 let league: League;
@@ -14,32 +16,8 @@ test.beforeAll(async ({ baseURL }) => {
 });
 test.afterAll(() => league.close());
 
-/** Google's page, on which the person `sub` has one account. */
-async function google(page: Page, sub: string) {
-  await page.route('https://accounts.google.com/**', async (route) => {
-    const back = league.google.choose(route.request().url(), sub);
-    const link = `<a href="${back.replaceAll('&', '&amp;')}">Choose ${sub}</a>`;
-    await route.fulfill({ contentType: 'text/html', body: link });
-  });
-}
-const choose = (page: Page, sub: string) => page.getByRole('link', { name: `Choose ${sub}` });
-
-function errorsOf(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  return errors;
-}
-
-/** The page is no wider than its place, which is the screen without the scroll bar, once it has loaded. */
-const expectToFit = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate<number>(
-        'document.documentElement.scrollWidth - document.documentElement.offsetWidth',
-      ),
-    )
-    .toBe(0);
+/** The page is no wider than its place once it has loaded. */
+const expectToFit = (page: Page) => expect.poll(() => overflow(page)).toBe(0);
 
 async function solve(page: Page) {
   const cells = page.getByRole('gridcell');
@@ -55,7 +33,7 @@ async function solve(page: Page) {
 test('joins, plays, comes back on another device and leaves', async ({ page, browser }) => {
   test.slow();
   const errors = errorsOf(page);
-  await google(page, 'ada');
+  await google(page, league, 'ada');
   await page.goto('/#league');
   await page.getByRole('button', { name: 'Join the league' }).click();
   const boxes = page.getByRole('group', { name: 'Needed to join' }).getByRole('checkbox');
@@ -76,7 +54,7 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
   const other = await browser.newContext();
   const phone = await other.newPage();
   const phoneErrors = errorsOf(phone);
-  await google(phone, 'ada');
+  await google(phone, league, 'ada');
   await phone.goto('/#league');
   await phone.getByRole('button', { name: 'I have joined before' }).click();
   await choose(phone, 'ada').click();
@@ -86,12 +64,12 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
 
   const toData = phone.getByRole('link', { name: 'Your data and signing out' });
   await toData.scrollIntoViewIfNeeded();
-  const place = await phone.evaluate('window.scrollY');
+  const place = await phone.evaluate(() => window.scrollY);
   await toData.click();
   await expect(phone.getByRole('heading', { name: 'Your league data' })).toBeVisible();
   await phone.goBack();
   await expect(toData).toBeInViewport();
-  expect(await phone.evaluate('window.scrollY')).toBe(place);
+  expect(await phone.evaluate(() => window.scrollY)).toBe(place);
   await toData.click();
   const saving = phone.waitForEvent('download');
   await phone.getByRole('button', { name: 'Download my data' }).click();
