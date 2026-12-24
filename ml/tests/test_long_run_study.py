@@ -50,6 +50,24 @@ def test_weights_that_recover_never_reach_zero() -> None:
     assert stuck[-1] - recovering[-1] > 0.003
 
 
+def test_notices_a_change_and_rarely_a_steady_player() -> None:
+    model = elo_of_the_game(Remedy(alarm=4, window=300))
+    for kind, most in (("elo", 0.35), ("better", 1.0)):
+        restarted = 0
+        players = players_of(kind, {"players": 20, "games": 60}, 6)
+        for player in players:
+            tracker = model.start_player()
+            alarms = 0
+            for move, attempt in enumerate(player.history.attempts):
+                before = tracker.seen
+                tracker.observe(attempt)
+                alarms += move > CHANGE_AFTER and tracker.seen < before
+            restarted += alarms > 0
+        assert restarted / len(players) <= most
+        if kind == "better":
+            assert restarted / len(players) >= 0.6
+
+
 def test_the_change_comes_at_once_and_stays() -> None:
     for kind, higher in (("better", True), ("rusty", False)):
         for player in players_of(kind, SMALL, 5):
