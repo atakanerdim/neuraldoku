@@ -8,11 +8,15 @@
   margin-top: 0.5rem;
 }
 
-.lesson {
-  justify-self: start;
+.first {
+  display: grid;
+  justify-items: start;
   margin-top: 0.75rem;
-  padding: 0.625rem 0;
   font-weight: 600;
+}
+
+.first a {
+  padding: 0.625rem 0;
 }
 
 .table {
@@ -546,7 +550,7 @@ li:has(> .confirm) > button {
   }
 
   .score,
-  .lesson {
+  .first {
     grid-row: 2;
     align-self: start;
     margin-top: 1.625rem;

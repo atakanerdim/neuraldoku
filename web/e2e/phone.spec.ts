@@ -1,7 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { exampleGames } from '../src/profile/examplePlayer';
-import { openPuzzle, PAIR_AND_TRIPLE, saveGames, WHOLE, X_WING } from './helpers';
+import {
+  collisions,
+  openPuzzle,
+  overflow,
+  PAIR_AND_TRIPLE,
+  saveGames,
+  WHOLE,
+  X_WING,
+} from './helpers';
 
 /** Notes that stick out of their tile. */
 const outside = (page: Page) =>
@@ -217,4 +225,28 @@ test('Back and a reload return to the old place on the page', async ({ page }) =
   await page.reload();
   await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
   await expect.poll(place).toBe(1500);
+});
+
+test('a first visit on a phone leads to the steps for the Home Screen', async ({ browser }) => {
+  const agents = {
+    'iPhone or iPad':
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
+    'First, open this page in your browser':
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.31',
+  };
+  for (const [title, userAgent] of Object.entries(agents)) {
+    const context = await browser.newContext({
+      userAgent,
+      viewport: { width: 375, height: 667 },
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Put it on your Home Screen/ }).click();
+    await expect(page.getByRole('heading', { name: 'Put it on your phone' })).toBeInViewport(WHOLE);
+    await expect(page.getByRole('heading', { name: title })).toBeInViewport(WHOLE);
+    await expect(page).toHaveTitle('Put it on your phone – Neuraldoku');
+    expect(await overflow(page)).toBe(0);
+    expect(await collisions(page)).toEqual([]);
+    await context.close();
+  }
 });

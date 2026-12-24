@@ -21,7 +21,7 @@ export async function share(text: string, image: File | null): Promise<void> {
 }
 
 /** An iPad says that it is a Mac, but no Mac has a touch screen. */
-const isApple = () =>
+export const isApple = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 

@@ -14,7 +14,7 @@ type Section = {
 const SECTIONS: readonly Section[] = [
   {
     name: 'Play',
-    routes: ['', '#game', '#daily', '#learn'],
+    routes: ['', '#game', '#daily', '#learn', '#install'],
     icon: [0, 1, 2].flatMap((y) =>
       [0, 1, 2].map((x) => (
         <rect
