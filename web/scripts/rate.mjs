@@ -17,7 +17,7 @@ const server = await createServer({
 });
 const load = (path) => server.ssrLoadModule(path);
 const { candidatesOf, formatGrid, parseGrid } = await load('/src/engine/grid.ts');
-const { demandOf, LEVELS, rate } = await load('/src/engine/difficulty.ts');
+const { describe, LEVELS, rate } = await load('/src/engine/difficulty.ts');
 const { deduceNext, easiestMove, findSteps, hardestOf } = await load('/src/engine/techniques.ts');
 const { generate } = await load('/src/engine/generator.ts');
 const { MOVE_SECONDS } = await load('/src/predict/stuck.ts');
@@ -47,15 +47,16 @@ function follow(givens) {
 }
 
 const write = (grid) => {
-  const moves = follow(grid);
-  const solved = moves.length === grid.filter((d) => d === 0).length;
+  const demand = describe(grid);
   const row = {
     puzzle: formatGrid(grid),
-    solved,
+    solved: demand !== null,
     /** The level of the hardest technique alone, and the level the game gives (often none). */
-    techniqueLevel: solved ? demandOf(moves.map((m) => m.technique)).level : null,
+    techniqueLevel: demand?.level ?? null,
     level: rate(grid)?.level ?? null,
-    moves,
+    /** How often there is no single left. */
+    advanced: demand?.advanced ?? null,
+    moves: follow(grid),
   };
   process.stdout.write(`${JSON.stringify(row)}\n`);
 };

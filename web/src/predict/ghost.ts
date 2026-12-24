@@ -24,7 +24,7 @@ import type { Pace } from './stuck';
 export const GHOST_MODEL = 'ghost-2';
 
 /** Spread of the time per digit: standard deviation of its logarithm. */
-const SPREAD = 0.6;
+export const SPREAD = 0.6;
 
 /** A log-normal factor with mean 1: mostly a bit under it, now and then far above. */
 function timeFactor(random: Random): number {

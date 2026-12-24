@@ -2,20 +2,37 @@
 
 The question: will the player fill the cell in front of them correctly on the first try, without a hint, using the technique that cell needs?
 
-Reading order (all under `src/sudoku_ml/`; the only external library is PyTorch, for DKT):
+Reading order (all under `src/sudoku_ml/`; the models use no external library, except PyTorch for DKT):
 
 1. `data.py`: attempts and player history.
 2. `event_log.py`: from the game's record file to attempts, and the counting rules.
 3. `models/base.py`: the interface shared by all models.
-4. `models/baseline.py`, `markov.py`, `bkt.py`, `elo.py`, `dkt.py`: the models, from simple to complex.
+4. `models/baseline.py`, `markov.py`, `bkt.py`, `elo.py`, `dkt.py`: the models, from simple to complex. `vote.py`: three of them vote; this one picks the puzzles in the game.
 5. `evaluation.py`: metrics, and cross-validation split by player.
-6. `simulation.py`, `compare.py`: simulated players and the comparison command.
-7. `human_times.py`: the difficulty rating against solving times of real people.
+6. `parameters.py`: the models with the parameters of the game, in the browser's format.
+7. `simulation.py`, `compare.py`: simulated players and the comparison command.
+8. `study_size.py`: how many people it takes to tell the models apart. `vote_study.py`: is a vote better than one model?
+9. `pace.py`, `player_report.py`: from the record files of real players to a report.
+10. `human_times.py`: the difficulty rating against solving times of real people.
 
 ```bash
 uv run python -m sudoku_ml.compare                          # simulated players
-uv run python -m sudoku_ml.compare --log a.json b.json      # records downloaded from the game
+uv run python -m sudoku_ml.study_size                       # how many players are needed
+uv run python -m sudoku_ml.vote_study                       # a vote against each model alone
+uv run python -m sudoku_ml.player_report records/*.json     # records downloaded from the game
 ```
+
+## Records of real players
+
+Put the files that players download from the Records page into `ml/records/` and run the last command
+above. It needs at least five players, and `npm ci` in `web/`, because the game's own code reads the
+times. The report goes to `ml/records/report/`: which model predicts these players best, the
+parameters learned from them next to the hand-picked ones, their times and pauses, and whether the
+game's own predictions held. It names no player.
+
+Records of real people must not enter this repository. Git ignores `ml/records/`.
+
+## Results
 
 Human data: [reports/human-times.md](reports/human-times.md) compares the difficulty rating with real solving times.
 It does not test the player models.
@@ -23,4 +40,6 @@ It does not test the player models.
 The model comparisons in `reports/` are simulated data (`simulation.json` 300 players, `simulation-30-players.json` 30).
 Markov, BKT and Elo each win in the world generated from their own assumption. This shows that the tool and
 the models work correctly; it does not show which one is good on real players. DKT is given no assumption:
-with 300 players it comes second in every world, with 30 it falls further behind the model that generated the data.
+with 300 players it comes second on Markov and BKT players and ties with Elo on Elo players, with 30 it falls further
+behind the model that generated the data. `study-size.json` counts how often a study of a given size gives a clear answer.
+`vote.json` compares the vote with its members and their plain average, on five kinds of simulated players.

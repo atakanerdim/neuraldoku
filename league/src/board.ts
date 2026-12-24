@@ -108,10 +108,10 @@ export type Measures = {
 /** Fewer hard seconds than this say little: one or two hard cells can be found by luck. */
 const ENOUGH_HARD_SECONDS = 300;
 /**
- * Shares of a practiced player's time below which a game looks copied. In 1,000 simulated games of
- * medium puzzles, 1 was marked although played by people twice as fast as practiced ones, and none
- * at their pace or slower. Of 1,000 copied at about 8 seconds a digit, 930 were marked.
- * Most easier puzzles have too little that is hard; copying them slowly cannot be told from playing.
+ * Shares of a practiced player's time below which a game looks copied. Of 3,000 simulated games of
+ * medium puzzles, played at a practiced player's pace, half of it or twice it, none was marked.
+ * Of 1,000 copied at about 8 seconds a digit, 955 were marked, and 789 of 1,000 at 12 seconds.
+ * Easier puzzles have too little that is hard; copying them slowly cannot be told from playing.
  * ASSUMPTION: not measured on people.
  */
 const LEAST = { hard: 0.12, whole: 0.25 };

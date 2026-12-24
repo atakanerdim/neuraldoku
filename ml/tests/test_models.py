@@ -79,6 +79,15 @@ def test_bkt_smoothing_matches_enumerating_every_hidden_path() -> None:
         assert learned[i] == pytest.approx(switched / total)
 
 
+def test_bkt_stays_a_probability_after_a_long_run_of_successes() -> None:
+    """Close to certainty, rounding errors must not grow with every failure that follows."""
+    outcomes = [True] * 40 + [False] * 40
+    model = BayesianKnowledgeTracing()
+    assert all(0 < chance < 1 for chance in predict_player(model, history(outcomes)))
+    known, _, _ = smooth(model.overall, outcomes)
+    assert all(0 <= chance <= 1 for chance in known)
+
+
 def test_em_never_lowers_the_likelihood() -> None:
     sequences = [[False, True, True], [False, False, True, False], [True, True]]
     skill, scores = SkillParameters(), []

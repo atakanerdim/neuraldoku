@@ -21,13 +21,16 @@ const SETTINGS = { games: 30, target: 0.85 };
 const TRIALS = [
   { kind: 'steady', picker: 'nothing' },
   { kind: 'steady', picker: 'closest' },
+  { kind: 'steady', picker: 'elo' },
   { kind: 'steady', picker: 'game' },
   { kind: 'steady', picker: 'informed' },
   { kind: 'learning', picker: 'nothing' },
   { kind: 'learning', picker: 'closest' },
+  { kind: 'learning', picker: 'elo' },
   { kind: 'learning', picker: 'game' },
   { kind: 'all-or-nothing', picker: 'nothing' },
   { kind: 'all-or-nothing', picker: 'closest' },
+  { kind: 'all-or-nothing', picker: 'elo' },
   { kind: 'all-or-nothing', picker: 'game' },
 ].map((trial) => ({ ...trial, ...SETTINGS }));
 
@@ -69,6 +72,12 @@ if (isMainThread) {
       picker: trial.picker,
       groups: loop.summarize(played[i], trial),
     })),
+    voteAgainstElo: Object.fromEntries(
+      TRIALS.filter(({ picker }) => picker === 'elo').map((trial) => {
+        const vote = TRIALS.findIndex((t) => t.kind === trial.kind && t.picker === 'closest');
+        return [trial.kind, loop.compare(played[vote], played[TRIALS.indexOf(trial)], trial)];
+      }),
+    ),
   };
   writeFileSync(OUTPUT, await format(JSON.stringify(report), { parser: 'json', printWidth: 100 }));
 } else {

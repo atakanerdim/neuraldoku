@@ -69,7 +69,7 @@ test('"Pick for me" chooses in a worker and records what the decision was based 
   expect(workers).toBe(1);
 
   const { games } = await exportLog(page);
-  expect(games[0]!.choice).toMatchObject({ model: 'elo', target: 0.6 });
+  expect(games[0]!.choice).toMatchObject({ model: 'vote', target: 0.6 });
   expect(games[0]!.puzzle.level).not.toBe('easy');
 });
 

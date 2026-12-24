@@ -20,12 +20,12 @@ export function NextPuzzle({ games, target }: { games: readonly GameRecord[]; ta
     <section className={styles.next} aria-labelledby="next-title">
       <h2 id="next-title">So {their} next puzzle</h2>
       <p>
-        “Pick for me” games are chosen by the {DECISION_MODEL.name} model. {capital(their)} target
-        is {formatPercent(target)}: {their} expected success on the hardest technique for {them}{' '}
-        should be close to it.
+        “Pick for me” games are chosen by the {DECISION_MODEL.name.toLowerCase()} of three models.{' '}
+        {capital(their)} target is {formatPercent(target)}: {their} expected success on the hardest
+        technique for {them} should be close to it.
       </p>
       <p>
-        Right now the technique closest to the target is {inSentence(id)}, where the model gives{' '}
+        Right now the technique closest to the target is {inSentence(id)}, where the vote gives{' '}
         {them} {formatPercent(chance)}. Among the generated candidates, the puzzle closest to the
         target is chosen.
       </p>

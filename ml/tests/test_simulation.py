@@ -9,7 +9,7 @@ from sudoku_ml.simulation import PUZZLES, STARTING, WORLDS, simulate
 
 def test_techniques_are_as_common_as_in_the_game() -> None:
     in_puzzles = Counter(technique for puzzle in PUZZLES for technique in puzzle)
-    players = simulate(WORLDS["elo"], players=300, games=10, seed=1)
+    players = simulate(WORLDS["elo"], players=1000, games=10, seed=1)
     met = Counter(a.question.technique for p in players for a in p.history.attempts)
     assert met.keys() == in_puzzles.keys()
     for technique, count in in_puzzles.items():

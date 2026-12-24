@@ -6,6 +6,7 @@ import { MODELS, trackPlayer } from '../predict';
 import { STARTING_PARAMETERS } from '../predict/parameters';
 import type { Previous } from '../predict/markov';
 import type { ModelId } from '../predict/types';
+import { STARTING_WEIGHTS } from '../predict/vote';
 import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
 import styles from './Profile.module.css';
 import { capital, usePerson } from './text';
@@ -20,7 +21,11 @@ type View = {
 const LAST: Record<Previous, string> = { first: 'none', failure: 'miss', success: 'success' };
 
 /** The selected model's current inner state, read from its own tracker. */
-function viewOf(modelId: ModelId, games: readonly GameRecord[], { they, their }: Person): View {
+function viewOf(
+  modelId: ModelId,
+  games: readonly GameRecord[],
+  { they, them, their }: Person,
+): View {
   const { baseline, markov, bkt, elo } = STARTING_PARAMETERS;
   switch (modelId) {
     case 'baseline':
@@ -78,6 +83,23 @@ function viewOf(modelId: ModelId, games: readonly GameRecord[], { they, their }:
         ],
       };
     }
+    case 'vote': {
+      const { voters } = trackPlayer(MODELS.vote, games);
+      return {
+        explanation: (
+          <>
+            P(success) = the sum of weight · P(success) over three models. After every result, each
+            weight is multiplied by the chance its model gave to that result, so the models that
+            predict {them} well gain weight. With {them}, the weights are now{' '}
+            {voters.map(({ model, weight }) => `${model.name} ${formatPercent(weight)}`).join(', ')}
+            ; they start at {STARTING_WEIGHTS.map(formatPercent).join(', ')}.
+          </>
+        ),
+        columns: voters.map(({ model }) => model.name),
+        cells: (technique) =>
+          voters.map(({ tracker }) => formatPercent(tracker.predict({ technique }))),
+      };
+    }
   }
 }
 
@@ -126,7 +148,7 @@ export function ModelDetails({ modelId, games, rows }: Props) {
           the misses in {person.their} first games come from those values, not from {person.them}.
         </p>
       )}
-      {modelId !== 'baseline' && (
+      {modelId !== 'baseline' && modelId !== 'vote' && (
         <p>
           <a href="#lab">Change this model’s numbers in the lab</a> and see how its estimate moves.
         </p>

@@ -9,7 +9,7 @@ import { EloTracker } from '../predict/elo';
 import { STARTING_PARAMETERS } from '../predict/parameters';
 import type { Attempt, ModelId } from '../predict/types';
 
-export type OpenModel = Exclude<ModelId, 'baseline'>;
+export type OpenModel = Exclude<ModelId, 'baseline' | 'vote'>;
 
 /** Every number that can be changed. Which model reads which is in SETTINGS_OF. */
 export type Settings = {

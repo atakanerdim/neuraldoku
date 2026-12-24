@@ -8,6 +8,7 @@ import torch
 
 from sudoku_ml.solver import notebook
 from sudoku_ml.solver.export import TOLERANCE, export, largest_difference, load
+from sudoku_ml.solver.measure import check_the_check, read_puzzles
 from sudoku_ml.solver.model import MAX_STEPS, Config, Solver
 from sudoku_ml.solver.puzzles import BOX, COLUMN, ROW, generate, parse, solved
 from sudoku_ml.solver.train import Recipe, Trainer, learning_rate, relabel
@@ -143,3 +144,17 @@ def test_notebook_carries_the_current_code() -> None:
     for name in notebook.MODULES:
         source = Path(notebook.__file__).with_name(f"{name}.py").read_text()
         assert any(cell["source"].endswith(source) for cell in cells)
+
+
+def test_measurement_checks_itself_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    check_the_check()
+    monkeypatch.setattr("sudoku_ml.solver.measure.solved", lambda p, _: np.ones(len(p), bool))
+    with pytest.raises(RuntimeError, match="accepts wrong answers"):
+        check_the_check()
+
+
+def test_puzzles_are_read_from_csv_and_plain_text(tmp_path: Path) -> None:
+    (tmp_path / "a.csv").write_text(f"source,question,answer\nx,{PUZZLE},{ANSWER}\n")
+    (tmp_path / "a.txt").write_text(f"{PUZZLE}\n{PUZZLE}\n")
+    assert (read_puzzles(tmp_path / "a.csv") == parse(PUZZLE)).all()
+    assert len(read_puzzles(tmp_path / "a.txt", first=1)) == 1
