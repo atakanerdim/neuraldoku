@@ -2,7 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { LogExport } from '../src/game/events';
-import { errorsOf, fillByKeyboard, overflow, placeWithHint, squashed, WHOLE } from './helpers';
+import {
+  errorsOf,
+  fillByKeyboard,
+  onEveryPage,
+  overflow,
+  placeWithHint,
+  squashed,
+  WHOLE,
+} from './helpers';
 
 let errors: string[];
 /** How many times a puzzle was prepared in a worker. */
@@ -85,29 +93,7 @@ test('every page fits a narrow screen, with all its drawings', async ({ page }) 
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
   await expect(page.getByRole('grid')).toBeVisible();
   await fits('the game');
-  const pages = {
-    daily: 'Today’s puzzle',
-    learn: 'Sudoku in a minute',
-    profile: 'Who are you?',
-    records: 'Your games',
-  };
-  const rooms = {
-    lab: 'Inside Doku’s head',
-    models: 'Four opinions about you',
-    training: 'Train your own rookie',
-    solver: 'Now it is Doku’s turn',
-    break: 'Can you break it?',
-    arena: 'The arena',
-  };
-  for (const [name, title] of Object.entries({ ...pages, ...rooms })) {
-    await page.goto(`/#${name}`);
-    const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
-    // The last part of every room. It comes with the room's games, after the title.
-    if (name in rooms)
-      await expect(main.getByRole('heading', { name: 'More to see in the lab' })).toBeVisible();
-    await fits(name);
-  }
+  await onEveryPage(page, fits);
 });
 
 for (const viewport of [

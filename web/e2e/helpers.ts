@@ -1,4 +1,5 @@
 /** What several of the browser tests do or ask. */
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { solveUnique } from '../src/engine/solver';
 import type { GameRecord } from '../src/game/events';
@@ -13,6 +14,34 @@ export function errorsOf(page: Page): string[] {
   page.on('pageerror', (error) => keep(error.message));
   page.on('console', (message) => message.type() === 'error' && keep(message.text()));
   return errors;
+}
+
+const PAGES = {
+  daily: 'Today’s puzzle',
+  learn: 'Sudoku in a minute',
+  profile: /^(Who are you\?|What I know about you)$/,
+  records: 'Your games',
+};
+const ROOMS = {
+  lab: 'Inside Doku’s head',
+  models: 'Four opinions about you',
+  training: 'Train your own rookie',
+  solver: 'Now it is Doku’s turn',
+  break: 'Can you break it?',
+  arena: 'The arena',
+};
+
+/** Goes to every page that has an address, one after the other, and does something on each. */
+export async function onEveryPage(page: Page, look: (name: string) => Promise<void>) {
+  const main = page.getByRole('main');
+  for (const [name, title] of Object.entries({ ...PAGES, ...ROOMS })) {
+    await page.goto(`/#${name}`);
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
+    // The last part of every room. It comes with the room's games, after the title.
+    if (name in ROOMS)
+      await expect(main.getByRole('heading', { name: 'More to see in the lab' })).toBeVisible();
+    await look(name);
+  }
 }
 
 /** For `toBeInViewport`: all of it. Measured shares end in rounding errors, such as 0.999997. */
