@@ -21,8 +21,8 @@ export function Slip({ title, level, held, children }: SlipProps) {
     <section className={`paper ${styles.slip}`} aria-label={title}>
       {held && (
         <>
-          <span className={styles.hand} />
-          <span className={styles.hand} />
+          <span className={styles.hand} aria-hidden="true" />
+          <span className={styles.hand} aria-hidden="true" />
         </>
       )}
       <h2>

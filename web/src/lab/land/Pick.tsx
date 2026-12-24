@@ -13,6 +13,7 @@ import { isStill, useSeen, useSize } from '../../ui/motion';
 import { NextSlip, Temper } from '../../ui/Slip';
 import type { NextRound, Offer } from '../../ui/useNextRound';
 import { MOVES, timesInTen } from '../../ui/words';
+import landStyles from './Land.module.css';
 import styles from './Pick.module.css';
 
 const GAP = 4;
@@ -179,7 +180,7 @@ export function Pick({ games, example, offer, onBack }: Props) {
   const [them, their] = example ? ['them', 'their'] : ['you', 'your'];
   return (
     <section className={styles.pick} aria-labelledby="pick" ref={section}>
-      <div className={styles.lead}>
+      <div className={landStyles.lead}>
         <h2 id="pick">How it picks {their} next round</h2>
         <p>
           Every tile is a kind of move: the further right, the more often Doku expects {them} to get

@@ -4,10 +4,6 @@
   margin-top: 3.5rem;
 }
 
-.lead p {
-  max-width: 62ch;
-}
-
 .sheet {
   align-self: start;
   padding: 1.125rem;
@@ -156,7 +152,7 @@
     margin-top: 5rem;
   }
 
-  .lead {
+  .pick > :first-child {
     grid-column: 1 / -1;
   }
 

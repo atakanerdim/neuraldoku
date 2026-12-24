@@ -149,8 +149,7 @@ test('a screen opens at its top when the one before was scrolled down', async ({
 
 test('Back and a reload return to the old place on the page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 568 });
-  // To the nearest ten: Safari can come back one pixel off.
-  const place = () => page.evaluate(() => 10 * Math.round(window.scrollY / 10));
+  const place = () => page.evaluate(() => window.scrollY);
   const round = page.getByRole('region', { name: 'Round 1' });
   await page.goto('/#lab');
   await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();

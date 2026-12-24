@@ -139,6 +139,15 @@ canvas {
   display: block;
 }
 
+/* To keep the reader's place while something above it changes, a browser holds on to a part of the
+   page. That must not be a picture or a button on the move, or the page goes along with it. */
+button,
+svg,
+[role='img'],
+[aria-hidden='true'] {
+  overflow-anchor: none;
+}
+
 :focus-visible {
   border-radius: 0.625rem;
   outline: 3px solid var(--focus);
