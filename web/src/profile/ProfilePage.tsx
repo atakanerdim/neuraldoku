@@ -70,7 +70,7 @@ export function ExamplePage() {
 
   if (!games) {
     return (
-      <main className={`page ${styles.head}`}>
+      <main className={`page ${styles.head}`} aria-busy={!failed}>
         <Doku lead mood={failed ? 'sleep' : 'hmm'} />
         <h1 className={styles.title}>Example player</h1>
         <div className={styles.words}>

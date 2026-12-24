@@ -54,7 +54,7 @@ export function Records({ store, onCleared }: Props) {
   };
 
   return (
-    <main className={`page ${styles.records}`}>
+    <main className={`page ${styles.records}`} aria-busy={!games && !failed}>
       <h1>Your games</h1>
       <p>
         Every move you make is kept on this device and sent nowhere. Doku learns from these games

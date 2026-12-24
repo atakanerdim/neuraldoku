@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PATIENCE, swap } from './swap';
+import { entryId } from './usePlace';
 
 type Page = { download: () => Promise<unknown> };
 
@@ -15,14 +16,15 @@ export function useRoute(pages: Partial<Record<string, Page>>) {
       const { hash } = window.location;
       if (hash === goal.current) return;
       goal.current = hash;
-      // Back or forward. The browser returns to the old place on the page, so it must be there now.
-      if (window.history.state) {
+      // Back or forward: at once, like in any browser.
+      if (entryId()) {
         flushSync(() => setRoute(hash));
         return;
       }
       const slow = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE));
       await Promise.race([pages[hash]?.download(), slow]);
-      if (goal.current === hash) swap(() => setRoute(hash));
+      // Until the picture of the old page is taken, the visitor may have pressed Back.
+      if (goal.current === hash) swap(() => setRoute(goal.current));
     };
     const listener = () => void follow();
     window.addEventListener('hashchange', listener);
@@ -34,7 +36,7 @@ export function useRoute(pages: Partial<Record<string, Page>>) {
     goal.current = hash;
     window.location.hash = hash;
     swap(() => {
-      setRoute(hash);
+      setRoute(goal.current);
       change?.();
     });
   };

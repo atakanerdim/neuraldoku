@@ -130,10 +130,7 @@ export function End({ record, state, past, store, children }: Props) {
     noted.current?.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
     noted.current?.focus({ preventScroll: true });
   };
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   // Between two surprises it stays with the first of them, so that there is time to read.
   const topic = asked ?? (turning.over ? null : turning.surprise);

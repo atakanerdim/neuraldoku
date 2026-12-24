@@ -1,11 +1,4 @@
-import {
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { saveBreaks } from './break/breaks';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
@@ -29,6 +22,7 @@ import { ExamplePage, ProfilePage } from './profile/ProfilePage';
 import { lazyPage } from './shell/lazyPage';
 import { Shell } from './shell/Shell';
 import { swap } from './shell/swap';
+import { usePlace } from './shell/usePlace';
 import { useRoute } from './shell/useRoute';
 import { End } from './ui/End';
 import { GameScreen } from './ui/GameScreen';
@@ -169,13 +163,8 @@ export function App({ store, games }: Props) {
 
   useEffect(fillStock, []);
 
-  // A new screen opens at its top. One reached with the Back button has been marked before, and the
-  // browser returns it to where it was.
-  useLayoutEffect(() => {
-    if (window.history.state) return;
-    window.history.replaceState({ seen: true }, '');
-    window.scrollTo(0, 0);
-  }, [route]);
+  // The end of a game takes the place of its board, at the same address.
+  usePlace(atEnd ? `#end-${ended}` : route);
 
   useEffect(() => {
     const page = TITLES[route];

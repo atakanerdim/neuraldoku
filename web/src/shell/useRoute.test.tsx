@@ -8,6 +8,8 @@ beforeEach(() => void (window.location.hash = ''));
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (document as Partial<Document>).startViewTransition;
 });
 
 /** Pages whose code comes when the test says so. */
@@ -69,9 +71,28 @@ test('of two pages opened one after the other, only the second one is shown', as
 
 test('the Back button does not wait', async () => {
   const { route } = open();
-  vi.spyOn(window.history, 'state', 'get').mockReturnValue({ seen: true });
+  vi.spyOn(window.history, 'state', 'get').mockReturnValue({ id: 'seen' });
   await press('#lab');
   expect(route()).toBe('#lab');
+});
+
+test('Back is not overtaken by the page that was about to open', async () => {
+  const { arrive, route } = open();
+  let change = () => undefined as unknown;
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  // The browser first takes a picture of the old page, and only then asks for the new one.
+  Object.assign(document, {
+    startViewTransition: (update: () => unknown) => {
+      change = update;
+      return { ready: Promise.resolve() };
+    },
+  });
+  await press('#lab');
+  await arrive('#lab');
+  vi.spyOn(window.history, 'state', 'get').mockReturnValue({ id: 'seen' });
+  await press('');
+  await act(async () => void (await change()));
+  expect(route()).toBe('');
 });
 
 test('what belongs to a page changes together with it', () => {

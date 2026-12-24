@@ -53,6 +53,13 @@ test('a game survives a reload, is finished with keys and hints, and its record 
   await expect(page.getByRole('heading', { level: 1, name: /^You beat Doku by/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Watch again' })).toBeVisible({ timeout: 20_000 });
 
+  // A look into the lab, and back to the same place of the same page.
+  const link = page.getByRole('link', { name: 'See how it works that out' });
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Inside Doku’s head' })).toBeInViewport();
+  await page.goBack();
+  await expect(link).toBeInViewport();
+
   const { games } = await exportLog(page);
   expect(games).toHaveLength(1);
   expect(games[0]!.events.at(-1)!.type).toBe('complete');

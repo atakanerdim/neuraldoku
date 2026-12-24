@@ -131,16 +131,39 @@ test('a screen opens at its top when the one before was scrolled down', async ({
   // The lab's code is already loaded, so nothing but the app itself resets the scroll position.
   await page.evaluate(() => (window.location.hash = '#lab'));
   await expect(lab).toBeInViewport();
+
+  // The menu has a link to the page that is open, too. It leads to its top.
+  await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await expect(lab).not.toBeInViewport();
+  await page.getByRole('link', { name: 'Lab', exact: true }).click();
+  await expect(lab).toBeInViewport();
 });
 
-test('the Back button returns to the old place on the page', async ({ page }) => {
+test('Back and a reload return to the old place on the page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 568 });
-  await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Round 1' })).toContainText('is my guess for');
+  const place = () => page.evaluate(() => window.scrollY);
+  const round = page.getByRole('region', { name: 'Round 1' });
+  await page.goto('/#lab');
+  await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  await expect(round).toContainText('is my guess for');
+  expect(await place()).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 400));
-  await page.getByRole('link', { name: 'Lab', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Inside Doku’s head' })).toBeInViewport();
+
+  // From a page that is shorter than the place is far down.
+  await page.evaluate(() => (window.location.hash = '#learn'));
+  await expect(page.getByRole('heading', { name: 'Sudoku in a minute' })).toBeAttached();
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1, name: /rival that studies/ })).toBeAttached();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+  await expect(round).toBeAttached();
+  await expect.poll(place).toBe(400);
+
+  // To a page that has to read the games before it is that long.
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
+  await expect.poll(place).toBe(1500);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
+  await expect.poll(place).toBe(1500);
 });

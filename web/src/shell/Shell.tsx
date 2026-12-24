@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Doku } from '../doku/Doku';
+import { isStill } from '../ui/motion';
 import styles from './Shell.module.css';
 
 type Section = {
@@ -63,10 +64,19 @@ export const SECTIONS: readonly Section[] = [
 
 /** The frame around every page except a game in progress: the name and the main menu. */
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
+  /** A link that leads to the top of its page when that is the one on the screen. */
+  const link = (to: string) => ({
+    href: to || '#',
+    onClick: (event: MouseEvent) => {
+      if (to !== route || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' });
+    },
+  });
   return (
     <div className={styles.shell}>
       <header className={styles.top}>
-        <a href="#" className={styles.logo}>
+        <a {...link('')} className={styles.logo}>
           <Doku look={{ x: 0, y: 0.1 }} />
           Neuraldoku
         </a>
@@ -74,7 +84,7 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           {SECTIONS.map(({ name, routes, icon }) => (
             <a
               key={name}
-              href={routes[0] || '#'}
+              {...link(routes[0]!)}
               aria-current={
                 route === routes[0] ? 'page' : routes.includes(route) ? 'true' : undefined
               }
