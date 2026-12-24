@@ -219,7 +219,7 @@ const about = (source: Source, task: Task, { their }: Person) =>
       : 'Every tile is a made-up move: how tricky it is, and how fast it was. The more orange a square, the more it expects a mistake there.';
 
 /** What an example is: a digit that was placed, or a whole puzzle. */
-export const examplesOf = ({ source, task }: Dataset) =>
+const examplesOf = ({ source, task }: Dataset) =>
   source === 'synthetic' && task === 'regression' ? 'puzzles' : 'moves';
 
 /** `moves`: the player's latest moves. The room prefers them and falls back to generated data. */

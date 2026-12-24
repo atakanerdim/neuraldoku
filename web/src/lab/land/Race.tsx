@@ -253,7 +253,7 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
         </div>
       </div>
 
-      <div className={`paper ${styles.desk} ${styles.controls}`}>
+      <div className={`paper ${styles.desk}`}>
         <label className={styles.slider}>
           <span>
             How big are the steps? <b>{label}</b>

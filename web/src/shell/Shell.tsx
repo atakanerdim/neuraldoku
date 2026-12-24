@@ -10,7 +10,7 @@ type Section = {
   icon: ReactNode;
 };
 
-export const SECTIONS: readonly Section[] = [
+const SECTIONS: readonly Section[] = [
   {
     name: 'Play',
     routes: ['', '#game', '#daily', '#learn'],

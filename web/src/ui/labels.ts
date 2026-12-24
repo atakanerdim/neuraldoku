@@ -43,19 +43,6 @@ export const TECHNIQUE_NAMES: Record<Technique, string> = {
 export const namesOf = (techniques: readonly Technique[]) =>
   techniques.map((technique) => TECHNIQUE_NAMES[technique]).join(', ');
 
-export const TECHNIQUE_NOTES: Record<Technique, string> = {
-  'hidden-single': 'The only spot a digit fits',
-  'naked-single': 'The only digit a cell can take',
-  'locked-candidates': 'A digit confined to where a box and a line meet',
-  'naked-pair': 'Two cells, same two candidates',
-  'hidden-pair': 'Two digits, same two cells',
-  'naked-triple': 'Three cells, three candidates in all',
-  'hidden-triple': 'Three digits, same three cells',
-  'x-wing': 'A digit in the same two columns of two rows',
-  'xy-wing': 'Three linked cells with two candidates each',
-  swordfish: 'An X-wing across three rows',
-};
-
 /** The row and column step of each arrow key. */
 export const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],

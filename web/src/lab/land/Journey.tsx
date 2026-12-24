@@ -324,7 +324,7 @@ export function Journey({ games, example, title, children }: Props) {
             small step.
           </li>
           <li>
-            <i className={styles.missed} />
+            <i />
             <Count of={misses} one="miss" many="misses" /> surprised it. Each one makes it jump.
           </li>
           {beats.some((beat) => beat.surprise && beat.success) && (
