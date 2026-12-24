@@ -16,8 +16,8 @@ import { MOVES, timesInTen } from '../../ui/words';
 import styles from './Pick.module.css';
 
 const GAP = 4;
-/** Before the page has been measured (px). */
-const USUAL_WIDTH = 320;
+/** The line on the narrowest phone (px). Before it has been measured, nothing may stick out. */
+const NARROWEST = 240;
 
 type Tile = { id: Technique; left: number; row: number };
 
@@ -46,7 +46,7 @@ type LineProps = {
 function Line({ chances, target, picked, there }: LineProps) {
   const [box, size] = useSize<HTMLDivElement>();
   const [asked, setAsked] = useState<Technique | null>(null);
-  const width = size.width || USUAL_WIDTH;
+  const width = size.width || NARROWEST;
   const side = Math.max(28, Math.min(46, width / 11));
   const tiles = useMemo(() => tilesFor(chances, width, side), [chances, width, side]);
   const high = Math.max(...tiles.map(({ row }) => row)) + 1;

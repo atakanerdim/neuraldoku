@@ -49,10 +49,13 @@
   transform: scale(1.12);
 }
 
-/* Its picture was made for paper, or for the dark table: on butter it needs the colors for paper. */
+/* Butter is the same by day and by night, and so is the picture on it. */
 .picked,
 .flying {
-  color-scheme: light;
+  --tile: #fbe7ee;
+  --tile-line: #e6c4d2;
+  --go: var(--teal);
+  --on-go: #ffffff;
 }
 
 .picked {
