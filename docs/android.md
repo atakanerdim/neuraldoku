@@ -17,7 +17,7 @@ The two do not share records, and records do not move from one to the other.
 
 GitHub Pages serves it at https://atakanerdim.github.io/neuraldoku/. After every push to `main` whose checks pass, `.github/workflows/ci.yml` puts online the files that the browser test has just tried.
 
-- `web/public/manifest.webmanifest`: name, icon, colors. `npm run icons` draws the icons from `favicon.svg`.
+- `web/public/manifest.webmanifest`: name, icon, colors. `npm run icons` draws the icons from `doku.svg`.
 - `web/offline/`: the service worker and the plugin that gives it the list of files.
 - The records belong to the site's address. If the address changes later, players start from zero.
 
