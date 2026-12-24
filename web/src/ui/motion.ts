@@ -12,8 +12,9 @@ export function useFrames(active: boolean, frame: (seconds: number) => boolean |
     let id = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      // After a pause of the browser the motion goes on where it was instead of jumping ahead.
-      const seconds = Math.min(0.05, (now - last) / 1000);
+      // After a pause of the browser the motion goes on where it was instead of jumping ahead. The
+      // first frame can carry a time from before it was asked for.
+      const seconds = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       if (latest.current(seconds) !== false) id = requestAnimationFrame(tick);
     };
