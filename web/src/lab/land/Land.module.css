@@ -1,7 +1,8 @@
-/* Doku's face with its top row in place; the rest of it is a window. */
+/* Doku's face with its top row in place; the rest of it is a window. A map is never higher than the
+   screen, not even on a phone lying on its side. */
 .head {
   width: 100%;
-  max-width: 32.5rem;
+  max-width: min(32.5rem, max(18rem, 100dvh - 1.5rem));
   margin: 0 auto;
   scroll-margin-top: 0.75rem;
 }
@@ -289,7 +290,7 @@
 
 .arena {
   width: 100%;
-  max-width: 32.5rem;
+  max-width: min(32.5rem, max(18rem, 100dvh - 1.5rem));
   margin: 0 auto;
   scroll-margin-top: 0.75rem;
 }
@@ -445,7 +446,7 @@
   .arena {
     grid-row: 1 / 3;
     grid-column: 2;
-    max-width: 37.5rem;
+    max-width: min(37.5rem, max(25rem, 100dvh - 1.5rem));
   }
 
   .desk {
