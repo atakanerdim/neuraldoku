@@ -1,9 +1,17 @@
 name: Ablation
 
 # Trains the solver with parts of it removed (ml/src/sudoku_ml/solver/ablation.py). By hand only:
-# twelve runs of about half an hour each. The last job makes ml/reports/solver-ablation.json.
+# twelve runs of about half an hour each, or fewer and longer ones. The last job makes the report,
+# such as ml/reports/solver-ablation.json.
 on:
   workflow_dispatch:
+    inputs:
+      designs:
+        description: Designs, as a JSON list
+        default: '["full", "steps only", "cycles only", "single pass"]'
+      longer:
+        description: How many times half an hour (at most 8, because a job may take six hours)
+        default: "1"
 
 permissions:
   contents: read
@@ -17,20 +25,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        design: [full, steps only, cycles only, single pass]
+        design: ${{ fromJSON(inputs.designs) }}
         seed: [1, 2, 3]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - run: lscpu | grep 'Model name'
       - id: train
+        env:
+          DESIGN: ${{ matrix.design }}
+          SEED: ${{ matrix.seed }}
+          LONGER: ${{ inputs.longer }}
         run: |
-          name="$(echo '${{ matrix.design }}' | tr ' ' '-')-${{ matrix.seed }}"
+          name="${DESIGN// /-}-$SEED"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          uv run --locked python -m sudoku_ml.solver.ablation train '${{ matrix.design }}' ${{ matrix.seed }} "out/$name"
+          uv run --locked python -m sudoku_ml.solver.ablation train "$DESIGN" "$SEED" "out/$name" --longer "$LONGER"
           rm "out/$name/state.pt"
       - uses: actions/upload-artifact@v7
         with:
@@ -50,9 +62,14 @@ jobs:
           path: ml/out
           pattern: run-*
           merge-multiple: true
-      - run: uv run --locked python -m sudoku_ml.solver.ablation report out
+      - env:
+          DESIGNS: ${{ inputs.designs }}
+          LONGER: ${{ inputs.longer }}
+        run: |
+          mapfile -t designs < <(jq -r '.[]' <<< "$DESIGNS")
+          uv run --locked python -m sudoku_ml.solver.ablation report out report.json --longer "$LONGER" --designs "${designs[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: report
-          path: ml/reports/solver-ablation.json
-      - run: python3 -m json.tool --compact reports/solver-ablation.json
+          path: ml/report.json
+      - run: python3 -m json.tool --compact report.json

@@ -60,14 +60,16 @@ def relabel(puzzle: Tensor, solution: Tensor) -> tuple[Tensor, Tensor]:
 
 
 @torch.no_grad()
-def answers_by_step(model: Solver, puzzles: Grids, batch: int = 500) -> list[Grids]:
+def answers_by_step(
+    model: Solver, puzzles: Grids, batch: int = 500, steps: int = MAX_STEPS
+) -> list[Grids]:
     """The network's answers to all puzzles after every step."""
     device = model.y_start.device
-    parts: list[list[Grids]] = [[] for _ in range(MAX_STEPS)]
+    parts: list[list[Grids]] = [[] for _ in range(steps)]
     for chunk in torch.from_numpy(puzzles).long().split(batch):  # type: ignore[no-untyped-call]
         puzzle = chunk.to(device)
         y, z = model.start(len(puzzle))
-        for step in range(MAX_STEPS):
+        for step in range(steps):
             with torch.autocast(device.type, torch.float16, enabled=device.type == "cuda"):
                 y, z, logits = model(puzzle, y, z)
             parts[step].append((logits.argmax(-1) + 1).to(torch.int8).cpu().numpy())

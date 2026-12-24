@@ -11,7 +11,7 @@ from sudoku_ml.solver import ablation
 from sudoku_ml.solver.ablation import DESIGNS, Design, compare, singles_are_enough, summarize
 from sudoku_ml.solver.model import MAX_STEPS, Config, Solver
 from sudoku_ml.solver.puzzles import parse
-from sudoku_ml.solver.train import Recipe, Trainer
+from sudoku_ml.solver.train import Recipe, Trainer, learning_rate
 
 CPU = torch.device("cpu")
 HARD = ".9...12...3..284.6.6.....8..7....14..2..5.7....3.....2.1.9........7.5....872.6..4"
@@ -26,6 +26,15 @@ def test_designs_differ_only_in_how_often_the_weights_are_used() -> None:
     assert asdict(full.config()) == app["config"]
     assert asdict(full.recipe(seed=0)) == app["recipe"] | {"thinking_steps": MAX_STEPS}
     assert full.updates == app["steps_done"]
+
+
+def test_a_longer_training_follows_the_same_plan_more_slowly() -> None:
+    design = DESIGNS["steps only"]
+    longer = design.longer(8)
+    assert (longer.updates, longer.config()) == (8 * design.updates, design.config())
+    for share in (0.25, 1.0):
+        rates = [learning_rate(d.recipe(1), int(share * d.updates)) for d in (design, longer)]
+        assert rates[0] == pytest.approx(rates[1], rel=0.01)
 
 
 def test_a_single_step_puts_a_new_puzzle_on_the_table_after_every_update() -> None:
@@ -63,7 +72,7 @@ def write_run(folder: Path, name: str, first: int, last: int) -> None:
         "steps_done": design.updates,
         "hours": 0.5,
         "torch": "",
-        "history": [],
+        "history": [{"step": design.updates}],
     }
     (folder / "log.json").write_text(json.dumps(log), encoding="utf-8")
     speed = {name: 1000 * DESIGNS["full"].updates / d.updates for name, d in DESIGNS.items()}
@@ -111,6 +120,6 @@ def test_a_run_can_be_repeated_from_start_to_report(
     monkeypatch.setattr(ablation, "FINAL_PUZZLES", 20)
     for name, design in ablation.DESIGNS.items():
         ablation.train(design, 1, tmp_path / ablation.folder_name(name, 1))
-    result = ablation.report(tmp_path, [1])
+    result = ablation.report(tmp_path, [1], list(ablation.DESIGNS))
     assert [row["runs"] for row in result["comparison"]] == [1, 1]
-    assert len(result["runs"][0]["solved_after_step"]) == MAX_STEPS
+    assert len(result["runs"][0]["solved_after_step"]) == ablation.FINAL_STEPS

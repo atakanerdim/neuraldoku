@@ -1,7 +1,7 @@
 """What does the network gain by thinking again and again?
 
     uv run python -m sudoku_ml.solver.ablation train full 1 out/full-1
-    uv run python -m sudoku_ml.solver.ablation report out
+    uv run python -m sudoku_ml.solver.ablation report out reports/solver-ablation.json
 
 The network repeats itself in two ways (see model.py). Inside a step it updates its scratchpad and
 its draft several times. And it takes up to 16 steps, each starting from the draft of the last one.
@@ -14,7 +14,8 @@ that a slower or busier machine does not change the result. `train` measures the
 own machine, and the report says how equal the times were.
 
 `train` handles one design and one seed and continues from state.pt if it was interrupted. `report`
-reads the folders of all runs and writes reports/solver-ablation.json.
+reads the folders of all runs and compares them. With `--longer 8`, both work on trainings that are
+eight times as long, and `--designs` picks some of the designs.
 """
 
 import argparse
@@ -24,7 +25,7 @@ import platform
 import statistics
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,9 @@ from sudoku_ml.solver.train import Recipe, Trainer, answers_by_step
 ROOT = Path(__file__).parents[4]
 FINAL_PUZZLES, FINAL_SEED = 2_000, 5_000_011
 """The final test. No network has seen these puzzles, and nothing was chosen by looking at them."""
+FINAL_STEPS = 64
+"""More than in training: after 64 steps the design without cycles has worked as much as the full
+one after 16."""
 APP_UPDATES, APP_SCHEDULE = 1_250, 6_000
 """The network in the app stopped after 1,250 updates of a plan for 6,000 (solver-early.json)."""
 
@@ -52,6 +56,10 @@ class Design:
     thinking_steps: int
     updates: int
     """As many as take the time of 1,250 updates of the full design."""
+    test_every: int = 250
+
+    def longer(self, times: int) -> "Design":
+        return replace(self, updates=times * self.updates, test_every=times * self.test_every)
 
     def config(self) -> Config:
         return Config(width=128, layers=2, h_cycles=self.h_cycles, l_cycles=self.l_cycles)
@@ -65,7 +73,7 @@ class Design:
             warmup=100,
             average=0.99,
             test_puzzles=400,
-            test_every=250,
+            test_every=self.test_every,
             seed=seed,
             thinking_steps=self.thinking_steps,
         )
@@ -121,7 +129,8 @@ def train(design: Design, seed: int, folder: Path) -> None:
     trainer.run(folder, hours=float("inf"), updates=design.updates)
 
     puzzles, _ = generate(FINAL_PUZZLES, FINAL_SEED)
-    by_step = [solved(puzzles, answers) for answers in answers_by_step(trainer.average, puzzles)]
+    answers = answers_by_step(trainer.average, puzzles, steps=FINAL_STEPS)
+    by_step = [solved(puzzles, after_step) for after_step in answers]
     np.save(folder / "solved.npy", np.stack(by_step))
 
 
@@ -129,9 +138,9 @@ def share(flags: Flags) -> float:
     return round(float(flags.mean()), 4)
 
 
-def summarize(name: str, seed: int, folder: Path, easy: Flags) -> dict[str, Any]:
+def summarize(name: str, seed: int, folder: Path, easy: Flags, longer: int = 1) -> dict[str, Any]:
     """The results of one run. `easy`: the puzzles of the final test that need singles only."""
-    design = DESIGNS[name]
+    design = DESIGNS[name].longer(longer)
     log = json.loads((folder / "log.json").read_text(encoding="utf-8"))
     expected = (asdict(design.config()), asdict(design.recipe(seed)), design.updates)
     if (log["config"], log["recipe"], log["steps_done"]) != expected:
@@ -158,7 +167,10 @@ def compare(runs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = []
     for name, design in DESIGNS.items():
         mine = [run for run in runs if run["design"] == name]
-        row: dict[str, Any] = {"design": name, "updates": design.updates, "runs": len(mine)}
+        if not mine:
+            continue
+        updates = mine[0]["history"][-1]["step"]
+        row: dict[str, Any] = {"design": name, "updates": updates, "runs": len(mine)}
         for key in ("solved", "solved_singles_enough", "solved_singles_not_enough"):
             values = [run[key] for run in mine]
             row[key] = {
@@ -190,7 +202,11 @@ def tool_stamp() -> dict[str, Any]:
         "version": version("sudoku-ml"),
         "source_md5": digest.hexdigest(),
         "python": platform.python_version(),
-        "settings": {"final_puzzles": FINAL_PUZZLES, "final_seed": FINAL_SEED},
+        "settings": {
+            "final_puzzles": FINAL_PUZZLES,
+            "final_seed": FINAL_SEED,
+            "final_steps": FINAL_STEPS,
+        },
     }
 
 
@@ -198,16 +214,18 @@ def folder_name(design: str, seed: int) -> str:
     return f"{design.replace(' ', '-')}-{seed}"
 
 
-def report(folder: Path, seeds: Sequence[int]) -> dict[str, Any]:
+def report(
+    folder: Path, seeds: Sequence[int], designs: Sequence[str], longer: int = 1
+) -> dict[str, Any]:
     easy = singles_are_enough(*generate(FINAL_PUZZLES, FINAL_SEED))
     runs = [
-        summarize(name, seed, folder / folder_name(name, seed), easy)
-        for name in DESIGNS
+        summarize(name, seed, folder / folder_name(name, seed), easy, longer)
+        for name in designs
         for seed in seeds
     ]
     return {
         "stamp": tool_stamp(),
-        "designs": {name: asdict(design) for name, design in DESIGNS.items()},
+        "designs": {name: asdict(DESIGNS[name].longer(longer)) for name in designs},
         "final_puzzles_singles_enough": int(easy.sum()),
         "comparison": compare(runs),
         "runs": runs,
@@ -224,20 +242,25 @@ def main() -> None:
     one.add_argument("folder", type=Path)
 
     def run_train(args: argparse.Namespace) -> None:
-        train(DESIGNS[args.design], args.seed, args.folder)
+        train(DESIGNS[args.design].longer(args.longer), args.seed, args.folder)
 
     one.set_defaults(run=run_train)
 
     all_runs = commands.add_parser("report", help="compares the finished runs")
     all_runs.add_argument("folder", type=Path, help="holds full-1, steps-only-1 and so on")
     all_runs.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    all_runs.add_argument("--output", type=Path, default=ROOT / "ml/reports/solver-ablation.json")
+    all_runs.add_argument("output", type=Path)
+    all_runs.add_argument("--designs", nargs="+", choices=DESIGNS, default=list(DESIGNS))
 
     def run_report(args: argparse.Namespace) -> None:
-        text = json.dumps(report(args.folder, args.seeds), indent=1)
+        result = report(args.folder, args.seeds, args.designs, args.longer)
+        text = json.dumps(result, indent=1)
         args.output.write_text(text + "\n", encoding="utf-8")
 
     all_runs.set_defaults(run=run_report)
+
+    for command in (one, all_runs):
+        command.add_argument("--longer", type=int, default=1, help="how many times as long")
 
     args = parser.parse_args()
     chosen: Callable[[argparse.Namespace], None] = args.run
