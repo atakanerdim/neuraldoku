@@ -122,9 +122,9 @@
   font-weight: 600;
 }
 
-/* The range stays in one piece. */
+/* The range has a line of its own, however short the one before is. */
 .guess span span {
-  display: inline-block;
+  display: block;
 }
 
 .why {

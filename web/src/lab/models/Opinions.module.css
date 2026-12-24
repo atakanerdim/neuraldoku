@@ -62,6 +62,7 @@
 }
 
 .name small {
+  display: inline-block;
   color: var(--soft);
 }
 
