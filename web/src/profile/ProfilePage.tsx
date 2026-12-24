@@ -113,13 +113,11 @@ function Profile({ games, target, round }: ProfileProps) {
         </div>
         <div className={styles.words}>
           {known ? (
-            <>
-              <p className={styles.insight}>{insight(rows, name)}</p>
-              <p>
-                There is a card for every kind of move, and on it how often I expect {name} to get
-                it right. Open one to see how I came to think so.
-              </p>
-            </>
+            <p>
+              <strong className={styles.insight}>{insight(rows, name)}</strong> There is a card for
+              every kind of move, and on it how often I expect {name} to get it right. Open one to
+              see how I came to think so.
+            </p>
           ) : (
             <>
               <p>

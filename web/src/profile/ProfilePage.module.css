@@ -18,7 +18,9 @@
   margin-top: 0.5rem;
 }
 
-.head .insight {
+.insight {
+  display: block;
+  margin-bottom: 0.5rem;
   font-size: 1.1875rem;
   font-weight: 600;
 }
@@ -143,7 +145,7 @@
     font-size: 3.25rem;
   }
 
-  .head .insight {
+  .insight {
     margin-top: 0.75rem;
     font-size: 1.375rem;
   }
