@@ -206,11 +206,13 @@ def vote_table(moves: str) -> list[str]:
     return rows
 
 
+LOOP_KINDS = {"steady": "Steady", "learning": "Learning", "all-or-nothing": "Know it or not"}
+
+
 def vote_loop_rows() -> list[str]:
     """What the vote changes in the game's loop, in points."""
-    kinds = {"steady": "Steady", "learning": "Learning", "all-or-nothing": "Know it or not"}
     rows = []
-    for kind, label in kinds.items():
+    for kind, label in LOOP_KINDS.items():
         cells = []
         for metric in ("errorNamed", "offTarget"):
             for picker in ("elo", "closest"):
@@ -220,6 +222,20 @@ def vote_loop_rows() -> list[str]:
             cells.append(signed(change, 100, ".2f"))
         rows.append(f"| {label} | {' | '.join(cells)} |")
     return rows
+
+
+def smallest_step_rows() -> list[str]:
+    """What the closest remedy of the long run changes in the game's loop, in points."""
+    changes = load("loop.json")["smallestStepAgainstToday"]
+    return [
+        f"  | {label} | "
+        + " | ".join(
+            signed(changes[kind]["21-30"][metric], 100, ".2f")
+            for metric in ("offTarget", "errorNamed")
+        )
+        + " |"
+        for kind, label in LOOP_KINDS.items()
+    ]
 
 
 def signed(difference: dict[str, float], scale: int, digits: str) -> str:
@@ -691,6 +707,19 @@ def test_loop_text_matches_the_report() -> None:
     )
     assert learning.format(*off_target("learning")) in text
     assert "at all: {}, {} and {}.".format(*off_target("all-or-nothing")) in text
+
+
+def test_smallest_step_in_the_loop_matches_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(smallest_step_rows()) in text
+    changes = load("loop.json")["smallestStepAgainstToday"]
+    learning = changes["learning"]["21-30"]["offTarget"]
+    assert f"land {100 * learning['value']:.1f} points further" in " ".join(text.split())
+    # The rule allowed half a point.
+    assert learning["low"] > 0.005
+    assert all(
+        changes[kind]["21-30"]["offTarget"]["high"] < 0.005 for kind in ("steady", "all-or-nothing")
+    )
 
 
 def test_vote_tables_match_the_report() -> None:

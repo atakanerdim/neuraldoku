@@ -383,10 +383,24 @@ the same rule, was planned after seeing the first.
 - **No remedy passes, so the game stays as it is.** The remedies that cut the error by a third are too
   restless about players who do not change. That is a real trade-off: the same surprise can be a
   change or bad luck.
-- **A smallest step of 0.02 comes close, and is the one to look at again.** On new players it cut the
-  error by 25% for better players and by 26% for rusty ones. It costs steady players 0.0004 per move,
+- **A smallest step of 0.02 comes close.** On new players it cut the error by 25% for better players and
+  by 26% for rusty ones. It costs steady players 0.0004 per move,
   and those who learn slowly gain 0.0051. On the answers of the 2,000 pupils it changes
   nothing. The bar of a third was a guess, not a measured need.
+- **In the game's own loop the same step does harm.** The last part of the rule: for no kind of player may
+  the picks land clearly further from the target, by more than half a point. For players who improve little
+  by little they land 1.1 points further. The change in games 21 to 30, in points:
+
+  | Players | Off target, change (95% interval) | Error, named technique, change (95% interval) |
+  |---|---|---|
+  | Steady | +0.01 (−0.05 to +0.07) | +0.39 (+0.31 to +0.47) |
+  | Learning | +1.08 (+0.84 to +1.32) | +1.29 (+1.07 to +1.50) |
+  | Know it or not | +0.04 (−0.01 to +0.09) | +0.04 (−0.04 to +0.12) |
+
+  Players who learn get better only at what they practice, and that is mostly easy moves. Every
+  success there also raises the ability that all techniques share. With steps that stop shrinking, it
+  goes on rising, and the model expects too much of them with rare techniques. After a change in all
+  techniques at once, the same effect is what helps. So the remedy suits one kind of change and not the other.
 - **The weights of the vote are not the problem.** Letting them recover helps better players a little and
   rusty ones not at all.
 - How often and how much real players change is not known. Records over some weeks can show it.
