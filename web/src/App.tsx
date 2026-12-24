@@ -8,6 +8,7 @@ import { formatGrid } from './engine/grid';
 import { randomSeed } from './engine/random';
 import type { GameRecord } from './game/events';
 import { freshPuzzle, takeFromStock } from './game/newPuzzle';
+import { finishTime } from './game/race';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
 import { fillStockSoon } from './game/stock';
@@ -228,6 +229,9 @@ export function App({ store, games }: Props) {
     onPlay: () => void start('personal'),
   };
   const slip = <NextSlip past={past} {...offer} />;
+  const last = solved ? session!.record : past.findLast((g) => finishTime(g.events) !== null);
+  /** The puzzle the player solved last. In the lab, Doku and other programs try it, too. */
+  const played = last ? { givens: last.puzzle.givens, elapsed: finishTime(last.events)! } : null;
   const page = () => {
     switch (route) {
       case '#game':
@@ -279,21 +283,9 @@ export function App({ store, games }: Props) {
       case '#training':
         return <TrainingPage store={store} />;
       case '#solver':
-        return (
-          <SolverPage
-            finished={session && isFinished(session.record) ? session.record.puzzle.givens : null}
-          />
-        );
+        return <SolverPage finished={played?.givens ?? null} />;
       case '#arena':
-        return (
-          <ArenaPage
-            played={
-              session && solved
-                ? { givens: session.record.puzzle.givens, elapsed: session.state.elapsed }
-                : null
-            }
-          />
-        );
+        return <ArenaPage played={played} />;
       case '#break':
         return (
           <BreakPage inGame={!!active} onPlay={(puzzle, broke) => void start({ puzzle, broke })} />

@@ -20,7 +20,7 @@ import { useMatch } from './useMatch';
 const FIRST = EXTREME[53]!;
 
 type Props = {
-  /** The puzzle the player has just solved, and how long it took. */
+  /** The puzzle the player solved last, and how long it took. */
   played: { givens: string; elapsed: number } | null;
 };
 
@@ -60,7 +60,7 @@ export default function ArenaPage({ played }: Props) {
         <h1>The arena</h1>
         <p>
           {own
-            ? 'You have just solved this puzzle. Now see how others do it: '
+            ? 'You have solved this puzzle. Now see how others do it: '
             : 'The same puzzle goes to '}
           brute force, human logic and Doku’s neural network.
         </p>

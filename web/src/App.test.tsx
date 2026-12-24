@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { dailyRequest, dateKey } from './daily/daily';
 import { generate } from './engine/generator';
-import { CELLS, clash, DIGITS, parseGrid, sees } from './engine/grid';
+import { CELLS, clash, DIGITS, formatGrid, parseGrid, sees } from './engine/grid';
 import { solveUnique } from './engine/solver';
 import { newRecord } from './game/state';
 import { memoryStore } from './game/storage';
@@ -440,6 +440,20 @@ async function playOneMove() {
     ],
   });
 }
+
+test('Doku and the arena try the puzzle that the player solved last, on any later day too', async () => {
+  const puzzle = generate('easy', 8);
+  const solved = newRecord(puzzle, { id: 'solved', player: 'me', startedAt: new Date(0) });
+  await store.save({ ...solved, events: [{ t: 125_000, type: 'complete' }] });
+  await playOneMove();
+  await open();
+  window.location.hash = '#solver';
+  expect(await screen.findByText('You have solved this one. Now let me try.')).toBeVisible();
+  const board = cells().map((cell) => cell.textContent || '.');
+  expect(board.join('')).toBe(formatGrid(puzzle.givens));
+  window.location.hash = '#arena';
+  expect(await screen.findByRole('region', { name: 'You' })).toHaveTextContent('Solved in 02:05');
+});
 
 test('the model picks the round, says why, and plays by how hard it should be', async () => {
   await playOneMove();

@@ -127,7 +127,7 @@ const HALVES: readonly Half[] = [
         route: '#solver',
         name: 'Watch it solve',
         about:
-          'Its network was never told the rules. Give it the puzzle you just played, and watch it change its mind.',
+          'Its network was never told the rules. Give it your last puzzle, or a new one, and watch it change its mind.',
         picture: tiles((i) =>
           i % 4 === 0 ? 'var(--butter)' : i % 3 === 1 ? '#ffd3b0' : '#ffb27a',
         ),

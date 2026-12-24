@@ -29,7 +29,7 @@ const frameMs = (shown: number) => (shown === 0 ? 0 : shown < 4 ? 1100 : 700);
 const SAMPLE = '2.7....346...231.7....4.6......7..8....9.4....7..3......4.1....7.968...186....9.3';
 
 type Props = {
-  /** The puzzle the player has just finished; the page opens with it if there is one. */
+  /** The puzzle the player solved last; the page opens with it if there is one. */
   finished: string | null;
 };
 
