@@ -64,7 +64,7 @@
 }
 
 /* The last one says what the numbers are, and needs more room. */
-@media (max-width: 19.99rem) {
+@media (max-width: 22.49rem) {
   .axis span:nth-last-child(2) {
     visibility: hidden;
   }

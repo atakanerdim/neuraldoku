@@ -52,10 +52,19 @@
 
   background: var(--table);
   color: var(--text);
+  scrollbar-color: color-mix(in srgb, var(--on-table-soft) 60%, var(--table)) var(--table);
   font-family: var(--font-text);
   line-height: 1.42;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* The room of the scroll bar is kept, so that a page does not move sideways when it grows longer than
+   the screen. On a phone the bar takes no room. */
+@media (min-width: 47.5rem) {
+  :root {
+    scrollbar-gutter: stable;
+  }
 }
 
 *,

@@ -209,9 +209,50 @@
   }
 }
 
-/* A narrow row has no room for the stair. */
-@container (max-width: 18.5rem) {
+/* A narrow row must hold a time of more than an hour, too: first the stair gets smaller, then it goes. */
+@container (max-width: 21.5rem) {
+  .week li {
+    grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  .level {
+    gap: 0.5rem;
+  }
+
+  .steps {
+    gap: 0.125rem;
+  }
+
+  .steps i {
+    width: 0.375rem;
+  }
+
+  .result {
+    gap: 0.375rem;
+  }
+}
+
+@container (max-width: 19rem) {
+  .week {
+    padding: 0.25rem;
+  }
+
+  .week li {
+    padding: 0 0.375rem;
+  }
+
   .steps {
     display: none;
+  }
+}
+
+@container (max-width: 17rem) {
+  .week {
+    font-size: 0.9375rem;
+  }
+
+  .week li {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   }
 }

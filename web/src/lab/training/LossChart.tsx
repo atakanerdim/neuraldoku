@@ -34,9 +34,9 @@ export function LossChart({
   const top = 1.15 * Math.max(history[0]!.trainLoss, twin?.history[0]?.trainLoss ?? 0, 0.1);
   // Most of it happens in the first few passes, so they get most of the room.
   const x = (e: number) => (Math.log1p(e) / Math.log1p(MAX_EPOCHS)) * width;
-  // Under a narrow chart two of the labels would run into their neighbors.
+  // Under a narrow chart some of the labels would run into their neighbors.
   const ticks = [0, 1, 5, 20, 60, MAX_EPOCHS].filter(
-    (e) => width > (e === 1 ? 310 : e === 60 ? 390 : 0),
+    (e) => width > (e === 1 ? 310 : e === 20 ? 200 : e === 60 ? 390 : 0),
   );
   // Values off the scale stay just above the plot, so a loss that blows up is seen leaving it.
   const y = (loss: number) => HEIGHT - Math.min(loss / top, 1.1) * HEIGHT;

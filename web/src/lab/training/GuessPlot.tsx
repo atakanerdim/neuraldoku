@@ -154,7 +154,7 @@ function Plot({
           <text x={exam ? width : width - 31} y={-17} textAnchor="end" className={styles.pile}>
             {exam
               ? result
-              : `${dataset.validation.length} ${dataset.source === 'synthetic' && dataset.task === 'regression' ? 'puzzles' : 'moves'} for the exam`}
+              : `${dataset.validation.length}${width < 210 ? '' : dataset.source === 'synthetic' && dataset.task === 'regression' ? ' puzzles' : ' moves'} for the exam`}
           </text>
         </g>
       </svg>
@@ -453,7 +453,7 @@ function Field({ run, exam, result, label }: Props) {
         dataset={dataset}
         axes={axes}
         at={at}
-        {...(!kinds && { ends: ['easy move', 'tricky move'] as const })}
+        {...(!kinds && { ends: ['easy', 'tricky'] as const })}
         exam={exam}
         result={result}
         label={label}

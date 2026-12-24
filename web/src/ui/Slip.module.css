@@ -1,6 +1,7 @@
 /* Doku looks over the edge of the slip it holds. */
 .holding {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   justify-items: center;
 }

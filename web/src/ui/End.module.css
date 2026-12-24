@@ -111,7 +111,7 @@
   justify-content: space-between;
 }
 
-@media (max-width: 19.99rem) {
+@media (max-width: 22.49rem) {
   .change {
     flex-wrap: wrap;
     row-gap: 0;

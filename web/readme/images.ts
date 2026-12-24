@@ -20,6 +20,12 @@ const image = (name: string) => join(ROOT, 'docs/images', name);
 
 /** Opens a page of the app with these games already in the browser's storage. */
 async function open(page: Page, address: string, games: GameRecord[] = []) {
+  // The pictures show no scroll bar, so there is no need for its room at the right edge.
+  await page.addInitScript(() =>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.scrollbarGutter = 'auto';
+    }),
+  );
   await page.goto('/');
   await expect(page.getByRole('main')).toBeVisible();
   await saveGames(page, games);

@@ -47,9 +47,57 @@ export async function onEveryPage(page: Page, look: (name: string) => Promise<vo
 /** For `toBeInViewport`: all of it. Measured shares end in rounding errors, such as 0.999997. */
 export const WHOLE = { ratio: 0.999 };
 
-/** By how many pixels the page is wider than the screen. */
+/** By how many pixels the page is wider than its place, which is the screen without the scroll bar. */
 export const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  page.evaluate(() => {
+    const { scrollWidth, offsetWidth } = document.documentElement;
+    return scrollWidth - offsetWidth;
+  });
+
+/** Texts that run into each other, or out of the paper or the button on which they stand. */
+export const collisions = (page: Page) =>
+  page.evaluate(() => {
+    /** What only a screen reader finds, and the bar of a phone, which lies over the page on purpose. */
+    const apart = (part: Element | null): boolean => {
+      if (!part) return false;
+      const { position, clipPath } = getComputedStyle(part);
+      return position === 'fixed' || clipPath === 'inset(50%)' || apart(part.parentElement);
+    };
+    const texts: { text: string; part: Element; lines: DOMRect[] }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const part = node.parentElement!;
+      const text = node.textContent!.trim();
+      if (!text || !part.checkVisibility({ visibilityProperty: true })) continue;
+      if (part.closest('.table-wrap') || apart(part)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      // Only as high as the letters: the lines of a title overlap, its letters do not.
+      const high = 0.8 * parseFloat(getComputedStyle(part).fontSize);
+      const lines = [...range.getClientRects()].map(
+        ({ x, y, width, height }) => new DOMRect(x, y + (height - high) / 2, width, high),
+      );
+      texts.push({ text: text.slice(0, 30), part, lines });
+    }
+    const found = texts.flatMap(({ text, part, lines }, i) => {
+      const box = part.closest('.paper, button')?.getBoundingClientRect();
+      const out = box && lines.some((a) => a.left < box.left - 1 || a.right > box.right + 1);
+      const over = texts.slice(i + 1).filter((other) =>
+        lines.some((a) =>
+          other.lines.some((b) => {
+            const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            return wide > 1 && high > 0.4 * Math.min(a.height, b.height);
+          }),
+        ),
+      );
+      return [
+        ...(out ? [`"${text}" sticks out`] : []),
+        ...over.map((o) => `"${text}" on "${o.text}"`),
+      ];
+    });
+    return [...new Set(found)];
+  });
 
 /** Drawings on the page that take up next to no room, by the text that they stand in. */
 export const squashed = (page: Page) =>

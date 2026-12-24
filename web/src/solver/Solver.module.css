@@ -128,7 +128,7 @@
     --board: 100%;
 
     grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, min(38rem, 100svh - 5rem)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(38rem, 100svh - 5rem)) minmax(20rem, 1fr);
     gap: 1.25rem 2.5rem;
     align-items: start;
   }

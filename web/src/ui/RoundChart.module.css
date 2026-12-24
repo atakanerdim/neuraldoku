@@ -103,6 +103,13 @@
   transform: none;
 }
 
+/* The first one says what the numbers are, and needs more room. */
+@media (max-width: 19.99rem) {
+  .axis span:nth-child(2):nth-last-child(n + 3) {
+    visibility: hidden;
+  }
+}
+
 .legend {
   margin-top: 0.875rem;
   font-variant-numeric: tabular-nums;
