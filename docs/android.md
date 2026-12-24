@@ -25,15 +25,13 @@ GitHub Pages serves it at https://atakanerdim.github.io/neuraldoku/. After every
 
 Capacitor puts the built pages into an Android app, `web/android`. The app asks for no Android permission, not even internet access, so it cannot send anything.
 
-`.github/workflows/android.yml` builds it and tries it on an emulator (`web/e2e-android/app.mjs`) when the Android side changes. To build it on a computer with the Android SDK and JDK 21:
+`.github/workflows/android.yml` builds it and tries it on an emulator (`web/e2e-android/app.mjs`) when the Android side changes, also as an update over the first version. To build it on a computer with the Android SDK and JDK 21:
 
 ```bash
-cd web
-npm run build:android
-cd android && ./gradlew assembleDebug
+./scripts/test-apk.sh
 ```
 
-The test APK is called "Neuraldoku test", has its own ID (`….test`) and a throwaway key. It installs next to the real app. A newer test APK may need the old one removed first.
+The test APK is called "Neuraldoku test", has its own ID (`….test`) and a throwaway key, `~/.android/debug.keystore`. It installs next to the real app. A newer test APK installs over an older one and keeps its games only if the same key signed both.
 
 ### Fixed once people have the app
 
