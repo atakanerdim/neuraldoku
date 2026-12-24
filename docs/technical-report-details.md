@@ -123,7 +123,8 @@ mean change in log loss for new players, where negative is better:
   those are slightly off, the learned ones were better in only 78 of 400 trials with twelve people.
 - **Pulling helps, but the check on other people is what makes it safe.** By the rule, new players are on
   average never noticeably worse off, whatever the truth is. It adopted worse values in
-  at most 3 of 100 trials with twelve people and 7 with six, for any kind of player.
+  at most 3 of 100 trials with twelve people and 7 with six, for any kind of player. The limit set before
+  the run was 5 of 100. After the run, the limit for six people was raised to 10.
 - **The rule is careful.** When the current values are slightly off, it usually keeps them although the
   pulled ones would be a little better. When they are far off, it acts in three of four trials with
   twelve people.
@@ -218,8 +219,15 @@ How many people does a model need to learn from? Each time, the same 2,000 pupil
 - **Of the three models in the game, Elo is clearly best on its own.** Probably because it is the only
   one with an overall ability: a pupil who is good at one thing tends to be good at others, and the
   Markov chain and BKT judge each one alone.
-- **The vote beats Elo on real people too, by a little.** The difference is 0.0020 per answer by area and
-  0.0004 by skill, and both are more than chance. The plain average is worse than Elo alone both times,
+- **The vote's lead over Elo is small and depends on how answers are counted.** It is 0.0020 per answer by
+  area and 0.0004 by skill, both more than chance. But 71% of the answers have the same recorded start time
+  as a neighbouring one, so nobody knows their order, or whether the pupil saw a result in between. If all
+  answers with one time are predicted before any of them is seen, the lead by area is gone, +0.0001
+  (−0.0001 to +0.0002), and by skill 0.0003 is left. There the models were also trained that way. If only
+  the predictions change, 0.0006 is left by area and nothing by skill. The network stays clearly first. The
+  results with equal times taken together are in [`equal-times.json`](../ml/reports/equal-times.json);
+  the code that made them is not in the repository. In sudoku this doubt does not arise, because every
+  move is seen before the next one. The plain average is worse than Elo alone both times,
   so here the weights are more than insurance.
 - **The hand-picked step sizes of the game's Elo hold up.** In the last row of the table, Elo learns only
   the difficulties from the pupils. Learning the step sizes as well gains 0.0014 by area and 0.0036 by skill.
@@ -261,7 +269,12 @@ right. Shares depend on the order in which things are added, because they overla
   question is asked, only its area. With one more number, how many of 16,066 other pupils got that question
   right, Elo comes to 0.4080. The order then adds only 0.0001 instead of 0.0048, so it was mostly a
   detour to the difficulty of the question. The recent answers still add 0.0048 instead of 0.0065, so
-  they are mostly not a run of hard questions.
+  they are mostly not a run of hard questions. (With equal times taken together, as in the next point,
+  it is 0.0017 instead of 0.0020.)
+- **How large the parts are depends on how answers with the same start time are counted.** In the table
+  each answer is seen before the next. If all answers with one time are predicted before any of them is
+  seen, the last few answers and the counts bring 18% of the lead instead of 36%, and the order of the
+  exercises 44% instead of 27%. The lead itself shrinks from 0.0179 to 0.0114.
 - **Some of it stays unexplained.** The network still improves the best formula by 0.0042, or by 0.0012
   if the question is known.
 
@@ -287,6 +300,11 @@ Elo's own numbers fall a little on top of that.
 - **The formula does not need many people.** It beats Elo with ten pupils to learn from, where the network
   is far behind. With 40 it is still ahead of the network, with 160 the two are about equal, and
   with more the network wins.
+- **How much ten pupils give depends on who they are.** The intervals in the table cover the pupils who
+  are predicted, not the choice of the ten. With 20 other draws of ten, tried on 400 pupils, the gain was
+  between 0.0026 and 0.0123.
+- **With equal times taken together the formula gains less**: 0.0039 instead of 0.0100 with all pupils to
+  learn from. With ten, it then beat Elo in 16 of the 20 draws.
 - **Early on it helps less.** On the first 50 answers of a pupil, about as many as a game has moves, it
   gains 0.0024 over Elo; on answers 51 to 200 it gains 0.0107.
 
