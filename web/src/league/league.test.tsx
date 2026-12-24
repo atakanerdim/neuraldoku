@@ -218,7 +218,7 @@ test('someone who has not joined is led from the sign-in to the notice', async (
 test('a league game runs on the server’s clock and ends with the server’s result', async () => {
   await openSignedIn();
   await startGame();
-  expect(screen.getByRole('heading', { name: 'League, easy' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'League easy' })).toBeInTheDocument();
   expect(screen.getByRole('timer')).toHaveTextContent('01:05');
   expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
 

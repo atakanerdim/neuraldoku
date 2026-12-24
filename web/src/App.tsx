@@ -89,7 +89,7 @@ export function App({ store, games }: Props) {
     const unfinished = games.findLast((g) => !isFinished(g));
     if (!unfinished) return null;
     const session = new GameSession(unfinished, save);
-    if (isTooLate(session)) session.abandon();
+    if (isTooLate(unfinished)) session.abandon();
     return session;
   });
   const [pace, setPace] = useState(() => learnPace(games.filter(isFinished)));
@@ -213,7 +213,7 @@ export function App({ store, games }: Props) {
         <LeaguePage
           page={route.slice('#league/'.length)}
           store={store}
-          inGame={!!active}
+          current={active?.record ?? null}
           onPlay={startLeague}
           onGaveUp={(id) => {
             if (active?.record.id === id) active.abandon();

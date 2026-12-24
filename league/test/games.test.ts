@@ -72,6 +72,20 @@ describe('playing', () => {
     });
   });
 
+  test('a game that was left open is over after three hours', async () => {
+    const ada = await league.player('Ada');
+    await league.begin(ada, 0);
+    const state = async () => {
+      const { games } = await league.ask<{ games: { state: string }[] }>('GET /me', {
+        session: ada,
+      });
+      return games[0]!.state;
+    };
+    expect(await state()).toBe('playing');
+    league.now += 182 * MINUTE;
+    expect(await state()).toBe('expired');
+  });
+
   test('the server keeps the time, also over a reload', async () => {
     const ada = await league.player('Ada');
     const first = await league.begin(ada, 0);

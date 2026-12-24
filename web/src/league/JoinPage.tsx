@@ -24,7 +24,7 @@ export function JoinPage({ problem }: { problem?: string }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(problem);
   // Someone from an earlier season is signed in already and only agrees again.
-  const [known] = useState(isSignedIn);
+  const known = isSignedIn();
   const text = NOTICE[language];
   const missing = NEEDED.some((box) => !boxes[box]);
 

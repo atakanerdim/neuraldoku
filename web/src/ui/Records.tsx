@@ -5,7 +5,7 @@ import { replay } from '../game/state';
 import type { GameState } from '../game/state';
 import { toExport } from '../game/storage';
 import type { GameStore } from '../game/storage';
-import { hasLeague } from '../league/server';
+import { isSignedIn, leagueInMenu } from '../league/server';
 import { saveFile } from '../platform/files';
 import { formatTime, gameName } from './labels';
 
@@ -58,7 +58,7 @@ export function Records({ store, onCleared }: Props) {
     <main className="records">
       <h1>Game records</h1>
       <p>
-        {hasLeague() ? (
+        {leagueInMenu() || isSignedIn() ? (
           <>
             Every move you make is stored on this device. Only league games are also sent to the
             league’s server; you can delete them there on <a href="#league/you">your league page</a>

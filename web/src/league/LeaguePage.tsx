@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
 import { JoinPage } from './JoinPage';
 import styles from './League.module.css';
@@ -16,8 +17,8 @@ export type LeagueProps = {
   /** What follows `#league/` in the address. */
   page: string;
   store: GameStore;
-  /** Another game is going on, which starting a league game would end. */
-  inGame: boolean;
+  /** The game that is going on. Starting a league game ends it. */
+  current: GameRecord | null;
   onPlay: (slot: number) => Promise<void>;
   onGaveUp: (id: string) => void;
 };
@@ -67,7 +68,7 @@ function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
 
 type HomeProps = Omit<LeagueProps, 'page'> & { problem?: string };
 
-function LeagueHome({ problem, store, inGame, onPlay, onGaveUp }: HomeProps) {
+function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
   const { ranking, me, failure, now, reload } = useLeague(store);
   const season = ranking?.season;
   const open = season && now >= season.startsAt && now < season.endsAt;
@@ -105,7 +106,7 @@ function LeagueHome({ problem, store, inGame, onPlay, onGaveUp }: HomeProps) {
         <WeekGames
           me={me}
           store={store}
-          inGame={inGame}
+          current={current}
           onPlay={onPlay}
           onGaveUp={(id) => {
             onGaveUp(id);

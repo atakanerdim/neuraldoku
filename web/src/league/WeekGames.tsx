@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
 import { formatTime, LEVEL_NAMES } from '../ui/labels';
 import styles from './League.module.css';
@@ -19,15 +20,23 @@ function stateOf(game: LeagueGame | undefined): string {
   return game.rejected ? `${result} It does not count.` : result;
 }
 
+/** What happens to the game that is going on. */
+function endOf(current: GameRecord | null): string {
+  if (!current) return '';
+  return current.league
+    ? ' The league game you are in counts as given up.'
+    : ' Your current game is recorded as unfinished.';
+}
+
 type Props = {
   me: Me;
   store: GameStore;
-  inGame: boolean;
+  current: GameRecord | null;
   onPlay: (slot: number) => Promise<void>;
   onGaveUp: (id: string) => void;
 };
 
-export function WeekGames({ me, store, inGame, onPlay, onGaveUp }: Props) {
+export function WeekGames({ me, store, current, onPlay, onGaveUp }: Props) {
   const [asking, setAsking] = useState<{ slot: number; what: 'start' | 'give up' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -94,7 +103,7 @@ export function WeekGames({ me, store, inGame, onPlay, onGaveUp }: Props) {
               </div>
               {question === 'start' && (
                 <Question
-                  text={`The clock starts when you see the puzzle and does not stop, not even when you leave the page. You have one try and three hours, and every hint counts.${inGame ? ' Your current game is recorded as unfinished.' : ''}`}
+                  text={`The clock starts when you see the puzzle and does not stop, not even when you leave the page. You have one try and three hours, and every hint counts.${endOf(current)}`}
                   yes="Start the clock"
                   busy={busy}
                   onYes={() => void run(() => onPlay(slot))}

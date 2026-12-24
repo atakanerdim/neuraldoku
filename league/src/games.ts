@@ -33,12 +33,16 @@ const puzzleOf = async ({ env }: Context, game: Pick<Game, 'season' | 'week' | '
     .bind(game.season, game.week, game.slot)
     .first<Puzzle>();
 
+/** From then on the server no longer takes the moves. */
+const isOver = (startedAt: number, now: number) => now - startedAt > GAME_LASTS + MINUTE;
+
 /** What the player may know about a game. */
-const shown = ({ id, week, slot, state, ms, hints, review }: Game) => ({
+const shown = ({ id, week, slot, state, started_at, ms, hints, review }: Game, now: number) => ({
   id,
   week,
   slot,
-  state,
+  // The cleanup writes it down only later.
+  state: state === 'playing' && isOver(started_at, now) ? 'expired' : state,
   ms,
   hints,
   waiting: review === 'waiting',
@@ -105,9 +109,9 @@ export async function end(
   const game = await find();
   if (!game) throw new Refusal(404, 'no_game');
   // The answer to the first try may have been lost on the way.
-  if (game.state === 'solved' || game.state === 'left') return shown(game);
+  if (game.state === 'solved' || game.state === 'left') return shown(game, now);
   const ms = now - game.started_at;
-  if (game.state === 'expired' || ms > GAME_LASTS + MINUTE) throw new Refusal(409, 'too_late');
+  if (game.state === 'expired' || isOver(game.started_at, now)) throw new Refusal(409, 'too_late');
 
   const puzzle = (await puzzleOf(context, game))!;
   const version = versionFor(game.seed);
@@ -133,14 +137,14 @@ export async function end(
       id,
     )
     .run();
-  return shown((await find())!);
+  return shown((await find())!, now);
 }
 
-export async function gamesOf({ env }: Context, player: Player, season: number, week: number) {
+export async function gamesOf({ env, now }: Context, player: Player, season: number, week: number) {
   const { results } = await env.DB.prepare(
     `SELECT ${FIELDS} FROM game WHERE player = ? AND season = ? AND week = ? ORDER BY slot`,
   )
     .bind(player.id, season, week)
     .all<Game>();
-  return results.map(shown);
+  return results.map((game) => shown(game, now));
 }

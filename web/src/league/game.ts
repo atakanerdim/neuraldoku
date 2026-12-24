@@ -3,6 +3,7 @@ import { describe } from '../engine/difficulty';
 import { parseGrid } from '../engine/grid';
 import { solveUnique } from '../engine/solver';
 import type { GameRecord } from '../game/events';
+import { isFinished } from '../game/session';
 import type { GameSession } from '../game/session';
 import { newRecord } from '../game/state';
 import type { GameStore } from '../game/storage';
@@ -36,8 +37,8 @@ export async function beginLeagueGame(
 export const clockOf = (session: GameSession) =>
   session.record.league ? Date.now() - Date.parse(session.record.startedAt) : session.elapsed();
 
-export const isTooLate = (session: GameSession) =>
-  Boolean(session.record.league) && clockOf(session) > GAME_LASTS;
+export const isTooLate = ({ league, startedAt }: GameRecord) =>
+  Boolean(league) && Date.now() - Date.parse(startedAt) > GAME_LASTS;
 
 const sent = new Map<string, Promise<LeagueGame>>();
 
@@ -53,14 +54,16 @@ export function handIn(record: GameRecord): Promise<LeagueGame> {
   return answer;
 }
 
-/** Hands in what could not be sent when it ended. Says whether there was anything. */
+/**
+ * Hands in what could not be sent when it ended. Says whether there was anything. `games`: what
+ * the server says about this week; a game may also have begun just before the week did.
+ */
 export async function handInRest(store: GameStore, games: readonly LeagueGame[]) {
-  const open = games.filter((game) => game.state === 'playing').map((game) => game.id);
-  if (open.length === 0) return false;
-  const ended = (await store.all()).filter(
-    ({ id, events }) =>
-      open.includes(id) && events.some((e) => e.type === 'complete' || e.type === 'abandon'),
+  const settled = new Set(games.filter((g) => g.state !== 'playing').map((g) => g.id));
+  const waiting = (await store.all()).filter(
+    (record) =>
+      record.league && isFinished(record) && !settled.has(record.id) && !isTooLate(record),
   );
-  await Promise.all(ended.map(handIn));
-  return ended.length > 0;
+  await Promise.allSettled(waiting.map(handIn));
+  return waiting.length > 0;
 }
