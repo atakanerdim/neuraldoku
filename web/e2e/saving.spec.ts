@@ -39,6 +39,7 @@ test('a window left open on a game does not undo what was played in another', as
   const app = await context.newPage();
   await app.goto('/');
   await app.getByRole('button', { name: 'Go on' }).click();
+  await expect(app.getByRole('gridcell')).toHaveCount(81);
   await fillByKeyboard(app, 20);
   await expect.poll(() => ending(app)).toBe('place');
   const played = (await stored(app))[0]!.events.length;
