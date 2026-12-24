@@ -32,9 +32,10 @@ function markEntry(): string {
 }
 
 /**
- * Opens a new screen at its top, and one that was left before (by Back, forward or a reload) where
- * it was left. Browsers do the latter by themselves, but too early: they scroll the page that is
- * still on the screen, and if that one is shorter, the place is lost.
+ * Opens a new screen at its top, or at the part of the page that has the name of the address, and
+ * one that was left before (by Back, forward or a reload) where it was left. Browsers do the latter
+ * by themselves, but too early: they scroll the page that is still on the screen, and if that one
+ * is shorter, the place is lost.
  */
 export function usePlace(screen: string) {
   useEffect(() => {
@@ -50,17 +51,24 @@ export function usePlace(screen: string) {
   useLayoutEffect(() => {
     const id = entryId() ?? markEntry();
     const key = id + screen;
-    const place = places[key] ?? 0;
+    const place = places[key];
 
     // The page may still have to read the games. Until it has, keep the room it will need.
     const { style } = document.body;
-    let frame = 0;
+    if (place) style.minHeight = `${place + window.innerHeight}px`;
+    window.scrollTo(0, place ?? 0);
     const settle = () => {
-      if (arrived()) style.minHeight = '';
-      else frame = requestAnimationFrame(settle);
+      if (!arrived()) return;
+      arrival.disconnect();
+      style.minHeight = '';
+      if (place === undefined) document.getElementById(screen.slice(1))?.scrollIntoView();
     };
-    if (place > 0) style.minHeight = `${place + window.innerHeight}px`;
-    window.scrollTo(0, place);
+    const arrival = new MutationObserver(settle);
+    arrival.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['aria-busy'],
+    });
     settle();
 
     // After a click on a link, the browser is at the new entry while the old page is still here.
@@ -70,7 +78,7 @@ export function usePlace(screen: string) {
     window.addEventListener('scroll', note, { passive: true });
     return () => {
       window.removeEventListener('scroll', note);
-      cancelAnimationFrame(frame);
+      arrival.disconnect();
       style.minHeight = '';
     };
   }, [screen]);

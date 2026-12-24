@@ -21,7 +21,7 @@ import { News } from './News';
 import styles from './ProfilePage.module.css';
 import { SkillRows } from './SkillRows';
 import { StuckChart } from './StuckChart';
-import { capital, EXAMPLE, PersonContext, usePerson } from './text';
+import { capital, EXAMPLE, PersonContext, usePerson, YOU } from './text';
 import type { Person } from './text';
 import { Times } from './Times';
 
@@ -239,7 +239,8 @@ function Next({ games, target, round }: ProfileProps) {
       <div>
         <h2 id="next">So {their} next round</h2>
         <p>
-          I look for a puzzle whose trickiest move {they} get right {timesInTen(target)}. {found()}
+          I look for a puzzle whose trickiest move {they} get right {timesInTen(target)}. {found()}{' '}
+          {person === YOU && <a href="#pick">See how I pick</a>}
         </p>
         <a href="#" className="button primary">
           {person === EXAMPLE ? 'Play a round of your own' : 'Play the next round'}

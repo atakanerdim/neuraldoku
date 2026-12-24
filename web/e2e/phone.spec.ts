@@ -4,6 +4,7 @@ import type { Rating } from '../src/engine/difficulty';
 import { parseGrid } from '../src/engine/grid';
 import { solveUnique } from '../src/engine/solver';
 import { newRecord } from '../src/game/state';
+import { exampleGames } from '../src/profile/examplePlayer';
 import { saveGames, WHOLE } from './helpers';
 
 /** Reads a hint to its end and places its digit. No screen of it may hide a cell it talks about. */
@@ -145,6 +146,31 @@ test('a screen opens at its top when the one before was scrolled down', async ({
   await expect(lab).not.toBeInViewport();
   await page.getByRole('link', { name: 'Lab', exact: true }).click();
   await expect(lab).toBeInViewport();
+});
+
+test('the slip leads to the part of the lab that shows how its round was picked', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 568 });
+  await page.goto('/');
+  await saveGames(page, exampleGames());
+  await page.reload();
+  const part = page.getByRole('heading', { name: 'How it picks your next round' });
+  /** How far the heading is from the top of the screen. */
+  const place = async () => Math.round((await part.boundingBox())?.y ?? NaN);
+  await page.getByRole('link', { name: 'See how I pick' }).click();
+  await expect.poll(place).toBe(24);
+  // Doku's window above it is drawn by now, and the page has not moved.
+  await expect(page.getByRole('img', { name: /^Layers of paper/ })).toBeAttached();
+  expect(await place()).toBe(24);
+
+  // Someone who scrolls on and reloads the page stays where they are.
+  await page.evaluate(async () => {
+    window.scrollBy(0, 100);
+    await new Promise(requestAnimationFrame);
+  });
+  await page.reload();
+  await expect.poll(place).toBe(-76);
 });
 
 test('Back and a reload return to the old place on the page', async ({ page }) => {

@@ -432,6 +432,7 @@ test('the model picks the round, says why, and plays by how hard it should be', 
   fireEvent.click(within(slip).getByRole('radio', { name: /^Mean/ }));
   expect(slip).toHaveTextContent('Let me think');
   await waitFor(() => expect(slip).toHaveTextContent('The trickiest move in it is'));
+  expect(within(slip).getByRole('link', { name: 'See how I pick' })).toBeVisible();
   const shown = slip.textContent;
   fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
   await screen.findByRole('grid');
@@ -451,12 +452,13 @@ test('the lab shows how the round is picked; it can be changed and played there'
   const pick = await screen.findByRole('region', section);
   fireEvent.click(within(pick).getByRole('radio', { name: /^Mean/ }));
   await waitFor(() => expect(pick).toHaveTextContent('The trickiest move in it is'));
+  expect(within(pick).queryByRole('link')).not.toBeInTheDocument();
   fireEvent.click(within(pick).getByRole('button', { name: 'Play round 1' }));
   await screen.findByRole('grid');
   expect((await store.all()).at(-1)!.choice).toMatchObject({ target: 0.5 });
 
   // While that game is open, the lab leads back to it.
-  window.location.hash = '#lab';
+  window.location.hash = '#pick';
   const again = await screen.findByRole('region', section);
   fireEvent.click(within(again).getByRole('button', { name: 'Back to your game' }));
   expect(await screen.findByRole('grid')).toBeInTheDocument();

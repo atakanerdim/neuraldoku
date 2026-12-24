@@ -174,7 +174,8 @@ export function NextSlip(props: NextProps) {
             <p>
               {known
                 ? reasonFor(round.choice, met)
-                : 'I know nothing about you yet. Play this one, and I start guessing how you play.'}
+                : 'I know nothing about you yet. Play this one, and I start guessing how you play.'}{' '}
+              {known && !plain && <a href="#pick">See how I pick</a>}
             </p>
           </>
         )}

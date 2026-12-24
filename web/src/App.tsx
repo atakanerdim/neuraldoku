@@ -43,6 +43,7 @@ const LearnPage = lazyPage(() => import('./learn/LearnPage'));
 
 const LAZY = {
   '#lab': LabPage,
+  '#pick': LabPage,
   '#models': ModelsPage,
   '#training': TrainingPage,
   '#solver': SolverPage,
@@ -59,6 +60,7 @@ const TITLES: Record<string, string> = {
   '#example': 'Example player',
   '#records': 'Your games',
   '#lab': 'Inside Doku’s head',
+  '#pick': 'How Doku picks your next round',
   '#models': 'Four opinions',
   '#training': 'Train your own',
   '#solver': 'Watch it solve',
@@ -270,6 +272,7 @@ export function App({ store, games }: Props) {
           />
         );
       case '#lab':
+      case '#pick':
         return <LabPage store={store} offer={offer} onBack={active && goOn} />;
       case '#models':
         return <ModelsPage store={store} />;

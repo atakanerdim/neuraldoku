@@ -4,6 +4,11 @@
   margin-top: 3.5rem;
 }
 
+/* The address #pick leads here. */
+.pick h2 {
+  scroll-margin-top: 1.5rem;
+}
+
 .sheet {
   align-self: start;
   padding: 1.125rem;

@@ -49,7 +49,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     name: 'Lab',
-    routes: ['#lab', '#models', '#training', '#solver', '#break', '#arena'],
+    routes: ['#lab', '#pick', '#models', '#training', '#solver', '#break', '#arena'],
     icon: (
       <>
         <g fill="none" stroke="currentColor" strokeWidth="2">

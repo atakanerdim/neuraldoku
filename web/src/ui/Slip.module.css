@@ -136,6 +136,10 @@
   color: var(--soft);
 }
 
+.why a {
+  white-space: nowrap;
+}
+
 .play {
   width: 100%;
   margin-top: 0.875rem;
