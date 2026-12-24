@@ -3,7 +3,7 @@ import report from '../../../ml/reports/loop.json';
 import { seededRandom } from '../engine/random';
 import { TECHNIQUES } from '../engine/techniques';
 import { InformedTracker } from './informed';
-import { interval, picksOf } from './measure';
+import { compare, interval, picksOf } from './measure';
 import { playThrough } from './play';
 import type { Picker } from './play';
 import { PLAYER_KINDS } from './players';
@@ -21,6 +21,7 @@ const players = {
   closest: play('closest', 10),
   informed: play('informed', 10),
 };
+type Played = keyof typeof players;
 
 test('the game still picks as it did when it was measured', () => {
   const again = playThrough({ kind: 'steady', picker: 'game', games, target }, 0);
@@ -39,7 +40,7 @@ test('the event log shows the success rate the players were given', () => {
 });
 
 test('a picker that knows nothing never improves, the game does', () => {
-  const errorIn = (picker: Picker, game: number) =>
+  const errorIn = (picker: Played, game: number) =>
     mean(
       players[picker].map(({ rounds }) => {
         const { expected, actual } = rounds[game - 1]!.named;
@@ -52,7 +53,7 @@ test('a picker that knows nothing never improves, the game does', () => {
 });
 
 test('only the game tries new techniques, in every fifth game at most', () => {
-  const triedBy = (picker: Picker) =>
+  const triedBy = (picker: Played) =>
     players[picker].map(({ rounds }) =>
       rounds.flatMap(({ trying }, game) => (trying ? [game + 1] : [])),
     );
@@ -84,6 +85,17 @@ test('the informed yardstick starts from the average player and ends at the real
       taught.observe({ technique, success: random() < player[technique] });
   expect(taught.predict({ technique: 'naked-single' })).toBeCloseTo(player['naked-single'], 1);
   expect(taught.predict({ technique: 'x-wing' })).toBeCloseTo(player['x-wing'], 1);
+});
+
+test('two pickers are compared on the same players', () => {
+  const trial = { kind: 'steady', picker: 'closest', games: GAMES, target } as const;
+  const zero = { value: 0, low: 0, high: 0 };
+  const same = compare(players.closest, players.closest, trial);
+  expect(same['1-30']).toEqual({ offTarget: zero, errorNamed: zero });
+
+  const ignorant = players.nothing.slice(0, players.closest.length);
+  const { errorNamed } = compare(ignorant, players.closest, trial)['1-30']!;
+  expect(errorNamed!.low).toBeGreaterThan(0);
 });
 
 test('the interval of a known sample', () => {

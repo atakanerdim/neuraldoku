@@ -29,6 +29,7 @@ from sudoku_ml.compare import MODELS, compare, format_table, tool_stamp
 from sudoku_ml.data import History
 from sudoku_ml.event_log import TECHNIQUES, attempts_in_game, histories_of, load_games
 from sudoku_ml.models.base import Predictor
+from sudoku_ml.models.vote import Vote
 from sudoku_ml.pace import (
     ACTIONS,
     Assumptions,
@@ -68,7 +69,7 @@ def build_report(
         "attempts": sum(len(history.attempts) for history in histories),
         "simulated_studies_of_this_size": similar_studies(len(histories), games_each),
         "techniques": describe_techniques(histories),
-        "models": compare(histories, folds, seed, models=[*MODELS, *models_of_the_game()]),
+        "models": compare(histories, folds, seed, models=[*MODELS, Vote, *models_of_the_game()]),
         "parameters": {
             "starting": to_browser(starting_models()),
             "fitted": to_browser(fit_browser_models(histories)),
@@ -80,8 +81,10 @@ def build_report(
 
 
 def models_of_the_game() -> list[Callable[[], Predictor]]:
-    """The models with the parameters the game starts from."""
-    return [lambda model=model: AsInTheGame(model) for model in starting_models()]  # type: ignore[misc]
+    """The models with the parameters the game starts from. The vote of three picks its puzzles."""
+    baseline, markov, bkt, elo = starting_models()
+    models = (baseline, markov, bkt, elo, Vote((markov, bkt, elo)))
+    return [lambda model=model: AsInTheGame(model) for model in models]  # type: ignore[misc]
 
 
 def similar_studies(players: int, games: float) -> list[dict[str, Any]]:

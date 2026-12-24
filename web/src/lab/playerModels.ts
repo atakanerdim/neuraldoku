@@ -3,13 +3,13 @@
  * ones in predict/; nothing is computed twice here.
  */
 import { TECHNIQUES, type Technique } from '../engine/techniques';
-import { createModels, predictionsFor } from '../predict';
+import { createModels, MODELS, predictionsFor } from '../predict';
 import { KnowledgeTracker } from '../predict/bkt';
 import { EloTracker } from '../predict/elo';
 import { STARTING_PARAMETERS } from '../predict/parameters';
 import type { Attempt, ModelId } from '../predict/types';
 
-export type OpenModel = Exclude<ModelId, 'baseline'>;
+export type OpenModel = Exclude<ModelId, 'baseline' | 'vote'>;
 
 /** Every number that can be changed. Which model reads which is in SETTINGS_OF. */
 export type Settings = {
@@ -193,3 +193,16 @@ export const CASES: readonly Case[] = [
     changes: { step: 1.6 },
   },
 ];
+
+/** How much each voter counts: before the first attempt, and after each one. */
+export function trustPath(attempts: readonly Attempt[]): number[][] {
+  const tracker = MODELS.vote.startPlayer();
+  const weights = () => tracker.voters.map(({ weight }) => weight);
+  return [
+    weights(),
+    ...attempts.map((attempt) => {
+      tracker.observe(attempt);
+      return weights();
+    }),
+  ];
+}

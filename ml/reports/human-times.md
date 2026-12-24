@@ -45,7 +45,7 @@ Rank correlation with human time over the 1,478 puzzles the engine solves: 1 is 
 |---|---|---|
 | Fewer clues | 0.22 [0.17, 0.27] | 0.28 [0.19, 0.38] |
 | Level of the hardest technique, four levels | 0.25 [0.21, 0.29] | 0.30 [0.21, 0.38] |
-| Number of advanced moves | 0.25 [0.21, 0.29] | 0.30 [0.21, 0.38] |
+| How often no single is left | 0.25 [0.21, 0.29] | 0.30 [0.21, 0.38] |
 | Expected time in the game, old times | 0.32 [0.28, 0.37] | 0.40 [0.30, 0.48] |
 | Level of the hardest technique, with Easy+ | 0.41 [0.37, 0.45] | 0.50 [0.43, 0.57] |
 | Hardest technique | 0.41 [0.37, 0.45] | 0.50 [0.43, 0.57] |
@@ -60,13 +60,13 @@ The fitted score is predicted for puzzles its fit did not see (10 folds). The me
 
 ## 4. Levels above Easy
 
-- **Counting advanced moves is supported.** Among the 83 solved puzzles with at least one advanced move, the count correlates with time at 0.34 [0.15, 0.51], the hardest technique at -0.01 [-0.21, 0.21].
+- **Counting how often no single is left is supported.** Among the 83 solved puzzles where that happens at least once, the count correlates with time at 0.28 [0.08, 0.44], the hardest technique at -0.01 [-0.21, 0.21]. Until commit `9961485` the game counted every advanced move instead, 0.34 [0.15, 0.51]. That count changed when the puzzle was turned, so the game gave it up; the intervals overlap widely.
 - **The order of the advanced techniques is not supported, and hardly tested.** XY-wing puzzles (23, "expert" by technique) took longer than locked candidates and naked pairs (58, "medium") 45% of the time [31, 58]. Hidden pair and X-wing occur in one puzzle each; triples and swordfish in none.
-- **The bands 3–4, 5–7 and 8+ cannot be tested.** Four puzzles have 3 or more advanced moves, none has 5.
+- **The bands 2–3, 4–6 and 7+ can hardly be tested.** Of the 1,478 solved puzzles, 13 have 2 such points, two have 3 or 4, and none has more.
 
 ## 5. The level between Easy and Medium
 
-Easy used to include naked singles, but of 100 generated Easy puzzles 93 needed box singles only, and Medium starts at three advanced moves. Puzzles in between had almost no place in the game. So a level was added for them.
+Easy used to include naked singles, but of 100 generated Easy puzzles 93 needed box singles only, and Medium started at three advanced moves. Puzzles in between had almost no place in the game. So a level was added for them.
 
 **Easy+: at least one naked single, nothing advanced.** The human times support that line:
 
@@ -80,7 +80,7 @@ With the seconds of section 2, these players would need the following for a medi
 
 | Easy | Easy+ | Medium | Hard | Expert |
 |---|---|---|---|---|
-| 5 min | 10 min | 18 min | 23 min | 31 min |
+| 5 min | 10 min | 16 min | 23 min | 29 min |
 
 This is an extrapolation, except for Easy+: the data have no puzzles with 36 or more clues, as on Easy, and none with more than four advanced moves. Puzzles that need row or column singles but no naked single still count as Easy, though people take longer on them than on box singles (section 1); the generator rarely makes them.
 

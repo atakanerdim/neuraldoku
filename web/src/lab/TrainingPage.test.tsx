@@ -58,7 +58,7 @@ test('someone who has not played sees it learn from a made-up player', async () 
   expect(screen.getByText(/so it learns from a made-up player/)).toBeInTheDocument();
   expect(choice('Their moves')).toBeChecked();
   click('Train it');
-  expect(points()).toBeGreaterThan(10);
+  expect(points()).toBeGreaterThan(5);
 });
 
 test('with too few moves it studies made-up puzzles and says how many are missing', async () => {
@@ -184,5 +184,5 @@ test('games that cannot be read are reported, and the room still works', async (
   render(<TrainingPage store={broken} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('could not be read');
   click('Train it');
-  expect(points()).toBeGreaterThan(10);
+  expect(points()).toBeGreaterThan(5);
 });

@@ -23,7 +23,7 @@ const SKILL: Record<Technique, number> = {
   'naked-single': 0.93,
   'locked-candidates': 0.88,
   'naked-pair': 0.85,
-  'hidden-pair': 0.15,
+  'hidden-pair': 0.05,
   'naked-triple': 0.7,
   'hidden-triple': 0.4,
   'x-wing': 0.6,

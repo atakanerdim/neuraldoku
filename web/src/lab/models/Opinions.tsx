@@ -3,7 +3,6 @@ import type { GameRecord } from '../../game/events';
 import { MODELS, predictionsFor } from '../../predict';
 import type { Prediction } from '../../predict';
 import { attemptsOf } from '../../predict/attempts';
-import type { ModelId } from '../../predict/types';
 import {
   biggestMiss,
   calibration,
@@ -19,13 +18,14 @@ import { MOVES } from '../../ui/words';
 import { formatNumber } from '../format';
 import { Calibration } from './Calibration';
 import { MIND_IDS, MindFace, mindColors, MINDS } from './minds';
+import type { MindId } from './minds';
 import { ModelDetails } from './ModelDetails';
 import styles from './Opinions.module.css';
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1 });
 
 type Opinion = {
-  id: ModelId;
+  id: MindId;
   predictions: Prediction[];
   loss: number;
   /** The typical chance it gave to what then happened: the geometric mean. */
@@ -57,7 +57,7 @@ export function Opinions({ games }: { games: readonly GameRecord[] }) {
     });
     return enough ? all.sort((a, b) => a.loss - b.loss) : all;
   }, [attempts, enough]);
-  const [selected, setSelected] = useState<ModelId>('elo');
+  const [selected, setSelected] = useState<MindId>('elo');
   const { predictions } = opinions.find(({ id }) => id === selected)!;
   const rows = useMemo(() => skillRows(predictions), [predictions]);
   const bins = useMemo(() => calibration(predictions), [predictions]);
@@ -91,10 +91,7 @@ export function Opinions({ games }: { games: readonly GameRecord[] }) {
                 <span className={styles.name}>
                   <b>{MINDS[id].name}</b> <small>{MINDS[id].proper}</small>
                 </span>
-                <span className={styles.idea}>
-                  {MINDS[id].idea(person)}
-                  {id === 'elo' && ' It picks the puzzles in the game.'}
-                </span>
+                <span className={styles.idea}>{MINDS[id].idea(person)}</span>
                 {enough && (
                   <>
                     <span className={styles.lane} aria-hidden="true">

@@ -296,7 +296,7 @@ test('"Pick for me" lets the model choose; the basis is recorded and shown', asy
 
   const { puzzle, choice } = (await store.all())[0]!;
   expect(puzzle.level).toBe('easy');
-  expect(choice).toMatchObject({ model: 'elo', target: 0.9, technique: 'hidden-single' });
+  expect(choice).toMatchObject({ model: 'vote', target: 0.9, technique: 'hidden-single' });
   expect(choice!.chance).toBeCloseTo(0.9, 10);
 
   [...puzzle.givens].forEach((given, cell) => {

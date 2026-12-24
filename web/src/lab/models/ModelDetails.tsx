@@ -5,11 +5,11 @@ import { formatNumber } from '../format';
 import { MODELS, trackPlayer } from '../../predict';
 import { STARTING_PARAMETERS } from '../../predict/parameters';
 import type { Previous } from '../../predict/markov';
-import type { ModelId } from '../../predict/types';
 import { formatPercent, TECHNIQUE_NAMES } from '../../ui/labels';
 import { capital, usePerson } from '../../profile/text';
 import type { Person } from '../../profile/text';
 import { MINDS } from './minds';
+import type { MindId } from './minds';
 
 type View = {
   explanation: ReactNode;
@@ -20,7 +20,7 @@ type View = {
 const LAST: Record<Previous, string> = { first: 'none', failure: 'miss', success: 'success' };
 
 /** The selected model's current inner state, read from its own tracker. */
-function viewOf(modelId: ModelId, games: readonly GameRecord[], { they, their }: Person): View {
+function viewOf(modelId: MindId, games: readonly GameRecord[], { they, their }: Person): View {
   const { baseline, markov, bkt, elo } = STARTING_PARAMETERS;
   switch (modelId) {
     case 'baseline':
@@ -82,7 +82,7 @@ function viewOf(modelId: ModelId, games: readonly GameRecord[], { they, their }:
 }
 
 type Props = {
-  modelId: ModelId;
+  modelId: MindId;
   games: readonly GameRecord[];
   rows: readonly { technique: Technique }[];
   /** Null while there are too few moves to judge it by. */

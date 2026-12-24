@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { PointerEvent } from 'react';
-import type { ModelId } from '../../predict/types';
 import { useSize } from '../../ui/motion';
 import { MindFace, mindColors } from './minds';
+import type { MindId } from './minds';
 import styles from './Playground.module.css';
 
 const HEIGHT = 300;
@@ -21,7 +21,7 @@ const y = (chance: number) => EDGE + (1 - chance) * (HEIGHT - 2 * EDGE);
 export type Line = {
   name: string;
   /** Whose line it is. */
-  mind: ModelId;
+  mind: MindId;
   /** `game` is dashed, `known` is thin. */
   look?: 'game' | 'known';
   /** The chance before every try, and before the next one. */

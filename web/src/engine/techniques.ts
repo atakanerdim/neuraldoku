@@ -318,6 +318,15 @@ export function findSteps(candidates: Candidates, technique: Technique): Step[] 
   return [...TECHNIQUES.find((t) => t.id === technique)!.find(candidates)];
 }
 
+/** Everything the easiest technique that applies finds; empty if none applies. */
+export function easiestSteps(candidates: Candidates): Step[] {
+  for (const { find } of TECHNIQUES) {
+    const steps = [...find(candidates)];
+    if (steps.length > 0) return steps;
+  }
+  return [];
+}
+
 export function nextStep(candidates: Candidates): Step | null {
   for (const { find } of TECHNIQUES) {
     for (const step of find(candidates)) return step;

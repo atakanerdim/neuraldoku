@@ -1,0 +1,454 @@
+{
+  "data": "simulated",
+  "warning": "SIMULATED DATA: these numbers say nothing about real players.",
+  "stamp": {
+    "tool": "sudoku_ml.vote_study",
+    "version": "0.0.0",
+    "source_md5": "d41d64e62185b44cc08bf08d6e115d9e",
+    "python": "3.13.18",
+    "torch": "2.16.0",
+    "settings": {
+      "players": 300,
+      "games": 10,
+      "folds": 5,
+      "seed": 0
+    }
+  },
+  "worlds": {
+    "markov": {
+      "log_loss": {
+        "Markov chain": {
+          "all_moves": 0.20668575844909096,
+          "advanced_moves": 0.4975661960635425
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": 0.21865513094667527,
+          "advanced_moves": 0.5260555255487596
+        },
+        "Elo": {
+          "all_moves": 0.22124960933449506,
+          "advanced_moves": 0.5362940561480946
+        },
+        "Plain average": {
+          "all_moves": 0.21098127697150557,
+          "advanced_moves": 0.5096046785157473
+        },
+        "Weighted vote": {
+          "all_moves": 0.21048383541057206,
+          "advanced_moves": 0.5048903515738186
+        },
+        "True probability (unreachable limit)": {
+          "all_moves": 0.2066507205796679,
+          "advanced_moves": 0.4971653352869193
+        }
+      },
+      "vote_against": {
+        "Markov chain": {
+          "all_moves": {
+            "value": 0.0037980769614810676,
+            "low": 0.0036050815336353967,
+            "high": 0.00397864402145421
+          },
+          "advanced_moves": {
+            "value": 0.007324155510275975,
+            "low": 0.004908936741553065,
+            "high": 0.009646025709546018
+          }
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": {
+            "value": -0.008171295536103244,
+            "low": -0.009101349673268758,
+            "high": -0.007297463797059709
+          },
+          "advanced_moves": {
+            "value": -0.02116517397494104,
+            "low": -0.026262582281479083,
+            "high": -0.01670968838855726
+          }
+        },
+        "Elo": {
+          "all_moves": {
+            "value": -0.010765773923923003,
+            "low": -0.011631148044870268,
+            "high": -0.00990761897603597
+          },
+          "advanced_moves": {
+            "value": -0.031403704574276055,
+            "low": -0.03610354774617881,
+            "high": -0.026805588398253803
+          }
+        },
+        "Plain average": {
+          "all_moves": {
+            "value": -0.0004974415609335228,
+            "low": -0.0009204097545667393,
+            "high": -8.072023157573413e-05
+          },
+          "advanced_moves": {
+            "value": -0.004714326941928732,
+            "low": -0.007438147111227363,
+            "high": -0.002045122945824154
+          }
+        }
+      },
+      "most_lost_to_elo_by_a_player": {
+        "Plain average": 0.8573547132490802,
+        "Weighted vote": 0.19986553242726757
+      },
+      "mean_weights_after_the_last_game": {
+        "Markov chain": 0.8611894600830557,
+        "Hidden Markov (BKT)": 0.033708942877509356,
+        "Elo": 0.10510159703943509
+      }
+    },
+    "bkt": {
+      "log_loss": {
+        "Markov chain": {
+          "all_moves": 0.2174243537809917,
+          "advanced_moves": 0.4443107868520108
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": 0.21302231189474102,
+          "advanced_moves": 0.4087723328346795
+        },
+        "Elo": {
+          "all_moves": 0.21822893599684273,
+          "advanced_moves": 0.4349947870898587
+        },
+        "Plain average": {
+          "all_moves": 0.2140771036206312,
+          "advanced_moves": 0.41647221532387435
+        },
+        "Weighted vote": {
+          "all_moves": 0.21536738437161504,
+          "advanced_moves": 0.417750063012298
+        },
+        "True probability (unreachable limit)": {
+          "all_moves": 0.20423543878592074,
+          "advanced_moves": 0.28529182279002685
+        }
+      },
+      "vote_against": {
+        "Markov chain": {
+          "all_moves": {
+            "value": -0.002056969409376654,
+            "low": -0.003000703332453918,
+            "high": -0.001243087909497608
+          },
+          "advanced_moves": {
+            "value": -0.02656072383971278,
+            "low": -0.03259914017744983,
+            "high": -0.020658641092334784
+          }
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": {
+            "value": 0.0023450724768740213,
+            "low": 0.002115060107083709,
+            "high": 0.002555676543214871
+          },
+          "advanced_moves": {
+            "value": 0.008977730177618484,
+            "low": 0.0060610191163910955,
+            "high": 0.011828030741474147
+          }
+        },
+        "Elo": {
+          "all_moves": {
+            "value": -0.0028615516252277306,
+            "low": -0.0032721178060426894,
+            "high": -0.0024719944126124793
+          },
+          "advanced_moves": {
+            "value": -0.017244724077560676,
+            "low": -0.021268896366941906,
+            "high": -0.013601613861866134
+          }
+        },
+        "Plain average": {
+          "all_moves": {
+            "value": 0.0012902807509838439,
+            "low": 0.001150330046387149,
+            "high": 0.0014285052225925113
+          },
+          "advanced_moves": {
+            "value": 0.0012778476884236457,
+            "low": -0.0004638520625842008,
+            "high": 0.003080474302381108
+          }
+        }
+      },
+      "most_lost_to_elo_by_a_player": {
+        "Plain average": 2.2878705729278863,
+        "Weighted vote": 0.22100449861468974
+      },
+      "mean_weights_after_the_last_game": {
+        "Markov chain": 0.04612230124765284,
+        "Hidden Markov (BKT)": 0.6372615605328596,
+        "Elo": 0.31661613821948803
+      }
+    },
+    "elo": {
+      "log_loss": {
+        "Markov chain": {
+          "all_moves": 0.4303925702906514,
+          "advanced_moves": 0.6283798932322368
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": 0.4031672481793152,
+          "advanced_moves": 0.6102968383436552
+        },
+        "Elo": {
+          "all_moves": 0.37891379318807544,
+          "advanced_moves": 0.5750170101297069
+        },
+        "Plain average": {
+          "all_moves": 0.39127797351114757,
+          "advanced_moves": 0.5963701528765171
+        },
+        "Weighted vote": {
+          "all_moves": 0.37906121431868944,
+          "advanced_moves": 0.5761754802812867
+        },
+        "True probability (unreachable limit)": {
+          "all_moves": 0.3712605293049639,
+          "advanced_moves": 0.5432157186212647
+        }
+      },
+      "vote_against": {
+        "Markov chain": {
+          "all_moves": {
+            "value": -0.051331355971961944,
+            "low": -0.05994205307983936,
+            "high": -0.0430531049412682
+          },
+          "advanced_moves": {
+            "value": -0.05220441295094994,
+            "low": -0.060675055320617746,
+            "high": -0.04360229287190472
+          }
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": {
+            "value": -0.024106033860625743,
+            "low": -0.02727329912725781,
+            "high": -0.02101497153650856
+          },
+          "advanced_moves": {
+            "value": -0.034121358062368386,
+            "low": -0.03978506648668619,
+            "high": -0.028534895543428536
+          }
+        },
+        "Elo": {
+          "all_moves": {
+            "value": 0.00014742113061400603,
+            "low": 6.987781641950312e-05,
+            "high": 0.00021656375716254072
+          },
+          "advanced_moves": {
+            "value": 0.0011584701515799578,
+            "low": 0.0005630123037939493,
+            "high": 0.0017789777296768068
+          }
+        },
+        "Plain average": {
+          "all_moves": {
+            "value": -0.012216759192458078,
+            "low": -0.014205768774373097,
+            "high": -0.010383351793445652
+          },
+          "advanced_moves": {
+            "value": -0.020194672595230268,
+            "low": -0.024323790778539234,
+            "high": -0.01606699184616862
+          }
+        }
+      },
+      "most_lost_to_elo_by_a_player": {
+        "Plain average": 78.43028152011021,
+        "Weighted vote": 0.22314355131425145
+      },
+      "mean_weights_after_the_last_game": {
+        "Markov chain": 0.006956176247295454,
+        "Hidden Markov (BKT)": 0.021780878340416067,
+        "Elo": 0.9712629454122883
+      }
+    },
+    "mixed": {
+      "log_loss": {
+        "Markov chain": {
+          "all_moves": 0.28217455440826666,
+          "advanced_moves": 0.5332861747708081
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": 0.27401140690741155,
+          "advanced_moves": 0.5332832922631898
+        },
+        "Elo": {
+          "all_moves": 0.26565206289546733,
+          "advanced_moves": 0.5278627201596346
+        },
+        "Plain average": {
+          "all_moves": 0.2659942350762237,
+          "advanced_moves": 0.5205672734025122
+        },
+        "Weighted vote": {
+          "all_moves": 0.2629381817251259,
+          "advanced_moves": 0.5161921005051759
+        },
+        "True probability (unreachable limit)": {
+          "all_moves": 0.2527512551294746,
+          "advanced_moves": 0.44379974222414104
+        }
+      },
+      "vote_against": {
+        "Markov chain": {
+          "all_moves": {
+            "value": -0.019236372683140806,
+            "low": -0.025902634119413754,
+            "high": -0.01336152949873587
+          },
+          "advanced_moves": {
+            "value": -0.017094074265632135,
+            "low": -0.023820217129878772,
+            "high": -0.010882468864473594
+          }
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": {
+            "value": -0.011073225182285684,
+            "low": -0.01397000950632493,
+            "high": -0.008411803110764518
+          },
+          "advanced_moves": {
+            "value": -0.017091191758013904,
+            "low": -0.02202906789957314,
+            "high": -0.012322374004404538
+          }
+        },
+        "Elo": {
+          "all_moves": {
+            "value": -0.0027138811703414645,
+            "low": -0.003360970370651212,
+            "high": -0.0021220604115096717
+          },
+          "advanced_moves": {
+            "value": -0.01167061965445873,
+            "low": -0.015184053398040645,
+            "high": -0.008377110230894127
+          }
+        },
+        "Plain average": {
+          "all_moves": {
+            "value": -0.0030560533510978222,
+            "low": -0.004002347295526836,
+            "high": -0.002147547600367736
+          },
+          "advanced_moves": {
+            "value": -0.0043751728973362575,
+            "low": -0.007128533998609425,
+            "high": -0.0015846437264163185
+          }
+        }
+      },
+      "most_lost_to_elo_by_a_player": {
+        "Plain average": 21.34119844023104,
+        "Weighted vote": 0.22314355131425145
+      },
+      "mean_weights_after_the_last_game": {
+        "Markov chain": 0.30428397469877166,
+        "Hidden Markov (BKT)": 0.21782601177778532,
+        "Elo": 0.4778900135234434
+      }
+    },
+    "learning": {
+      "log_loss": {
+        "Markov chain": {
+          "all_moves": 0.12891061318659625,
+          "advanced_moves": 0.6197025901343549
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": 0.11853913807429733,
+          "advanced_moves": 0.6022538758482218
+        },
+        "Elo": {
+          "all_moves": 0.11398864322542296,
+          "advanced_moves": 0.5918174477443829
+        },
+        "Plain average": {
+          "all_moves": 0.11331512237500221,
+          "advanced_moves": 0.5928073580322453
+        },
+        "Weighted vote": {
+          "all_moves": 0.1138817884868353,
+          "advanced_moves": 0.5905553400189778
+        },
+        "True probability (unreachable limit)": {
+          "all_moves": 0.0973073839996305,
+          "advanced_moves": 0.5360851203504707
+        }
+      },
+      "vote_against": {
+        "Markov chain": {
+          "all_moves": {
+            "value": -0.015028824699760922,
+            "low": -0.017868102147526203,
+            "high": -0.012367295264656636
+          },
+          "advanced_moves": {
+            "value": -0.02914725011537709,
+            "low": -0.03818455174107393,
+            "high": -0.020083065543589403
+          }
+        },
+        "Hidden Markov (BKT)": {
+          "all_moves": {
+            "value": -0.004657349587462014,
+            "low": -0.005523898416036486,
+            "high": -0.003880414124856772
+          },
+          "advanced_moves": {
+            "value": -0.01169853582924389,
+            "low": -0.01803280196400689,
+            "high": -0.005277288834336135
+          }
+        },
+        "Elo": {
+          "all_moves": {
+            "value": -0.00010685473858764575,
+            "low": -0.000247855881575344,
+            "high": 2.5523366181748107e-05
+          },
+          "advanced_moves": {
+            "value": -0.0012621077254051647,
+            "low": -0.0032246908871711925,
+            "high": 0.0009502745601837921
+          }
+        },
+        "Plain average": {
+          "all_moves": {
+            "value": 0.000566666111833089,
+            "low": -1.0615456406057602e-05,
+            "high": 0.001118127722327799
+          },
+          "advanced_moves": {
+            "value": -0.0022520180132673895,
+            "low": -0.006905212990390819,
+            "high": 0.0023356011371135034
+          }
+        }
+      },
+      "most_lost_to_elo_by_a_player": {
+        "Plain average": 10.78978631079815,
+        "Weighted vote": 0.22314354995907593
+      },
+      "mean_weights_after_the_last_game": {
+        "Markov chain": 0.045919993066790926,
+        "Hidden Markov (BKT)": 0.012308353725150253,
+        "Elo": 0.9417716532080596
+      }
+    }
+  }
+}
