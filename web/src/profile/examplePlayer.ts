@@ -31,7 +31,7 @@ const SKILL: Record<Technique, number> = {
   swordfish: 0.3,
 };
 /** Typical seconds before a digit. */
-const SECONDS: Record<Technique, number> = {
+export const SECONDS: Record<Technique, number> = {
   'hidden-single': 9,
   'naked-single': 12,
   'locked-candidates': 25,

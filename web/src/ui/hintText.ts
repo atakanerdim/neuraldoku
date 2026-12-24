@@ -37,7 +37,7 @@ export function whereText(step: Step): string {
     case 'hidden-single':
       return `It is at ${at(cells[0]!)}. Look at all of ${nameOf(units[0]!)}.`;
     case 'naked-single':
-      return `It is at ${at(cells[0]!)}. Look at everything that cell sees.`;
+      return `It is at ${at(cells[0]!)}. Look at its row, its column and its box.`;
     case 'locked-candidates':
       return `It is in the marked cells, where ${nameOf(units[0]!)} meets ${nameOf(units[1]!)}.`;
     case 'naked-pair':
@@ -62,10 +62,8 @@ export function whyText(step: Step, candidates: Candidates, first: boolean): str
   const size = NUMBERS[cells.length];
   switch (step.technique) {
     case 'hidden-single': {
-      const reason = first
-        ? 'already see that digit'
-        : 'see that digit or lost it in the steps before';
-      return `One digit missing from ${nameOf(units[0]!)} fits only here. Any other empty cells there ${reason}.`;
+      const lost = first ? '' : ', or lost it in the steps before';
+      return `One digit missing from ${nameOf(units[0]!)} fits only here. Any other empty cell there already has that digit in its row, column or box${lost}.`;
     }
     case 'naked-single':
       return first
@@ -93,7 +91,7 @@ export function whyText(step: Step, candidates: Candidates, first: boolean): str
         const wing = wings.find((w) => digitsIn(candidates[w]!).includes(digit))!;
         return `If the middle is ${digit}, the wing at ${at(wing)} is ${shared}.`;
       });
-      return `${first} ${second} One wing is always ${shared}, so a cell that sees both cannot be ${shared}.`;
+      return `${first} ${second} One wing is always ${shared}, so a cell that shares a row, column or box with each of them cannot be ${shared}.`;
     }
   }
 }

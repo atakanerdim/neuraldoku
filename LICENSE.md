@@ -17,7 +17,7 @@ run this code, or build other work on it, in whole or in part.
 
 ## What this does not cover
 
-Work of others keeps its own license: the libraries and the typeface the game uses, the Gradle
+Work of others keeps its own license: the libraries and the typefaces the game uses, the Gradle
 wrapper in `web/android`, the human solving times in `ml/data/cloud-sudoku` (CC0 1.0) and the puzzles
 in `web/src/arena/extreme.json` (ODC-BY 1.0). The licenses of the libraries built into the game are
 published with it, in `licenses.md`.

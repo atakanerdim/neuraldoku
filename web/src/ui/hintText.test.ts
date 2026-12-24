@@ -26,7 +26,7 @@ test('singles: the place and the reason, without the digit', () => {
   onlyIn(hidden, 1, 7, [4]);
   expect(explain(hidden, 'hidden-single')).toEqual([
     'It is at row 1, column 4. Look at all of row 1.',
-    'One digit missing from row 1 fits only here. Any other empty cells there already see that digit.',
+    'One digit missing from row 1 fits only here. Any other empty cell there already has that digit in its row, column or box.',
   ]);
   expect(explain(hidden, 'hidden-single', false)[1]).toContain('lost it in the steps before');
   expect(digitText(findSteps(hidden, 'hidden-single')[0]!)).toBe(
@@ -70,7 +70,7 @@ test('patterns: the reason names the digits and the units', () => {
   const xy = board({ [at(1, 1)]: mask(1, 2), [at(1, 5)]: mask(1, 3), [at(5, 1)]: mask(2, 3) });
   expect(explain(xy, 'xy-wing')).toEqual([
     'Its middle is row 1, column 1. The other two marked cells are its wings.',
-    'If the middle is 1, the wing at row 1, column 5 is 3. If the middle is 2, the wing at row 5, column 1 is 3. One wing is always 3, so a cell that sees both cannot be 3.',
+    'If the middle is 1, the wing at row 1, column 5 is 3. If the middle is 2, the wing at row 5, column 1 is 3. One wing is always 3, so a cell that shares a row, column or box with each of them cannot be 3.',
   ]);
 });
 

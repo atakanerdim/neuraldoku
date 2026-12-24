@@ -97,7 +97,7 @@ describe('the ground', () => {
 });
 
 describe('the journey', () => {
-  test('it is the way of the model that picks the puzzles', () => {
+  test('it is the way of the game’s own Elo model', () => {
     const games = playGames(3, { mistakeEvery: 5 });
     const journey = journeyOf(games);
     expect(journey.from).toEqual([0, 0]);

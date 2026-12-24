@@ -1,5 +1,5 @@
 /**
- * The game's loop with a simulated player: play, event log, prediction, "Pick for me", play.
+ * The game's loop with a simulated player: play, event log, prediction, next puzzle, play.
  * The log, the model and the picking rule are the game's own.
  */
 import { CANDIDATES_PER_LEVEL, choosePuzzle, closestToTarget, demandsOf } from '../engine/choose';

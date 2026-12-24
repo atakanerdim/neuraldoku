@@ -38,14 +38,19 @@ function titleOf(ending: Ending | null): string {
 
 /** Its words before the cards turn over. */
 function opening({ race, forecast }: GameRecord, time: number): string {
-  if (race)
-    return `You took ${formatTime(time)}. Now let us see what I had guessed about your moves.`;
-  if (!forecast) return 'Now let us see what I had guessed about your moves.';
-  const said = `I said ${formatMinutes(forecast.expected)}, you took ${formatTime(time)}.`;
-  const range = `${formatRange(forecast.low, forecast.high)}`;
-  return outcomeOf(forecast, time) === 'held'
-    ? `${said} That is within my ${range}. Now my other guesses.`
-    : `${said} I had not seen that coming: my range was ${range}. Now my other guesses.`;
+  const took = `You took ${formatTime(time)}`;
+  if (race || !forecast) return `${took}. Now let us see what I had guessed about your moves.`;
+  const { expected, low, high } = forecast;
+  const said = `I said ${formatMinutes(expected)}`;
+  const others = 'Now my other guesses.';
+  switch (outcomeOf(forecast, time)) {
+    case 'held':
+      return `${said}, likely ${formatRange(low, high)}. ${took}. ${others}`;
+    case 'faster':
+      return `${said}, ${formatMinutes(low)} at the least. ${took}! ${others}`;
+    case 'slower':
+      return `${said}, ${formatMinutes(high)} at the most. ${took}! ${others}`;
+  }
 }
 
 /** Its words when the last card is open. */

@@ -1,4 +1,4 @@
-/** The way the decision model really went: one small step after every move of the player. */
+/** The way the game's Elo model really went: one small step after every move of the player. */
 import type { Technique } from '../../engine/techniques';
 import type { GameRecord } from '../../game/events';
 import { MODELS } from '../../predict';

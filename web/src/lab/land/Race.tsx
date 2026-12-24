@@ -299,7 +299,8 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
             The model in the game has more numbers than a map can show: a rating for each of ten
             techniques, and one they share. Its place on the map above is their average, weighted by
             how often each technique came up. Its steps are 0.4 times the surprise at first and
-            shrink as the moves add up, so it need not stand exactly at the flag.
+            shrink as the moves add up, so it need not stand exactly at the flag. When Doku picks a
+            puzzle, two other models <a href="#models">have a say</a>, too.
           </p>
         </details>
       </div>
