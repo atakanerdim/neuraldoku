@@ -1,0 +1,377 @@
+/* Letters such as ş and ğ, in nicknames and in the Turkish notice. Downloaded only when used. */
+@font-face {
+  font-family: 'Dela Gothic One';
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/dela-gothic-one/files/dela-gothic-one-latin-ext-400-normal.woff2')
+    format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+
+/* The league's own page: the week's puzzles, and next to them the ranking. */
+.league {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+/* A page of text: joining, the player's data, the owner's page, the notice. */
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 48rem;
+}
+
+.text h2,
+.league h2 {
+  color: var(--title);
+}
+
+.text :global(.paper) h2,
+.league :global(.paper) h2 {
+  color: inherit;
+}
+
+.hero {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.season {
+  justify-self: start;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--butter);
+  color: var(--dark);
+  font-weight: 600;
+}
+
+/* Doku says what is different here. */
+.host {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: center;
+}
+
+.says {
+  padding: 0.8125rem 0.9375rem;
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  font-weight: 600;
+}
+
+.links a {
+  padding: 0.625rem 0;
+}
+
+.section {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.card :global(.actions) {
+  row-gap: 0.875rem;
+}
+
+/* What was in use has gone: the focus waits here for the keyboard. */
+.section h2:focus {
+  outline: none;
+}
+
+/* The three puzzles, and what waits on the owner's page */
+
+.games {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.games > li {
+  display: grid;
+  gap: 0.875rem;
+  padding: 0.875rem 1.125rem;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: 0.125rem 0.875rem;
+  align-items: center;
+  min-height: 3.25rem;
+}
+
+.game strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* A cell of the board with the puzzle's number, in the player's color once it is solved. */
+.tile {
+  display: grid;
+  place-items: center;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--tile);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.solved .tile {
+  background: var(--mint);
+  color: var(--dark);
+}
+
+.question {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--butter);
+  color: var(--dark);
+}
+
+.question :global(.primary) {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.question :global(.text) {
+  color: var(--dark);
+}
+
+.nick input {
+  width: min(100%, 16rem);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--paper);
+}
+
+/* The ranking */
+
+/* The first three. The table below says the same in words. */
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+  max-width: 30rem;
+}
+
+.podium li {
+  display: grid;
+  gap: 0.375rem;
+  text-align: center;
+}
+
+.podium span {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium b {
+  display: grid;
+  height: var(--height);
+  padding-top: 0.5rem;
+  border-radius: 0.875rem 0.875rem 0.375rem 0.375rem;
+  background: var(--color);
+  color: var(--dark);
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.1;
+  box-shadow: var(--lift);
+  transform-origin: bottom;
+  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+
+.podium li:nth-child(1) {
+  --height: 5rem;
+  --color: #f7a8c4;
+}
+
+.podium li:nth-child(1) b,
+.podium li:nth-child(3) b {
+  animation-delay: 0.12s;
+}
+
+.podium li:nth-child(2) {
+  --height: 7.25rem;
+  --color: #ffe9a8;
+}
+
+.podium li:nth-child(3) {
+  --height: 3.75rem;
+  --color: var(--apricot);
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.table {
+  padding: 0.375rem 0.75rem;
+}
+
+.table td,
+.table th {
+  padding: 0.625rem 0.375rem;
+}
+
+/* A long nickname breaks, so that the time stays in sight on a phone. */
+.table td:nth-child(2) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 30rem) {
+  .table {
+    padding-inline: 0.5rem;
+  }
+
+  .table td,
+  .table th {
+    padding-inline: 0.25rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .table {
+    font-size: 0.875rem;
+  }
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .you td {
+  background: var(--mint);
+  color: var(--dark);
+  font-weight: 700;
+}
+
+.you td:first-child {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.you td:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+/* The privacy notice and the boxes */
+
+.notice {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+.notice section {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.notice section :is(h2, h3) {
+  font-family: var(--font-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.notice ul {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.boxes fieldset {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.boxes legend {
+  margin-bottom: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.box input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--teal);
+}
+
+.result {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 0.75rem;
+}
+
+.result strong {
+  color: var(--title);
+  font-size: 1.375rem;
+}
+
+@media (min-width: 58rem) {
+  .league {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 2rem 3.5rem;
+    align-items: start;
+  }
+
+  .league > * {
+    grid-column: 1;
+  }
+
+  .league > .ranking {
+    grid-row: 1 / 4;
+    grid-column: 2;
+  }
+
+  .card,
+  .notice {
+    padding: 1.625rem 1.75rem;
+  }
+
+  .text {
+    margin-inline: auto;
+  }
+}

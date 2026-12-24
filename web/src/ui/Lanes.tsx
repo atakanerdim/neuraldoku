@@ -3,19 +3,20 @@ import type { ReactNode } from 'react';
 import { filledAt } from '../game/race';
 import type { Progress } from '../game/race';
 import type { GameSession } from '../game/session';
+import { clockOf } from '../league/game';
 import { leadAt, rivalTime } from '../predict/rounds';
 import styles from './GameScreen.module.css';
 import { formatTime } from './labels';
 import { plural } from './words';
 
-/** The active time of the game, read again every second. */
+/** The time the game has taken, read again every second. */
 export function useClock(session: GameSession): number {
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(timer);
   }, []);
-  return session.elapsed();
+  return clockOf(session);
 }
 
 type LaneProps = {

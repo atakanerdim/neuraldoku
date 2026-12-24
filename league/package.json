@@ -1,0 +1,38 @@
+{
+  "name": "neuraldoku-league",
+  "private": true,
+  "license": "UNLICENSED",
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "make-secrets": "esbuild scripts/make-secrets.ts --bundle --platform=node --format=esm --outfile=.wrangler/make-secrets.mjs --log-level=warning && node .wrangler/make-secrets.mjs",
+    "make-season": "esbuild scripts/make-season.ts --bundle --platform=node --format=esm --outfile=.wrangler/make-season.mjs --log-level=warning && node .wrangler/make-season.mjs",
+    "to-records": "esbuild scripts/to-records.ts --bundle --platform=node --format=esm --outfile=.wrangler/to-records.mjs --log-level=warning && node .wrangler/to-records.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --dir test",
+    "test:e2e": "playwright test --project=chromium",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "miniflare": "^5.20261217.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

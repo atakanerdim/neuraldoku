@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import { DIGITS } from '../engine/grid';
 import { applyStep } from '../engine/techniques';
@@ -50,8 +50,10 @@ export function GameScreen({ session, pace, onDone }: Props) {
   const playing = state.status === 'playing';
   const done = state.status === 'completed';
   const full = playing && filled === total;
+  const { league } = record;
   const wrong = [...caught].flatMap(([c, digit]) => (state.values[c] === digit ? [c] : []));
-  useHintOffer(session, pace, playing && !full && !help);
+  // A hint costs a place in the league, so the game does not tempt the player there.
+  useHintOffer(session, pace, playing && !full && !help && !league);
 
   const views = help?.kind === 'steps' ? hintViews(help.steps) : [];
   const view = views[viewIndex];
@@ -146,13 +148,16 @@ export function GameScreen({ session, pace, onDone }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  useEffect(() => {
-    const onHide = () => {
+  // A league game goes on by itself, because its clock has never stopped.
+  useLayoutEffect(() => {
+    const onVisibility = () => {
       if (document.hidden) session.pause();
+      else if (league) session.resume();
     };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, [session]);
+    onVisibility();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [session, league]);
 
   let highlight: Highlight | null = null;
   if (playing && help?.kind === 'steps' && view) {
@@ -188,32 +193,34 @@ export function GameScreen({ session, pace, onDone }: Props) {
           about={help ? 'hint' : full ? 'full' : null}
           offer={offered && { onAccept: askHelp, onDecline: () => session.decline() }}
         />
-        <button
-          type="button"
-          className={styles.icon}
-          aria-label={playing || done ? 'Pause' : 'Resume'}
-          disabled={done}
-          onClick={() => (playing ? session.pause() : session.resume())}
-        >
-          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-            {playing || done ? (
-              <path
-                d="M7.5 5v12M14.5 5v12"
-                stroke="currentColor"
-                strokeWidth="3.6"
-                strokeLinecap="round"
-              />
-            ) : (
-              <path
-                d="M7 4.5l10 6.5-10 6.5z"
-                fill="currentColor"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            )}
-          </svg>
-        </button>
+        {!league && (
+          <button
+            type="button"
+            className={styles.icon}
+            aria-label={playing || done ? 'Pause' : 'Resume'}
+            disabled={done}
+            onClick={() => (playing ? session.pause() : session.resume())}
+          >
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              {playing || done ? (
+                <path
+                  d="M7.5 5v12M14.5 5v12"
+                  stroke="currentColor"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+              ) : (
+                <path
+                  d="M7 4.5l10 6.5-10 6.5z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              )}
+            </svg>
+          </button>
+        )}
       </div>
 
       <Lanes session={session} rival={rival} filled={filled} total={total} />

@@ -13,12 +13,16 @@ import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
 import { fillStockSoon } from './game/stock';
 import type { GameStore } from './game/storage';
+import { beginLeagueGame, handIn, isTooLate } from './league/game';
+import type { LeagueProps } from './league/LeaguePage';
+import { hasLeague } from './league/server';
 import { chancesFor, loadTarget, saveTarget } from './predict/decision';
 import type { GameChoice } from './predict/decision';
 import { forecastTime } from './predict/forecast';
 import type { Forecast } from './predict/forecast';
 import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
+import type { Pace } from './predict/stuck';
 import { ExamplePage, ProfilePage } from './profile/ProfilePage';
 import { lazyPage } from './shell/lazyPage';
 import { Shell } from './shell/Shell';
@@ -42,6 +46,13 @@ const ArenaPage = lazyPage(() => import('./arena/ArenaPage'));
 const BreakPage = lazyPage(() => import('./break/BreakPage'));
 const LearnPage = lazyPage(() => import('./learn/LearnPage'));
 
+// The condition leaves the page out of a build that has no league.
+const LeaguePage = lazyPage<LeagueProps>(() =>
+  import.meta.env.VITE_LEAGUE_URL
+    ? import('./league/LeaguePage')
+    : Promise.reject(new Error('This build has no league')),
+);
+
 const LAZY = {
   '#lab': LabPage,
   '#pick': LabPage,
@@ -51,6 +62,7 @@ const LAZY = {
   '#arena': ArenaPage,
   '#break': BreakPage,
   '#learn': LearnPage,
+  ...(hasLeague() && { '#league': LeaguePage }),
 };
 
 const TITLES: Record<string, string> = {
@@ -67,6 +79,7 @@ const TITLES: Record<string, string> = {
   '#solver': 'Watch it solve',
   '#break': 'Break the AI',
   '#arena': 'Arena',
+  '#league': 'League',
 };
 
 /** Filled in when the app is built (vite.config.ts). */
@@ -93,7 +106,10 @@ export function App({ store, games }: Props) {
   };
   const [session, setSession] = useState(() => {
     const unfinished = games.findLast((g) => !isFinished(g));
-    return unfinished ? new GameSession(unfinished, save) : null;
+    if (!unfinished) return null;
+    const session = new GameSession(unfinished, save);
+    if (isTooLate(unfinished)) session.abandon();
+    return session;
   });
   const [pace, setPace] = useState(() => learnPace(games.filter(isFinished)));
   const active = session && !isFinished(session.record) ? session : null;
@@ -103,6 +119,10 @@ export function App({ store, games }: Props) {
     useSyncExternalStore(session?.subscribe ?? never, () => session?.state.status) === 'completed';
   /** The id of the game whose board has had its moment, so that its end can be shown. */
   const [ended, setEnded] = useState<string | null>(null);
+  useEffect(() => {
+    // At once: the server's clock runs until the moves arrive. The end screen says what came of it.
+    if (solved && session?.record.league) handIn(session.record).catch(() => {});
+  }, [solved, session]);
   const atEnd = route === '#game' && solved && ended === session?.record.id;
 
   /** All of the player's records, read again whenever a game was left or has ended. */
@@ -135,6 +155,32 @@ export function App({ store, games }: Props) {
     return round;
   };
 
+  /** The game in progress ends unfinished; in the league it counts as given up. */
+  const leave = () => {
+    active?.abandon();
+    // If this fails, the league's page sends it later.
+    if (active?.record.league) handIn(active.record).catch(() => {});
+  };
+
+  const play = (game: GameRecord, newPace: Pace) => {
+    setPace(newPace);
+    setSession(new GameSession(game, save));
+  };
+
+  const startLeague = async (slot: number) => {
+    player.current ??= crypto.randomUUID();
+    const records = await store.all().catch(() => past);
+    const record = await beginLeagueGame(slot, records, player.current);
+    if (record.id === active?.record.id) {
+      go('#game');
+      return;
+    }
+    go('#game', () => {
+      leave();
+      play(record, learnPace(records.filter(isFinished)));
+    });
+  };
+
   const start = async (wanted: GameChoice | OwnPuzzle) => {
     setStarting(true);
     const records = await store.all().catch(() => past);
@@ -158,9 +204,8 @@ export function App({ store, games }: Props) {
         ? withGhost(record, { pace: newPace, chances: chancesFor(records) }, randomSeed())
         : record;
     go('#game', () => {
-      active?.abandon();
-      setPace(newPace);
-      setSession(new GameSession(game, save));
+      leave();
+      play(game, newPace);
       setStarting(false);
     });
   };
@@ -171,7 +216,7 @@ export function App({ store, games }: Props) {
   usePlace(atEnd ? `#end-${ended}` : route);
 
   useEffect(() => {
-    const page = TITLES[route];
+    const page = TITLES[route.split('/')[0]!];
     document.title = page ? `${page} – Neuraldoku` : 'Neuraldoku';
   }, [route]);
 
@@ -233,6 +278,19 @@ export function App({ store, games }: Props) {
   /** The puzzle the player solved last. In the lab, Doku and other programs try it, too. */
   const played = last ? { givens: last.puzzle.givens, elapsed: finishTime(last.events)! } : null;
   const page = () => {
+    if (hasLeague() && /^#league(\/|$)/.test(route)) {
+      return (
+        <LeaguePage
+          page={route.slice('#league/'.length)}
+          store={store}
+          current={active?.record ?? null}
+          onPlay={startLeague}
+          onGaveUp={(id) => {
+            if (active?.record.id === id) active.abandon();
+          }}
+        />
+      );
+    }
     switch (route) {
       case '#game':
         return (
@@ -244,7 +302,13 @@ export function App({ store, games }: Props) {
               past={past}
               store={store}
             >
-              {slip}
+              {session.record.league ? (
+                <a href="#league" className="button primary big">
+                  Back to the league
+                </a>
+              ) : (
+                slip
+              )}
             </End>
           )
         );

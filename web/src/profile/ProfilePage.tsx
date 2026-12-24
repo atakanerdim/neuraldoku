@@ -199,7 +199,7 @@ function Profile({ games, target, round }: ProfileProps) {
         ) : (
           <>
             <p>
-              I work all this out in your browser, from your own games. Nothing is sent anywhere.
+              I work all this out in your browser, from your own games. This page sends nothing.
             </p>
             <p className="actions">
               <a href="#records">Your games: look, download or delete</a>

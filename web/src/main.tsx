@@ -1,7 +1,4 @@
-import '@fontsource-variable/instrument-sans/index.css';
-// Only the Latin letters: the package's own index would bring every Japanese one along.
-import '@fontsource/dela-gothic-one/latin-400.css';
-import './styles/general.css';
+import './styles';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
