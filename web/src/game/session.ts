@@ -17,6 +17,9 @@ export const isFinished = (record: GameRecord) =>
 
 let sessions = 0;
 
+/** The screen calls `tick` every second. After a gap this long (ms), the device must have slept. */
+const SLEPT = 30_000;
+
 /** The game in progress: runs the clock, logs every move and notifies the screen. */
 export class GameSession {
   /** Tells the sessions of one game apart. */
@@ -25,6 +28,8 @@ export class GameSession {
   state: GameState;
   /** For measuring the time since the last event while the clock is running. */
   private since: number | null;
+  /** When the device was last known to be awake; null while no screen calls `tick`. */
+  private awake: number | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly save: (record: GameRecord) => void;
   private readonly now: () => number;
@@ -58,8 +63,20 @@ export class GameSession {
   };
   getState = () => this.state;
 
-  elapsed = () =>
-    this.state.elapsed + (this.since === null ? 0 : Math.round(this.now() - this.since));
+  private hasSlept = () => this.awake !== null && this.now() - this.awake > SLEPT;
+
+  /** Time asleep does not count. */
+  elapsed = () => {
+    if (this.since === null) return this.state.elapsed;
+    const until = this.hasSlept() ? this.awake! : this.now();
+    return this.state.elapsed + Math.round(until - this.since);
+  };
+
+  /** Pauses a game that a sleeping device left running: the page need not hear of the sleep. */
+  tick() {
+    if (this.hasSlept()) this.pause();
+    this.awake = this.now();
+  }
 
   act(action: Action) {
     this.push(eventsFor(this.state, action, this.elapsed()));
@@ -118,6 +135,7 @@ export class GameSession {
     this.state = events.reduce(apply, this.state);
     this.record = { ...this.record, events: [...this.record.events, ...events] };
     this.since = this.state.status === 'playing' ? this.now() : null;
+    if (this.awake !== null) this.awake = this.now();
     this.save(this.record);
     for (const listener of this.listeners) listener();
   }

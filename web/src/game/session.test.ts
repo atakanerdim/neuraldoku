@@ -35,6 +35,23 @@ test('paused time does not count', () => {
   expect(session.record.events.at(-1)).toMatchObject({ type: 'place', t: 3500 });
 });
 
+test('time in which the device slept does not count, and the game waits', () => {
+  for (const first of ['tick', 'move'] as const) {
+    const { session, wait } = start();
+    for (let second = 0; second < 40; second++) {
+      wait(1000);
+      session.tick();
+    }
+    wait(8 * 3_600_000);
+    if (first === 'move') session.act({ type: 'digit', cell, digit: correct });
+    session.tick();
+    expect(session.record.events.at(-1)).toMatchObject({
+      type: first === 'move' ? 'place' : 'pause',
+      t: 40_000,
+    });
+  }
+});
+
 test('a game closed without pausing reopens paused, at the time of the last move', () => {
   const first = start();
   first.wait(2000);
