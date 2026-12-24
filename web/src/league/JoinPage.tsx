@@ -84,7 +84,7 @@ export function JoinPage({ problem }: { problem?: string }) {
         <p>{text.consent.about}</p>
         {box('models')}
       </section>
-      <div className={styles.boxes} lang={language}>
+      <div className={styles.signIn} lang={language}>
         {asked && missing && <p role="alert">{text.missing}</p>}
         <div className="actions">
           <button type="button" className="primary big" disabled={busy} onClick={() => void go()}>

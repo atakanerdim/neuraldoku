@@ -52,7 +52,7 @@ To take the league off the site, delete the variable `LEAGUE_URL` and run the wo
 
 - Look at `#league/owner` at least once a week. Games that look copied wait there until a person decides.
 - Answer messages to the contact address within 30 days, and delete them within a year.
-- Players can object to a decision until 14 days after the season. Look at the game again, and let it count if the doubt was wrong.
+- Players can object to a decision until 14 days after the season, or within 14 days of a later decision. Look at the game again, and let it count if the doubt was wrong.
 
 ## Measuring the player models
 

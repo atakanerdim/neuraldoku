@@ -336,6 +336,11 @@
   font-size: 1.125rem;
 }
 
+.signIn {
+  display: grid;
+  gap: 0.875rem;
+}
+
 .box {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
