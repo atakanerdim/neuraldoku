@@ -19,7 +19,7 @@ stay on your device.
 
 <p align="center"><em>It guesses, you play, it learns. The green cards are the moves that surprised it.</em></p>
 
-> **Early stage.** The player models have been compared on simulated players only.
+> **Early stage.** The models that predict your moves have not been tested on people playing sudoku yet.
 
 ## What you can do in it
 
@@ -67,10 +67,10 @@ own moves, let it take an exam, break its training on purpose and see why it bro
 ### Watch it solve
 
 The half of Doku that solves sudoku fills in the whole board at once, then goes over its own answer up
-to 16 times. Its notes show the digits it still counts as possible in each cell, read from the numbers
-inside it. You can try to break it, too: take digits away from a puzzle until the network's
-first version gets it wrong, then play that puzzle yourself. In the arena it meets two solvers that do know the rules, and
-you.
+to 16 times. If it still fails, you can let it try again from a fresh start. Its notes show the digits
+it still counts as possible in each cell, read from the numbers inside it. You can also try to break its
+first version, which had far less training: take digits away from a puzzle until it fails, then play that
+puzzle yourself. In the arena, Doku meets two solvers that do know the rules, and you.
 
 <p align="center">
   <img src="docs/images/solver.gif" width="800" alt="The network's answer to a puzzle from Sudoku-Extreme, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
@@ -115,32 +115,28 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule beats the other two classical models; DKT comes second or ties with it.">
 </p>
 
-- **A network learned sudoku by going over its own answers.** After 11 hours of training on one graphics
-  card, it solves all of 100 puzzles at every level of the game, and 84% of 300 from Sudoku-Extreme, a
-  benchmark of much harder ones. The first version, trained for 25 minutes on an ordinary processor,
-  shows how it learns: it solves 54% of 400 puzzles it has never seen. Its first answer is right for only
-  12.5% of them; the rest comes from looking again. Nobody told it to keep track of the digits that are
-  still possible in a cell, but it does: a simple formula that reads its inner state tells a possible
-  digit from an impossible one 99% of the time; from an untrained network it gets 50%, the same as
-  guessing. The trained network also knows when it has failed: on 100 puzzles from Sudoku-Extreme, it was
-  more than 90% sure of every cell on all the boards it solved and on none of those it got wrong.
-- **No model is right about everyone, so three of them vote.** On simulated players, each model beats
-  the others where its own assumption about people holds, as the chart shows. The vote gives more
-  weight to the models that predicted your moves well. It does better than Elo alone where Elo's
-  assumption is wrong, and loses almost nothing where it is right.
-- **Not proven on people yet.** Nobody's sudoku games have been collected. On 2,000 school pupils
-  answering maths questions, a recurrent network predicts best, once it has about 40 pupils to learn
-  from. Without it, the vote and Elo are about equal. Maths is not sudoku, so this is a hint and not
-  proof.
+- **A network learned sudoku by correcting itself.** Nobody told it the rules. After 11 hours of training
+  on one graphics card it solves all of 100 puzzles at every level of the game, and 84% of 300 from
+  Sudoku-Extreme, a benchmark of much harder ones. Its first answer is right for only 34% of those; the
+  rest comes from looking again.
+- **It takes notes that nobody asked for, and knows when it has failed.** A simple formula that reads the network's inner state tells a
+  digit that is still possible in a cell from an impossible one 99% of the time; before the training it
+  gets 50%, the same as guessing. And on 100 puzzles from Sudoku-Extreme, it was more than 90% sure of every
+  cell on all the boards it solved and on none of those it got wrong.
+- **No model of a player is right about everyone, so three of them vote.** On simulated players, each beats
+  the other two where its own assumption about people holds, as the chart shows. The vote beats Elo, one
+  of the three, where Elo's assumption is wrong, and loses almost nothing where it is right.
 
-The [technical report](docs/technical-report.md) begins with a summary and has the models, the full
-tables and the limits. It also answers questions like these:
+**Not proven on people yet:** nobody's sudoku games have been collected. On 2,000 school pupils answering
+maths questions, the vote and Elo are about equal, and a recurrent network that the game does not use
+predicts better than both, once it has about 40 pupils to learn from.
 
-- [Does the network use its list of possible digits?](docs/technical-report.md#does-it-use-that-list)
-- [Is the same puzzle hard for the network and for people?](docs/technical-report.md#is-the-same-hard-for-people)
-- [Does it help to show the network the same puzzle in another version?](docs/technical-report.md#does-it-help-to-show-it-the-same-puzzle-in-another-version)
-- [Why does a network predict pupils better than Elo?](docs/technical-report.md#why-does-the-network-predict-pupils-better)
-- [Does the game's difficulty rating agree with people?](docs/technical-report.md#5-does-the-difficulty-rating-agree-with-people)
+The [technical report](docs/technical-report.md) begins with a one-page summary and has the full tables and
+the limits. It also asks whether the network [uses its notes](docs/technical-report.md#does-it-use-that-list),
+whether [the same puzzles are hard for people](docs/technical-report.md#is-the-same-hard-for-people), what
+it gains from [another version of a puzzle](docs/technical-report.md#does-it-help-to-show-it-the-same-puzzle-in-another-version),
+why [a network predicts pupils better than Elo](docs/technical-report.md#why-does-the-network-predict-pupils-better),
+and whether [the difficulty rating agrees with people](docs/technical-report.md#5-does-the-difficulty-rating-agree-with-people).
 
 ## Running it
 
