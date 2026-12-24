@@ -92,7 +92,7 @@ flowchart LR
 | Game | Generates puzzles with one solution, rates them with ten solving techniques, explains hints | [`web/src/engine`](web/src/engine), [`web/src/ui`](web/src/ui) |
 | Event log | Records every digit, note, undo and hint with its time. All later steps read only this log | [`web/src/game/events.ts`](web/src/game/events.ts) |
 | Prediction | Markov chain, Bayesian knowledge tracing and Elo run in the browser. Python trains and compares them, together with a recurrent network (DKT) | [`web/src/predict`](web/src/predict), [`ml/src/sudoku_ml/models`](ml/src/sudoku_ml/models) |
-| Decision | Elo picks the puzzle; the hidden Markov model decides when to offer a hint | [`choose.ts`](web/src/engine/choose.ts), [`stuck.ts`](web/src/predict/stuck.ts) |
+| Decision | A vote of the three models picks the puzzle, and your own moves decide how much each one counts; the hidden Markov model decides when to offer a hint | [`choose.ts`](web/src/engine/choose.ts), [`vote.ts`](web/src/predict/vote.ts), [`stuck.ts`](web/src/predict/stuck.ts) |
 
 The prediction models exist twice, in TypeScript and in Python. A shared set of examples in
 [`shared/`](shared) checks that both give the same numbers.
@@ -110,6 +110,10 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   behind in two of the three groups. None of this says which model fits real people. Repeated
   simulated studies suggest how many it takes to find out: 40 people with ten games each, or ten
   people if they follow the Markov or the Elo rule.
+- **The vote.** Nobody knows yet which model is right about you, so the game lets three of them vote and
+  gives more weight to those that predicted your moves well. On simulated players the vote predicts
+  better than Elo alone when Elo's assumption is wrong. When it is right, the vote loses almost
+  nothing, and there is a proven limit to how much it can lose.
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of

@@ -7,13 +7,20 @@ import { markovModel } from './markov';
 import { STARTING_PARAMETERS } from './parameters';
 import type { ModelParameters } from './parameters';
 import type { Attempt, PlayerModel, PlayerTracker } from './types';
+import { voteModel } from './vote';
 
-export const createModels = (parameters: ModelParameters) => ({
-  baseline: baselineModel(parameters.baseline),
-  markov: markovModel(parameters.markov),
-  bkt: bktModel(parameters.bkt),
-  elo: eloModel(parameters.elo),
-});
+export function createModels(parameters: ModelParameters) {
+  const markov = markovModel(parameters.markov);
+  const bkt = bktModel(parameters.bkt);
+  const elo = eloModel(parameters.elo);
+  return {
+    baseline: baselineModel(parameters.baseline),
+    markov,
+    bkt,
+    elo,
+    vote: voteModel([markov, bkt, elo]),
+  };
+}
 
 /** The models the game uses, with STARTING_PARAMETERS. */
 export const MODELS = createModels(STARTING_PARAMETERS);

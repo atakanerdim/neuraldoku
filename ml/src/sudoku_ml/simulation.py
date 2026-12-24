@@ -9,6 +9,9 @@ What the players share with the game:
 - A new player's chance with each technique is what the game expects at the start
   (shared/starting-parameters.json).
 Assumptions: every level is played equally often, and all these parameters are hand-picked.
+
+`WORLDS` holds the worlds that belong to one model. `BETWEEN` holds two that belong to none: they
+test what a combination of the models is worth.
 """
 
 import json
@@ -39,6 +42,8 @@ World = Callable[[random.Random], Play]
 STARTING = starting_models()
 ABILITY_SPREAD = 1.0
 SKILL_SPREAD = 0.5
+LEARNING = 0.02
+"""What a learning player gains in a technique with every attempt, in log-odds."""
 
 
 def load_puzzles() -> list[tuple[str, ...]]:
@@ -85,19 +90,30 @@ def bkt_world(rng: random.Random) -> Play:
     return play
 
 
-def elo_world(rng: random.Random) -> Play:
+def elo_world(rng: random.Random, learning: float = 0.0) -> Play:
     """Players differ in overall ability and in each technique, and stay as they are."""
     ability = rng.gauss(0, ABILITY_SPREAD)
     skill = {technique: ability + rng.gauss(0, SKILL_SPREAD) for technique in TECHNIQUES}
 
     def play(technique: str) -> tuple[float, Callable[[bool], None]]:
         chance = sigmoid(skill[technique] - STARTING.elo.difficulty[technique])
-        return chance, lambda success: None
+        return chance, lambda success: skill.update({technique: skill[technique] + learning})
 
     return play
 
 
+def mixed_world(rng: random.Random) -> Play:
+    """Each player follows one of the three rules, drawn at random."""
+    return rng.choice((markov_world, bkt_world, elo_world))(rng)
+
+
+def learning_world(rng: random.Random) -> Play:
+    """Like the Elo players, but they get a little better with every attempt."""
+    return elo_world(rng, LEARNING)
+
+
 WORLDS: dict[str, World] = {"markov": markov_world, "bkt": bkt_world, "elo": elo_world}
+BETWEEN: dict[str, World] = {"mixed": mixed_world, "learning": learning_world}
 
 
 def simulate(

@@ -6,18 +6,23 @@ import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { MODELS, trackPlayer } from '.';
 import { attemptsOf } from './attempts';
+import type { PlayerModel } from './types';
 
 /** `race`: a puzzle picked as for `personal`, played against a ghost (ghost.ts). */
 export type GameChoice = Level | 'personal' | 'daily' | 'race';
 
 /**
- * The model that picks the difficulty. Elo's overall ability carries success with one
- * technique over to untried ones; Markov and BKT track each technique alone, so they do not.
+ * The model that picks the difficulty. Three models vote, and Elo starts with most of the weight:
+ * its overall ability carries success with one technique over to untried ones, while Markov and
+ * BKT track each technique alone. They gain weight with players whom they predict better.
  */
-export const DECISION_MODEL = MODELS.elo;
+export const DECISION_MODEL = MODELS.vote;
 
-export function chancesFor(games: readonly GameRecord[]): Chances {
-  const tracker = trackPlayer(DECISION_MODEL, games);
+export function chancesFor(
+  games: readonly GameRecord[],
+  model: PlayerModel = DECISION_MODEL,
+): Chances {
+  const tracker = trackPlayer(model, games);
   return Object.fromEntries(
     TECHNIQUES.map(({ id }) => [id, tracker.predict({ technique: id })]),
   ) as Chances;

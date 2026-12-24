@@ -13,6 +13,7 @@ from typing import Any
 from sudoku_ml.data import Attempt, History, Question
 from sudoku_ml.evaluation import predict_player
 from sudoku_ml.event_log import histories_of, load_games
+from sudoku_ml.models.vote import Vote
 from sudoku_ml.parameters import SHARED, fit_browser_models, from_browser, to_browser
 from sudoku_ml.simulation import bkt_world, simulate
 
@@ -34,7 +35,8 @@ def build_sample() -> dict[str, Any]:
             {"technique": a.question.technique, "success": a.success} for a in history.attempts
         ],
         "predictions": {
-            name: predict_player(model, history) for name, model in models._asdict().items()
+            name: predict_player(model, history)
+            for name, model in {**models._asdict(), "vote": Vote(models[1:])}.items()
         },
     }
 

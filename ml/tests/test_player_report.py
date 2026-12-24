@@ -47,6 +47,7 @@ def test_report_covers_every_question_and_names_nobody() -> None:
     text = to_markdown(report)
     assert report["players"] == report["games"] == report["finished_games"] == 6
     assert "Elo, starting parameters" in text
+    assert "Weighted vote, starting parameters" in text
     assert "player-" not in text + json.dumps(report)
     # What is learned must have the form that the game's own parameters have.
     fitted, starting = report["parameters"]["fitted"], report["parameters"]["starting"]

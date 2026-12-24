@@ -141,6 +141,53 @@ def trying_rows() -> list[str]:
     return rows
 
 
+VOTED_ON = {
+    "markov": "Markov",
+    "bkt": "BKT",
+    "elo": "Elo",
+    "mixed": "Mixed",
+    "learning": "Learning",
+}
+VOTERS = ("Markov chain", "Hidden Markov (BKT)", "Elo", "Plain average", "Weighted vote")
+
+
+def vote_table(moves: str) -> list[str]:
+    rows = [
+        f"| Players | {' | '.join(VOTERS)} | Vote minus Elo (95% interval) |",
+        "|---" * (len(VOTERS) + 2) + "|",
+    ]
+    for world, label in VOTED_ON.items():
+        result = load("vote.json")["worlds"][world]
+        losses = [f"{result['log_loss'][name][moves]:.3f}" for name in VOTERS]
+        gap = signed(result["vote_against"]["Elo"][moves], 1, ".4f")
+        rows.append(f"| {label} | {' | '.join(losses)} | {gap} |")
+    return rows
+
+
+def vote_loop_rows() -> list[str]:
+    """What the vote changes in the game's loop, in points."""
+    kinds = {"steady": "Steady", "learning": "Learning", "all-or-nothing": "Know it or not"}
+    rows = []
+    for kind, label in kinds.items():
+        cells = []
+        for metric in ("errorNamed", "offTarget"):
+            for picker in ("elo", "closest"):
+                value = loop_rounds(kind, picker, "all", "1-30")[metric]["value"]
+                cells.append(f"{100 * value:.1f}")
+            change = load("loop.json")["voteAgainstElo"][kind]["1-30"][metric]
+            cells.append(signed(change, 100, ".2f"))
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+    return rows
+
+
+def signed(difference: dict[str, float], scale: int, digits: str) -> str:
+    value, low, high = (
+        f"{scale * difference[key]:+{digits}}".replace("-", "\N{MINUS SIGN}")
+        for key in ("value", "low", "high")
+    )
+    return f"{value} ({low} to {high})"
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -238,6 +285,54 @@ def test_loop_text_matches_the_report() -> None:
     )
     assert learning.format(*off_target("learning")) in text
     assert "at all: {}, {} and {}.".format(*off_target("all-or-nothing")) in text
+
+
+def test_vote_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(vote_table("all_moves")) in text
+    assert "\n".join(vote_table("advanced_moves")) in text
+    assert "\n".join(vote_loop_rows()) in text
+
+
+def test_vote_text_matches_the_report() -> None:
+    worlds = load("vote.json")["worlds"]
+    against = {name: world["vote_against"] for name, world in worlds.items()}
+    lost = {
+        name: max(world["most_lost_to_elo_by_a_player"][name] for world in worlds.values())
+        for name in ("Plain average", "Weighted vote")
+    }
+    weight = {name: world["mean_weights_after_the_last_game"] for name, world in worlds.items()}
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"On Elo players it is {against['elo']['Elo']['all_moves']['value']:.4f} behind",
+        f"lost more than {lost['Weighted vote']:.2f} to Elo",
+        f"a mean weight of {weight['markov']['Markov chain']:.2f} on Markov players and "
+        f"{weight['bkt']['Hidden Markov (BKT)']:.2f} on BKT players",
+        f"Elo has {weight['elo']['Elo']:.2f} on Elo players",
+        f"{against['bkt']['Plain average']['all_moves']['value']:.4f} better on BKT players",
+        f"it lost up to {lost['Plain average']:.0f} to Elo on one player",
+    ):
+        assert phrase in text, phrase
+
+
+def test_the_vote_passes_its_rule() -> None:
+    """The report says so in words; this ties the words to the numbers."""
+    against = {name: world["vote_against"] for name, world in load("vote.json")["worlds"].items()}
+    for world in ("markov", "bkt", "mixed"):
+        assert against[world]["Elo"]["all_moves"]["high"] < 0
+    for world in ("elo", "learning"):
+        assert against[world]["Elo"]["all_moves"]["high"] < 0.001
+    for kind in load("loop.json")["voteAgainstElo"].values():
+        assert kind["1-30"]["offTarget"]["high"] < 0.005
+    # On mixed players the vote beats every single model, and the plain average.
+    assert all(gap["all_moves"]["high"] < 0 for gap in against["mixed"].values())
+    # On these two, the plain average is as good.
+    for world in ("markov", "learning"):
+        gap = against[world]["Plain average"]["all_moves"]
+        assert gap["low"] < 0 < gap["high"]
+    # The model that made the players stays ahead.
+    for world, right in (("markov", "Markov chain"), ("bkt", "Hidden Markov (BKT)")):
+        assert against[world][right]["all_moves"]["low"] > 0
 
 
 def test_solver_summary_matches_the_report() -> None:
