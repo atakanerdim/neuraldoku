@@ -125,8 +125,6 @@ function lost(before: ReadonlyMap<string, GameRecord>, now: readonly GameRecord[
   ];
 }
 
-test.skip(RUNS === 0, 'By hand only: npm run test:random');
-
 for (let seed = 1; seed <= RUNS; seed++)
   test(`random play in two windows loses no game, run ${seed}`, async ({ context }) => {
     test.setTimeout(240_000);
