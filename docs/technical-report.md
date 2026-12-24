@@ -686,6 +686,68 @@ confidence in its answer. A network that knows itself is right as often as it sa
 The app does not need any of this to catch a mistake. A puzzle has one solution, so a check of the
 rules finds every wrong board.
 
+### Is the same hard for people?
+
+The section above asked the network each puzzle once. That says little about one puzzle, because the
+network may solve it and fail on the same puzzle with its digits renamed (see “another version” below).
+So here it gets each of the 1,533 timed puzzles in eight versions. The share it fails on is how hard
+the puzzle is for the network. Four versions and the other four put the puzzles in a similar order,
+with a rank correlation of 0.48; so all eight are a usable measure, but a rough one.
+
+**The same puzzles, for one shared reason.** The network's difficulty and the time people need have a
+rank correlation of 0.34 (95% interval 0.30 to 0.38). Asked once, the network gives only 0.19. The rounds
+of singles explain this link: among puzzles with the same number of rounds, 0.03 is left (−0.02 to
+0.09). The network still finds some of those puzzles harder than others, and not by chance, since its two
+halves of four versions agree there too (0.31). But they are not the ones that are slow for people.
+
+The next table shows what goes with difficulty for each of them, on the 1,478 puzzles that the engine
+can solve. The last two columns compare only puzzles with the same number of rounds:
+
+| What is counted | Network | People | Network, same rounds | People, same rounds |
+|---|---|---|---|---|
+| Rounds of singles | 0.54 | 0.54 | – | – |
+| Few places offer a next digit | 0.42 | 0.61 | 0.06 | 0.39 |
+| Line singles | 0.29 | 0.50 | 0.05 | 0.34 |
+| Naked singles | 0.20 | 0.37 | −0.01 | 0.15 |
+| Advanced moves | 0.18 | 0.25 | 0.03 | 0.03 |
+| Empty cells | 0.21 | 0.22 | 0.08 | 0.11 |
+
+People also mind what the network hardly notices: how few places they can go on from, and which kind of
+single comes next. A likely reason is that people have to search the board for the next digit, while
+the network looks at all cells at once.
+
+**The kind of single.** The estimated time of people comes from section 5. For the network, only singles
+that are open on the untouched board count, and only its first answer:
+
+| Kind of single | People, seconds per digit | Network, right after the first step |
+|---|---|---|
+| Box single | 6 | 99.2% |
+| Line single | 24 | 97.5% |
+| Naked single | 107 | 99.1% |
+| No single yet | – | 66.7% |
+
+What takes people longest is no harder for the network than what they see at a glance.
+
+**Is it really the rounds?** Puzzles with many rounds may differ from others in more than that. So the
+number of rounds was changed on purpose. 400 new puzzles with at least nine rounds each got one more
+clue, in two ways: one clue saves at least three rounds, the other saves none. Both stand in cells whose
+turn comes in the same round, and leave the same number of possible digits on the board, give or take one.
+Each board was shown in four versions:
+
+| Clue added | Rounds, on average | Network solves |
+|---|---|---|
+| None | 12.3 | 36.9% |
+| One that saves no round | 12.3 | 44.2% |
+| One that saves rounds | 8.2 | 61.5% |
+
+Both clues give away one digit, but the one that shortens the chain helps more, by 17.2 points (95%
+interval 14.7 to 20.1). So long chains do not just come along with failure; they cause a part of it.
+
+Three limits. The times of people are averages over 10 to 43 players and have errors of their own, which
+makes every correlation with them smaller. The rounds were chosen as a measure after looking at these
+timed puzzles; the experiment with the clues used new ones. And nobody has tried the added clues on
+people.
+
 ### Does it help to show it the same puzzle in another version?
 
 Rename the digits of a sudoku, reorder its rows and columns within the rules, or swap rows with
@@ -808,8 +870,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   the models may think too well of them.
 - The solver in the app was trained once. How many puzzles its design solves was measured on three more
   trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
-  hard for it, and how much it gains from other versions of a puzzle, was measured on that network
-  too, the second with one random draw of versions.
+  hard for it, how that compares with people, and how much it gains from other versions of a puzzle
+  were measured on that network too, the last two with one random draw of versions.
 
 ## 10. Reproducing the numbers
 
@@ -825,6 +887,7 @@ uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
 uv run python -m sudoku_ml.solver.confidence
+uv run python -m sudoku_ml.solver.difficulty
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json
 cd ../web
 npm run measure-loop
@@ -840,11 +903,12 @@ uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
 uv run python -m sudoku_ml.solver.ablation report out
 ```
 
-The `human_times`, `solver.versions` and `measure-loop` commands need the web dependencies
+The `human_times`, `solver.difficulty`, `solver.versions` and `measure-loop` commands need the web dependencies
 (`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes
 [`solver-probe.json`](../ml/reports/solver-probe.json), `solver.intervene` writes
 [`solver-intervention.json`](../ml/reports/solver-intervention.json), `solver.confidence` writes
-[`solver-confidence.json`](../ml/reports/solver-confidence.json), and `solver.versions` writes
+[`solver-confidence.json`](../ml/reports/solver-confidence.json), `solver.difficulty` writes
+[`solver-difficulty.json`](../ml/reports/solver-difficulty.json), and `solver.versions` writes
 [`solver-versions.json`](../ml/reports/solver-versions.json). The training log of the solver is
 [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison

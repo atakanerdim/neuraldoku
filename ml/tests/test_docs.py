@@ -539,6 +539,91 @@ def test_limits_of_the_solver_match_the_report() -> None:
     assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
 
 
+def test_difficulty_numbers_match_the_report() -> None:
+    report = load("solver-difficulty.json")
+    same, clues = report["same_puzzles"], report["is_it_the_rounds"]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+    def two(value: float) -> str:
+        return f"{value:.2f}".replace("-", "\N{MINUS SIGN}")
+
+    labels = {
+        "rounds of singles": "Rounds of singles",
+        "few places to go on": "Few places offer a next digit",
+        "line singles": "Line singles",
+        "naked singles": "Naked singles",
+        "advanced moves": "Advanced moves",
+        "empty cells": "Empty cells",
+    }
+    rows = []
+    for name, label in labels.items():
+        row = same["measures"][name]
+        cells = [two(row[who]["value"]) for who in ("network", "people")]
+        cells += [
+            two(row["same_rounds"][who]["value"]) if "same_rounds" in row else "\N{EN DASH}"
+            for who in ("network", "people")
+        ]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+    assert "\n".join(rows) in text
+
+    seconds = {
+        row["kind"]: f"{row['seconds']['value']:.0f}"
+        for row in load("human-times.json")["seconds_per_move"]
+    }
+    first = {row["kind"]: row["right_after_first_step"]["value"] for row in report["same_moves"]}
+    rows = [
+        f"| {kind.capitalize()} | {seconds.get(kind, '\N{EN DASH}')} | {percent(share)} |"
+        for kind, share in first.items()
+    ]
+    assert "\n".join(rows) in text
+
+    solved = clues["solved"]
+    before, left = f"{clues['rounds_before']:.1f}", f"{clues['rounds_left']:.1f}"
+    rows = [
+        f"| {label} | {rounds} | {percent(solved[key]['value'])} |"
+        for label, rounds, key in (
+            ("None", before, "clue: none"),
+            ("One that saves no round", before, "clue: saves no round"),
+            ("One that saves rounds", left, "clue: saves rounds"),
+        )
+    ]
+    assert "\n".join(rows) in text
+
+    text = " ".join(text.split())
+    link = same["network_and_people"]
+    alone, both, equal = (
+        {key: two(value) for key, value in link[name].items()}
+        for name in ("one_version", "all_versions", "all_versions_same_rounds")
+    )
+    lead = {key: f"{100 * x:.1f}" for key, x in solved["difference of the two clues"].items()}
+    for phrase in (
+        f"rank correlation of {two(same['agreement_of_half_the_versions_with_the_rest'])}; so all",
+        f"correlation of {both['value']} (95% interval {both['low']} to {both['high']})",
+        f"gives only {alone['value']}.",
+        f"{equal['value']} is left ({equal['low']} to {equal['high']})",
+        f"agree there too ({two(same['the_same_at_equal_rounds'])})",
+        f"on the {same['measures']['puzzles']:,} puzzles that the engine can solve",
+        f"{clues['puzzles']} new puzzles with at least nine rounds",
+        f"by {lead['value']} points (95% interval {lead['low']} to {lead['high']})",
+    ):
+        assert phrase in text
+
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    naked, saves, none = (
+        f"{100 * share:.0f}%"
+        for share in (
+            first["naked single"],
+            solved["clue: saves rounds"]["value"],
+            solved["clue: saves no round"]["value"],
+        )
+    )
+    assert (
+        f"about {seconds['naked single']} seconds to find is one the network gets right" in readme
+    )
+    assert f"right at once, {naked} of the time" in readme
+    assert f"solves {saves} of long puzzles instead of {none}" in readme
+
+
 def test_version_numbers_match_the_report() -> None:
     sets = load("solver-versions.json")["sets"]
 
