@@ -1,4 +1,7 @@
-/** Draws the pictures of the README and docs/, from the running app. `npm run readme:images`. */
+/**
+ * Draws the pictures of the README and docs/, and the one that a shared link shows, from the running
+ * app. `npm run readme:images`.
+ */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +11,7 @@ import { saveGames } from '../e2e/helpers';
 import type { GameRecord } from '../src/game/events';
 import { comparisonChart } from './comparison';
 import type { Report } from './comparison';
+import { LINK_SIZE, linkPicture } from './link';
 import { exampleGames } from '../src/profile/examplePlayer';
 import { gameBeforeXWing, movesFor } from './player';
 
@@ -233,4 +237,15 @@ test('comparison: the prediction models on simulated players', async ({ page }) 
   await open(page, '');
   await page.evaluate((svg) => (document.body.innerHTML = svg), comparisonChart(report));
   await page.locator('body > svg').screenshot({ path: image('model-comparison.png') });
+});
+
+test('link: what a shared link shows', async ({ page }) => {
+  await page.setViewportSize(LINK_SIZE);
+  await open(page, '', exampleGames().slice(0, 1));
+  // Until it has a guess, Doku has another face.
+  await expect(page.getByText('is my guess for you.')).toBeVisible();
+  const face = page.getByRole('button', { name: 'Poke Doku' }).locator('svg');
+  const picture = linkPicture(await face.evaluate((drawing) => drawing.outerHTML));
+  await page.evaluate((html) => (document.body.innerHTML = html), picture);
+  await page.screenshot({ path: join(ROOT, 'web/public/link.png'), scale: 'css' });
 });

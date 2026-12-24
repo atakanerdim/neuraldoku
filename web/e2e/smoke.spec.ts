@@ -96,6 +96,19 @@ test('every page fits a narrow screen, with all its drawings', async ({ page }) 
   await onEveryPage(page, fits);
 });
 
+test('a shared link shows a picture, as large as the page says', async ({ page }) => {
+  const said = (property: string) =>
+    page.locator(`meta[property="og:${property}"]`).getAttribute('content');
+  // Other sites need the whole address; here, only the file can be asked for.
+  const file = new URL((await said('image'))!).pathname.split('/').at(-1)!;
+  const size = await page.evaluate(async (src) => {
+    const picture = Object.assign(new Image(), { src });
+    await picture.decode();
+    return [picture.naturalWidth, picture.naturalHeight];
+  }, file);
+  expect(size.map(String)).toEqual([await said('image:width'), await said('image:height')]);
+});
+
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
