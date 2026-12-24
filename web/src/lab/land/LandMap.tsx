@@ -26,7 +26,8 @@ type Props = {
   doku?: Place;
   /** The whole picture in words. */
   label: string;
-  onPick?: (place: Place) => void;
+  /** Lets a visitor choose a place. A key that is pressed on the map points at none. */
+  pick?: { name: string; onPick: (place: Place | null) => void };
   /** Something to lay on top. */
   children?: ReactNode;
 };
@@ -52,7 +53,7 @@ function flagStyle(goal: Place, doku: Place | undefined, width: number) {
 }
 
 /** The land of possible players, with a flag at its lowest spot. */
-export function LandMap({ ref, ground, paint, flag, doku, label, onPick, children }: Props) {
+export function LandMap({ ref, ground, paint, flag, doku, label, pick, children }: Props) {
   const [box, { width }] = useSize<HTMLDivElement>();
   const size = Math.round(width * Math.min(2, window.devicePixelRatio));
   const before = useRef<HTMLCanvasElement>(null);
@@ -93,13 +94,10 @@ export function LandMap({ ref, ground, paint, flag, doku, label, onPick, childre
     painted.current = ground;
   }, [ground, size]);
 
-  const pick = (event: MouseEvent<HTMLCanvasElement>) => {
-    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+  const placeAt = ({ currentTarget, clientX, clientY }: MouseEvent): Place => {
+    const { left, top, width, height } = currentTarget.getBoundingClientRect();
     const within = (share: number) => Math.max(-0.92, Math.min(0.92, share * 2 - 1));
-    onPick?.({
-      u: within((event.clientX - left) / width),
-      v: -within((event.clientY - top) / height),
-    });
+    return { u: within((clientX - left) / width), v: -within((clientY - top) / height) };
   };
   const goal = placeOf(ground, ground.land.best);
 
@@ -114,15 +112,15 @@ export function LandMap({ ref, ground, paint, flag, doku, label, onPick, childre
       >
         <b>{flag}</b>
       </span>
-      <canvas
-        ref={figures}
-        width={size}
-        height={size}
-        role="img"
-        aria-label={label}
-        className={onPick && styles.pickable}
-        onClick={onPick && pick}
-      />
+      <canvas ref={figures} width={size} height={size} role="img" aria-label={label} />
+      {pick && (
+        <button
+          type="button"
+          className={styles.pick}
+          aria-label={pick.name}
+          onClick={(event) => pick.onPick(event.detail > 0 ? placeAt(event) : null)}
+        />
+      )}
       {children}
     </div>
   );

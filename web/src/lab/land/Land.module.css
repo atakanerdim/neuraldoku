@@ -44,9 +44,14 @@
   border-radius: 0.875rem;
 }
 
-.pickable {
+/* The whole map is a button, and what you see is the map. */
+.pick {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.875rem;
+  background: none;
   cursor: crosshair;
-  touch-action: manipulation;
+  scale: none;
 }
 
 /* A flag on a pole, planted at the lowest spot. */

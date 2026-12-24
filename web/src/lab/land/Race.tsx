@@ -59,6 +59,16 @@ const WALKERS: Record<OptimizerId, Walker> = {
   },
 };
 
+/** The first start of the race, and the next ones for someone who does not point at a place. */
+const STARTS: readonly Place[] = [
+  { u: -0.62, v: 0.66 },
+  { u: 0.7, v: 0.6 },
+  { u: 0.55, v: -0.7 },
+  { u: -0.7, v: -0.55 },
+];
+/** So close to the flag there is nothing left to walk. */
+const TOO_CLOSE = 0.2;
+
 /** Learning rates behind the stops of the slider. */
 const BOLDNESS = [
   { label: 'Tiny steps', rate: 0.03 },
@@ -76,6 +86,14 @@ const APART = { start: 0.1, end: 0.15 };
 const PODIUM = [0, -1, 1, -2] as const;
 /** The menu at the bottom of a phone's screen covers so much of it (px). */
 const MENU = 80;
+
+/** Where on the map a place is, in words. */
+function whereIs({ u, v }: Place): string {
+  const side = u < -0.3 ? 'left' : u > 0.3 ? 'right' : '';
+  const end = v > 0.3 ? 'top' : v < -0.3 ? 'bottom' : '';
+  if (end) return `at the ${end}${side && ` ${side}`}`;
+  return side ? `on the ${side}` : 'near the flag';
+}
 
 /** On its way from one place to another. `share`: how much of the way is done. */
 function hop(from: Place, to: Place, share: number): Place & { lift: number } {
@@ -110,7 +128,7 @@ function resultOf([first, second]: readonly Walk[]): string {
 /** Four optimizers on the player's own moves. */
 export function Race({ land, example }: { land: Land; example: boolean }) {
   const ground = useMemo(() => groundOf(land, frameAround(land.best, [[0, 0]], MARGIN)), [land]);
-  const [start, setStart] = useState<Place>({ u: -0.62, v: 0.66 });
+  const [start, setStart] = useState(STARTS[0]!);
   const [bold, setBold] = useState(2);
   const [running, setRunning] = useState(false);
   /** Whose way is shown without the others. */
@@ -200,6 +218,12 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
     setStep(0);
     time.current = 0;
   };
+  const startAt = (place: Place | null) => {
+    const goal = placeOf(ground, land.best);
+    const far = place && Math.hypot(place.u - goal.u, place.v - goal.v) > TOO_CLOSE;
+    setStart(far ? place : STARTS[(STARTS.indexOf(start) + 1) % STARTS.length]!);
+    reset();
+  };
   const send = () => {
     time.current = isStill() ? last : 0;
     setStep(Math.floor(time.current));
@@ -242,10 +266,7 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
               paint={paint}
               flag={example ? 'Them' : 'You'}
               label={`The same land from above, with ${alone ? `the way of ${WALKERS[alone].name} alone` : 'four walkers'}. ${result ?? ''}`}
-              onPick={(place) => {
-                setStart(place);
-                reset();
-              }}
+              pick={{ name: 'Start somewhere else', onPick: startAt }}
             />
           ) : (
             <div className={styles.window} />
@@ -280,7 +301,7 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
           {result ??
             (running
               ? 'Who gets to the flag first?'
-              : 'All four start on the same spot. Tap the paper to choose it.')}
+              : `${alone ? `${WALKERS[alone].name} starts` : 'All four start'} ${whereIs(start)}. Tap the paper to move ${alone ? 'it' : 'them'}.`)}
         </p>
         <div>
           <ol className={styles.walkers} ref={list}>

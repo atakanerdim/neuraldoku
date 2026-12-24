@@ -9,6 +9,12 @@ test('the lab opens from the menu, and four walkers race down the map', async ({
   await page.getByRole('link', { name: 'Lab', exact: true }).click();
   await expect(page.getByText(/this is the map of a made-up player/)).toBeVisible();
   const race = page.getByRole('region', { name: 'Is there a faster way down?' });
+  await race.getByRole('slider').scrollIntoViewIfNeeded();
+  const start = race.getByRole('button', { name: 'Start somewhere else' });
+  await start.press('Enter');
+  await expect(race.getByRole('status')).toContainText('All four start at the top right.');
+  await start.click({ position: { x: 40, y: 170 } });
+  await expect(race.getByRole('status')).toContainText('All four start on the left.');
   await race.getByRole('button', { name: 'Send them down' }).click();
   // The map and the names of all four are on the screen together.
   await expect(race.getByRole('img')).toBeInViewport(WHOLE);

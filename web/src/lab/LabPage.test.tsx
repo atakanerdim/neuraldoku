@@ -191,7 +191,7 @@ test('the flag of the made-up player changes nothing for the visitor', async () 
 test('the race names the first to arrive, and starts over when the steps change', async () => {
   allowMotion();
   await open(playGames(3, { mistakeEvery: 6 }));
-  expect(within(race()).getByRole('status')).toHaveTextContent('All four start on the same spot.');
+  expect(within(race()).getByRole('status')).toHaveTextContent('All four start at the top left.');
   fireEvent.click(button('Send them down'));
   play(0.5);
   expect(button(/^Step \d+, start over$/)).toBeInTheDocument();
@@ -201,7 +201,23 @@ test('the race names the first to arrive, and starts over when the steps change'
   expect(button('Send them again')).toBeInTheDocument();
 
   fireEvent.change(within(race()).getByRole('slider'), { target: { value: '0' } });
-  expect(within(race()).getByRole('status')).toHaveTextContent('All four start on the same spot.');
+  expect(within(race()).getByRole('status')).toHaveTextContent('All four start at the top left.');
+});
+
+test('the race starts where someone taps, and a key moves the start on', async () => {
+  await open(playGames(2, { mistakeEvery: 6 }));
+  const news = within(race()).getByRole('status');
+  const paper = button('Start somewhere else');
+  vi.spyOn(paper, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  fireEvent.click(paper, { detail: 1, clientX: 180, clientY: 100 });
+  expect(news).toHaveTextContent('All four start on the right.');
+  // From the flag there is nothing to walk.
+  fireEvent.click(paper, { detail: 1, clientX: 100, clientY: 100 });
+  expect(news).toHaveTextContent('All four start at the top left.');
+  fireEvent.click(paper, { detail: 0 });
+  expect(news).toHaveTextContent('All four start at the top right.');
+  fireEvent.click(button('Send them down'));
+  expect(news).toHaveTextContent(/got there first/);
 });
 
 test('a tap on a walker shows its way without the others', async () => {
@@ -216,6 +232,8 @@ test('a tap on a walker shows its way without the others', async () => {
   fireEvent.click(button(/^Adam/));
   expect(button(/^Momentum/)).toHaveAttribute('aria-pressed', 'false');
   expect(land).toHaveAccessibleName(/with the way of Adam alone\./);
+  fireEvent.click(button('Start somewhere else'));
+  expect(within(race()).getByRole('status')).toHaveTextContent('Adam starts at the top right.');
   fireEvent.click(button(/^Adam/));
   expect(land).toHaveAccessibleName(/with four walkers\./);
   expect(button('Send them again')).toBeInTheDocument();
