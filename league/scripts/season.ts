@@ -5,6 +5,7 @@ import { randomSeed } from '../../web/src/engine/random';
 import { search } from '../../web/src/engine/search';
 import { solveUnique } from '../../web/src/engine/solver';
 import { LEVELS } from '../../web/src/league/rules';
+import { WEEK } from '../src/season';
 import { measuresOf } from './measures';
 
 /**
@@ -35,4 +36,19 @@ export function seasonSql(
     }
   }
   return statements.join('\n') + '\n';
+}
+
+/** Seasons that follow each other without a break, so that the league goes on by itself. */
+export function seasonsSql(
+  id: number,
+  startsAt: number,
+  weeks: number,
+  seasons: number,
+  puzzle?: (level: Level) => string,
+) {
+  const lasts = weeks * WEEK;
+  const sql = Array.from({ length: seasons }, (_, i) =>
+    seasonSql(id + i, startsAt + i * lasts, weeks, puzzle),
+  ).join('');
+  return { sql, endsAt: startsAt + seasons * lasts };
 }

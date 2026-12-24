@@ -42,10 +42,16 @@ export type Season = {
   weeks: number;
   /** The week that is open, from 1. */
   week: number;
+  /** The next season begins at the moment this one ends. */
+  goesOn: boolean;
+  /** The results of the season before are still there. */
+  hasLast: boolean;
 };
+/** A week of the season, 0 for the whole season, or the whole season before. */
+export type Span = number | 'last';
 export type Row = { nick: string | null; solved: number; hints: number; ms: number };
 export type Ranking =
-  { season: null } | { season: Season; week: number; madeAt: number; players: number; rows: Row[] };
+  { season: null } | { season: Season; week: Span; madeAt: number; players: number; rows: Row[] };
 export type StartedGame = { id: string; level: Level; givens: string; ms: number };
 
 /** A request the server turned down, or `offline` when it could not be reached. */

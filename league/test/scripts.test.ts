@@ -6,7 +6,7 @@ import { replay } from '../../web/src/game/state';
 import { attemptsInGame } from '../../web/src/predict/attempts';
 import { toRecords } from '../scripts/records';
 import type { ModelGame } from '../scripts/records';
-import { seasonSql } from '../scripts/season';
+import { seasonsSql, seasonSql } from '../scripts/season';
 import { secretsFrom } from '../scripts/secrets';
 import { CONSENT, DAY, League, START, WEEK } from './league';
 
@@ -27,6 +27,31 @@ test('a new season can be loaded and played', async () => {
     expect(await league.begin(ada, slot)).toMatchObject({ level });
   }
   expect(await league.play(ada, 0)).toMatchObject({ state: 'solved', waiting: false });
+});
+
+test('seasons that are loaded together follow each other by themselves', async () => {
+  const startsAt = START + 4 * WEEK;
+  const givens = { easy: 21, 'easy-plus': 22, medium: 23 };
+  const { sql, endsAt } = seasonsSql(2, startsAt, 4, 3, (level) =>
+    formatGrid(generate(level, givens[level as keyof typeof givens]).givens),
+  );
+  expect(endsAt).toBe(startsAt + 12 * WEEK);
+  await (await league.db()).exec(sql);
+  league.now = startsAt;
+  const ada = await league.player('Ada');
+  for (const season of [2, 3, 4]) {
+    league.now = startsAt + (season - 2) * 4 * WEEK;
+    await league.ask('POST /me/consent', { session: ada, body: CONSENT });
+    expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
+    expect(await league.ask('GET /ranking')).toMatchObject({
+      season: { number: season, week: 1, goesOn: season < 4 },
+    });
+    await league.cleanUp();
+  }
+  league.now = endsAt;
+  expect(await league.ask('POST /games', { session: ada, body: { slot: 1 } })).toMatchObject({
+    error: 'no_season',
+  });
 });
 
 test('the trial of the owner leaves nothing but the owner', async () => {

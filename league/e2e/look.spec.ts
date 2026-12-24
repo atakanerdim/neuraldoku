@@ -2,7 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { collisions, namedTwice, overflow, squashed, WIDTHS } from '../../web/e2e/measures';
-import { DAY, League } from '../test/league';
+import { CONSENT, DAY, League, WEEK } from '../test/league';
 import { choose, errorsOf, google } from './people';
 import { PORT } from './port';
 
@@ -14,10 +14,15 @@ const note = expect.configure({ soft: true });
 let league: League;
 test.beforeAll(async ({ baseURL }) => {
   league = await League.open(`${baseURL}/`, PORT);
-  league.now = Date.now() - 8 * DAY;
-  await league.addSeason(1, league.now - DAY);
+  const begins = Date.now() - 9 * DAY;
+  await league.addSeason(1, begins - 4 * WEEK);
+  await league.addSeason(2, begins);
+  league.now = begins - DAY;
   const owner = await league.player('Ada');
   await league.makeOwner('Ada');
+  await league.play(owner, 0);
+  league.now = begins + DAY;
+  await league.ask('POST /me/consent', { session: owner, body: CONSENT });
   await league.play(owner, 1);
   const { leading } = await league.ask<{ leading: { id: string }[] }>('GET /owner', {
     session: owner,
@@ -96,6 +101,9 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.goto('/#league');
     await expect(main.getByRole('cell', { name: LONGEST })).toBeVisible();
     await look('the ranking for a visitor');
+    await button('Last season').click();
+    await expect(main.getByRole('cell', { name: 'Ada' })).toBeVisible();
+    await look('the ranking of the last season');
     await button('Join the league').click();
     await expect(main.getByRole('checkbox')).toHaveCount(3);
     await look('joining');

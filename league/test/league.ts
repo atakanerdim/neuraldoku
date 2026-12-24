@@ -3,7 +3,7 @@
  * Google is played by this file.
  */
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URLSearchParams } from 'node:url';
 import { build } from 'esbuild';
 import { Miniflare, Response } from 'miniflare';
@@ -134,7 +134,11 @@ export class League {
     const entry = fileURLToPath(new URL('worker.ts', import.meta.url));
     const built = await build({ entryPoints: [entry], bundle: true, format: 'esm', write: false });
     const league = new League(built.outputFiles[0]!.text, site, port);
-    const schema = readFileSync(new URL('../migrations/0001_start.sql', import.meta.url), 'utf8');
+    const folder = new URL('../migrations/', import.meta.url);
+    const schema = readdirSync(folder)
+      .sort()
+      .map((name) => readFileSync(new URL(name, folder), 'utf8'))
+      .join('');
     const db = await league.db();
     const statements = schema.replace(/--.*$/gm, '').split(';');
     await db.batch(statements.filter((sql) => sql.trim()).map((sql) => db.prepare(sql)));

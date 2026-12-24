@@ -61,11 +61,12 @@ function SigningIn({ code }: { code: string }) {
 
 const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
-function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
+function seasonLine({ startsAt, endsAt, weeks, week, goesOn }: Season, now: number) {
   if (now < startsAt) return `The season starts on ${day.format(startsAt)}.`;
   if (now >= endsAt) return `The season ended on ${day.format(endsAt)}.`;
   const next = startsAt + week * 7 * 24 * 3_600_000;
-  const then = week === weeks ? 'The season ends' : 'New puzzles come';
+  const end = goesOn ? 'A new season starts' : 'The season ends';
+  const then = week === weeks ? end : 'New puzzles come';
   // With the date: on the day a week begins, the name of the day alone would sound like today.
   return `Week ${week} of ${weeks}. ${then} on ${day.format(next)}.`;
 }
