@@ -98,6 +98,8 @@ CREATE TABLE model_game (
 CREATE TABLE report (
   player TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
   reporter TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+  -- The reporter's last season when it was made.
+  season INTEGER NOT NULL,
   PRIMARY KEY (player, reporter)
 ) WITHOUT ROWID;
 

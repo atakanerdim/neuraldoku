@@ -125,6 +125,25 @@ describe('what is kept', () => {
     });
     await league.ask('POST /me/consent', { session: ada, body: CONSENT });
     expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
+    // The data of the new season is kept longer, and the sign-in with it.
+    league.now = START + 9 * WEEK + 29 * DAY;
+    await league.cleanUp();
+    expect(await league.ask('GET /me', { session: ada })).toMatchObject({ nick: 'Ada' });
+  });
+
+  test('who reported whom goes with the season, even if both play on', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    await league.ask('POST /report', { session: ada, body: { nick: 'Bob' } });
+    await league.addSeason(2, START + 5 * WEEK);
+    league.now = START + 5 * WEEK + 1000;
+    for (const session of [ada, bob])
+      await league.ask('POST /me/consent', { session, body: CONSENT });
+    await league.cleanUp();
+    expect(await league.all('SELECT season FROM report')).toEqual([{ season: 1 }]);
+    league.now = START + 4 * WEEK + 30 * DAY + 1000;
+    await league.cleanUp();
+    expect(await league.all('SELECT * FROM report')).toEqual([]);
+    expect(await league.all('SELECT * FROM player')).toHaveLength(2);
   });
 
   test('games are copied for the models only with that consent and from then on', async () => {

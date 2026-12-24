@@ -114,12 +114,18 @@ async function admit(context: Context, account: string, consent: Consent | null)
 
 /** For players who agree again: a new season has begun, or the notice has changed. */
 export async function join(context: Context, player: string, consent: Consent) {
+  const { env, now } = context;
   const season = await openSeason(context);
-  await context.env.DB.prepare(
-    'UPDATE player SET season = ?, consent_version = ?, consented_at = ? WHERE id = ?',
-  )
-    .bind(season.id, consent.version, context.now, player)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE player SET season = ?, consent_version = ?, consented_at = ? WHERE id = ?',
+    ).bind(season.id, consent.version, now, player),
+    // The data is kept longer now, and the sign-ins with it.
+    env.DB.prepare('UPDATE session SET expires_at = max(expires_at, ?) WHERE player = ?').bind(
+      endOf(season) + SEASON_KEPT,
+      player,
+    ),
+  ]);
   await agreeToModels(context, player, consent.models);
 }
 

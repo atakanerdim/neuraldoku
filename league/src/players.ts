@@ -113,10 +113,10 @@ export async function leave(context: Context, player: Player) {
 
 export async function report({ env }: Context, player: Player, nick: unknown) {
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO report (player, reporter)
-     SELECT id, ? FROM player WHERE nick = ? AND nick_hidden = 0`,
+    `INSERT OR REPLACE INTO report (player, reporter, season)
+     SELECT id, ?, ? FROM player WHERE nick = ? AND nick_hidden = 0`,
   )
-    .bind(player.id, String(nick))
+    .bind(player.id, player.season, String(nick))
     .run();
   return {};
 }

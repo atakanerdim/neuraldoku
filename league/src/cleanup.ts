@@ -39,6 +39,7 @@ export async function cleanUp({ env, now }: Context) {
     run('DELETE FROM session WHERE expires_at < ?', now),
     run(`DELETE FROM departed WHERE season IN ${over}`, now),
     run(`DELETE FROM game WHERE season IN ${over}`, now - SEASON_KEPT),
+    run(`DELETE FROM report WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM player WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM model_game WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM ranking WHERE season IN ${over}`, now - SEASON_KEPT),
