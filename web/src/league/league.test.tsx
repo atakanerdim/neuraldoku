@@ -194,7 +194,8 @@ test('after the season, players can still sign in to their data until it is dele
 });
 
 test('a month after the season there is nothing left to sign in to', async () => {
-  server.over = 30 * DAY;
+  // The page looks at the clock a moment before the server answers.
+  server.over = 30 * DAY + 1000;
   await open();
   await screen.findByText(/^The season ended on/);
   expect(screen.queryByRole('button', { name: 'I have joined before' })).not.toBeInTheDocument();
