@@ -114,6 +114,7 @@ export function LossChart({
           {ticks.map((e) => (
             <text
               key={e}
+              className={e > 0 && e < MAX_EPOCHS ? styles.between : undefined}
               x={x(e)}
               y={HEIGHT + 20}
               textAnchor={e === 0 ? 'start' : e === MAX_EPOCHS ? 'end' : 'middle'}

@@ -97,6 +97,7 @@
 }
 
 .guess {
+  container-type: inline-size;
   display: grid;
   gap: 0.25rem;
   align-content: start;
@@ -107,7 +108,8 @@
 .guess b {
   color: var(--accent);
   font-family: var(--font-title);
-  font-size: 3.375rem;
+  /* "3:02:00", the clock of a very long game, has to fit too. */
+  font-size: min(3.375rem, 20cqi);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -158,8 +160,14 @@
   margin: 1.25rem 0 0.5rem;
 }
 
+/* All three are as high as the highest. */
+.temper label {
+  display: grid;
+}
+
 .temper label > span {
   gap: 0.125rem;
+  align-content: start;
   padding: 0.625rem 0.25rem;
   border-radius: 0.75rem;
   font-weight: 700;
@@ -175,6 +183,16 @@
   font-weight: 500;
 }
 
+@media (max-width: 19.99rem) {
+  .slip h2 {
+    flex-wrap: wrap;
+  }
+
+  .temper label > span {
+    font-size: 0.9375rem;
+  }
+}
+
 @media (min-width: 47.5rem) {
   .face {
     width: 23.75rem;
@@ -187,7 +205,7 @@
   }
 
   .guess b {
-    font-size: 4.25rem;
+    font-size: min(4.25rem, 20cqi);
   }
 
   .guess .thinking {

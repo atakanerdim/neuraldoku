@@ -256,3 +256,14 @@
     grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   }
 }
+
+@container (max-width: 14rem) {
+  .week {
+    font-size: 0.875rem;
+  }
+
+  .week li {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: 0.25rem;
+  }
+}

@@ -130,6 +130,17 @@
   align-items: center;
 }
 
+@media (max-width: 19.99rem) {
+  .eyes header {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+
+  .eyes h2 {
+    font-size: 1.125rem;
+  }
+}
+
 .eyes > p {
   max-width: 62ch;
   margin: 0.75rem 0 1.25rem;

@@ -183,6 +183,13 @@
   line-height: 1.15;
 }
 
+/* A long name such as "Rectangle" is one word. */
+@container (max-width: 6rem) {
+  .card strong {
+    font-size: 0.9375rem;
+  }
+}
+
 .down {
   background: var(--butter);
   color: var(--dark);

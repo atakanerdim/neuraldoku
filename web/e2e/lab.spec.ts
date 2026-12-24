@@ -24,7 +24,7 @@ test('the lab opens from the menu, and four walkers race down the map', async ({
   await race.getByRole('button', { name: /^Momentum/ }).click();
   await expect(race.getByRole('img')).toHaveAccessibleName(/with the way of Momentum alone/);
   await page.setViewportSize({ width: 280, height: 640 });
-  // The flag of the drawing above glides to its new place.
+  // The drawings follow the size of their boxes a moment later.
   await expect.poll(() => overflow(page)).toBe(0);
   expect(errors).toEqual([]);
 });

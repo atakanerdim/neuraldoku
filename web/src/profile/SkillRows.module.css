@@ -53,6 +53,12 @@
   font-size: 0.875rem;
 }
 
+@container (max-width: 13rem) {
+  .axis > :nth-child(2) {
+    display: none;
+  }
+}
+
 .wrong {
   padding: 0.0625rem 0.5rem;
   border-radius: 0.375rem;

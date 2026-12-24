@@ -65,6 +65,13 @@
   font-size: 0.875rem;
 }
 
+/* With large letters, the first and the last label need all the room. */
+@media (max-width: 19.99rem) {
+  .loss .between {
+    display: none;
+  }
+}
+
 .grid {
   stroke: var(--line);
   stroke-width: 1;
@@ -487,6 +494,10 @@
 
 .network {
   margin-top: 0.875rem;
+}
+
+.network > svg {
+  overflow: visible;
 }
 
 .plus {

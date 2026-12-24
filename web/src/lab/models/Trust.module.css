@@ -106,6 +106,21 @@
   }
 }
 
+/* With large letters: the longest name still ends on the paper. */
+@media (max-width: 17rem) {
+  .now {
+    gap: 0.5rem;
+  }
+
+  .now li {
+    font-size: 0.8125rem;
+  }
+
+  .now b {
+    font-size: 1.125rem;
+  }
+}
+
 @media (min-width: 47.5rem) {
   .sheet {
     padding: 1.25rem 1.5rem;

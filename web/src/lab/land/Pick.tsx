@@ -77,7 +77,8 @@ function Line({ chances, target, picked, there }: LineProps) {
       >
         <span
           className={styles.flag}
-          style={{ left: there ? target * (width - side) + side / 2 : width }}
+          // A share of the line, so that the flag does not lag behind when the window changes.
+          style={{ left: there ? `calc(${target * 100}% + ${(0.5 - target) * side}px)` : '100%' }}
         >
           <b>{temperOf(target).name}</b>
         </span>

@@ -10,8 +10,8 @@ import {
   saveGames,
 } from './helpers';
 
-/** From a folded phone over phones, tablets and small laptops to a large screen. */
-const WIDTHS = [280, 320, 360, 390, 430, 600, 762, 930, 1024, 1180, 1366, 1920];
+/** From a phone with large letters over phones, tablets and small laptops to a large screen. */
+const WIDTHS = [240, 280, 320, 360, 390, 430, 600, 762, 930, 1024, 1180, 1366, 1920];
 
 async function atEveryWidth(page: Page, where: string) {
   for (const width of WIDTHS) {

@@ -1,5 +1,6 @@
 .match {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
@@ -11,7 +12,7 @@
 }
 
 .start > button {
-  min-width: 15rem;
+  min-width: min(15rem, 100%);
 }
 
 /* The sentence at the end is longer; what stands below does not jump. */
@@ -154,6 +155,12 @@
 .tiles b {
   font-size: 1.0625rem;
   line-height: 1.2;
+}
+
+@media (max-width: 19.99rem) {
+  .tiles b {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Full rows from below, then what is left of the next one; a mask cuts them into tiles. */
