@@ -342,11 +342,11 @@ that the formula helps:
 
 ### Does the game keep learning after many games?
 
-Elo's steps shrink with every move and never stop shrinking. That suits a player who stays the same. But
+Elo's steps shrink with every move, and at the time of this study they never stopped shrinking. That suits a player who stays the same. But
 people get better, or come back rusty. So simulated players played 80 games and changed at once in all
 techniques after 2,000 moves, about 40 games, by as much as players typically differ from each other.
 
-**The game follows such a change slowly.** The vote was measured with the parameters the game starts from.
+**The game followed such a change slowly.** The vote was measured with the parameters the game starts from.
 When a player gets better, it is 11.5 points off on advanced moves in the next 1,000 moves, up from
 7.4 before, and still 7.4 in the 1,000 after that.
 
@@ -354,7 +354,7 @@ Several remedies were tried. Elo's steps can stop shrinking at a *smallest step*
 which shrinks the steps, can *fade*. The weights of the vote can *recover* toward their start. The short
 formula can join as a fourth member. Or Elo *notices* when the surprises of the last 100 or 300 moves
 lean one way by more than 3 or 4 standard deviations, and then takes larger steps again. Each was
-compared with the vote of today, first by its error in the 1,000 moves after the change:
+compared with the vote the game had then, first by its error in the 1,000 moves after the change:
 
 | Remedy | Round | Error, better players | Error, rusty players | Cost for steady players, log loss (95% interval) | Cheap enough for all |
 |---|---|---|---|---|---|
@@ -380,13 +380,15 @@ sudden change 0.001 per move, Markov, BKT, mixed and slowly learning players inc
 measured again on new players, has to cut the error for better players by a third. The second round, with
 the same rule, was planned after seeing the first.
 
-- **No remedy passes, so the game stays as it is.** The remedies that cut the error by a third are too
+- **No remedy passes.** The remedies that cut the error by a third are too
   restless about players who do not change. That is a real trade-off: the same surprise can be a
   change or bad luck.
-- **A smallest step of 0.02 comes close, and is the one to look at again.** On new players it cut the
+- **The game uses a smallest step of 0.02 all the same.** It came closest. On new players it cut the
   error by 25% for better players and by 26% for rusty ones. It costs steady players 0.0004 per move,
   and those who learn slowly gain 0.0051. On the answers of the 2,000 pupils it changes
-  nothing. The bar of a third was a guess, not a measured need.
+  nothing. The bar of a third was a guess, not a measured need. Still, adopting it is a choice made after
+  seeing the result, not a passed test.
+- **The last part of the rule was checked in the game's own loop** (section 6): LOOPCHECK
 - **The weights of the vote are not the problem.** Letting them recover helps better players a little and
   rusty ones not at all.
 - How often and how much real players change is not known. Records over some weeks can show it.

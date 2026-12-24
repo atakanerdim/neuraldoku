@@ -1,7 +1,8 @@
 /**
  * Elo: the player meets a technique, and the outcome shifts the ratings.
  *   P(success) = sigmoid(overall ability + skill in the technique - difficulty of the technique)
- * A surprising outcome moves them a lot, an expected one a little; steps shrink with attempts.
+ * A surprising outcome moves them a lot, an expected one a little; steps shrink with attempts,
+ * down to a smallest one, so that a player who changes after many games is still followed.
  * Python counterpart: ml/src/sudoku_ml/models/elo.py.
  */
 import type { Technique } from '../engine/techniques';
@@ -10,6 +11,8 @@ import type { Attempt, PlayerModel, PlayerTracker, Question } from './types';
 export type EloParameters = {
   step: number;
   decay: number;
+  /** Steps do not shrink below this. */
+  smallestStep: number;
   /** For techniques not in the list. */
   usualDifficulty: number;
   difficulty: Partial<Record<Technique, number>>;
@@ -52,8 +55,8 @@ export class EloTracker implements PlayerTracker {
   }
 
   private stepSize(seen: number): number {
-    const { step, decay } = this.parameters;
-    return step / (1 + decay * seen);
+    const { step, decay, smallestStep } = this.parameters;
+    return Math.max(smallestStep, step / (1 + decay * seen));
   }
 }
 

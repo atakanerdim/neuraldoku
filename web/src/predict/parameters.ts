@@ -66,6 +66,7 @@ export const STARTING_PARAMETERS: ModelParameters = {
   elo: {
     step: 0.4,
     decay: 0.05,
+    smallestStep: 0.02,
     usualDifficulty: -logit(UNLISTED),
     difficulty: perTechnique((first) => -logit(first)),
   },

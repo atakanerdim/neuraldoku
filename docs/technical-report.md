@@ -81,7 +81,8 @@ learned with expectation maximization (Baum–Welch).
 P(\text{success}) = \sigma(\text{ability} + \text{skill}_t - \text{difficulty}_t)
 ```
 
-Each rating moves by step × (outcome − predicted chance), and the step shrinks as attempts add up.
+Each rating moves by step × (outcome − predicted chance), and the step shrinks as attempts add up. In
+the game the player's steps start at 0.4 and stop shrinking at 0.02 (section 4).
 The overall ability is shared by all techniques, so success with one raises the expectation for the
 others. BKT and the Markov chain treat every technique on its own.
 
@@ -321,9 +322,9 @@ people have such spells in sudoku is not known.
 
 ### Does the game keep learning after many games?
 
-**Slowly, and no remedy passed the rule for adopting one.** Simulated players changed at once after
-about 40 games. When a player gets better, the vote is 11.5 points off on advanced moves in the next
-1,000 moves, up from 7.4 before.
+**It follows a change slowly, but sooner than it did.** Simulated players changed at once after about 40
+games. When a player got better, the vote was 11.5 points off on advanced moves in the next 1,000 moves,
+up from 7.4 before. With a smallest step for Elo, which the game now has, it is 8.6 points off.
 
 Sixteen remedies were tried in two rounds, the second planned after seeing the first. By the rule,
 written down before the first round, a remedy may cost no kind of player without a sudden change 0.001 per
@@ -336,10 +337,11 @@ Elo's steps from shrinking below a smallest size:
 | Smallest step 0.03 | first | −30% | −30% | +0.0010 (+0.0008 to +0.0011) | no |
 | Smallest step 0.12 | first | −44% | −36% | +0.0053 (+0.0048 to +0.0059) | no |
 
-The remedies that cut the error by a third are too restless about players who do not change. The smallest
-step of 0.02 comes close, and is the one to look at again. On new players it cut the error by 25% for
-better players and by 26% for rusty ones, and the bar of a third was a guess, not a measured need. How
-often and how much real players change is not known.
+**No remedy passed.** Those that cut the error by a third are too restless about players who do not
+change. The smallest step of 0.02 came closest: on new players it cut the error by 25% for better players
+and by 26% for rusty ones. The game uses it all the same. That is a choice made after seeing the result,
+not a passed test: the bar of a third was a guess, and the cost is small. How often and how much real
+players change is not known.
 
 [All sixteen remedies](technical-report-details.md#does-the-game-keep-learning-after-many-games)
 
@@ -727,8 +729,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   will differ less clearly from one model to the next, and then more of them are needed.
 - The vote's starting weights were chosen by hand. On other simulated players, starting weights closer
   to equal gained a little more where Elo is wrong and lost a little more where it is right.
-- The game is slow to follow a player who changes after many games (section 4). No remedy tried so far
-  passed the rule for adopting one.
+- The game is slow to follow a player who changes after many games. The smallest step that now helps
+  missed the bar set for it before the measurement (section 4).
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.

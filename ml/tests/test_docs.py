@@ -593,6 +593,7 @@ def test_long_run_text_matches_the_report() -> None:
     for phrase in (
         f"is {100 * today[soon]['error']:.1f} points off on advanced moves "
         f"in the next 1,000 moves, up from {100 * today['before']['error']:.1f}",
+        f"With a smallest step for Elo, which the game now has, it is {100 * ours[soon]['error']:.1f}",
         f"and still {100 * today[later]['error']:.1f} in the 1,000 after that",
         f"by {-100 * ours[soon]['error_vs_today']['value']:.0f}% for better players and by "
         f"{-100 * rusty:.0f}% for rusty ones",

@@ -34,6 +34,9 @@ It enters the game only if, on players of another seed,
    per answer, with the whole interval, if the remedy changes Elo;
 4. in the game's own loop (web/scripts/measure-loop.mjs), the picks for no kind of player are
    clearly further from the target than today's by more than half a point.
+
+No remedy passed. The smallest step of 0.02 missed only the first part, by cutting the error by a
+quarter instead of a third, and the game uses it since. "Today" here is the game before that.
 """
 
 import argparse
@@ -174,6 +177,7 @@ def elo_of_the_game(remedy: Remedy) -> Elo:
 
 
 def copy_settings(source: Elo, target: Elo) -> None:
+    """All but the smallest step: that is one of the remedies."""
     target.step, target.decay = source.step, source.decay
     target.difficulty, target.usual_difficulty = source.difficulty, source.usual_difficulty
 
