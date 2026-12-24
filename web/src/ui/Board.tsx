@@ -61,6 +61,7 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
       filled: digit !== 0 && givens[cell] === 0,
       selected: cell === selected,
       related: area ? area.has(cell) : sees(cell, selected),
+      area: !!area?.has(cell),
       same: !highlight && activeDigit !== 0 && digit === activeDigit,
       conflict: conflicts.has(cell) || wrong.includes(cell),
       pattern: inPattern,
