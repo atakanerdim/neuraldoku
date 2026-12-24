@@ -52,9 +52,9 @@ export function useSolver(name: NetworkName = 'trained') {
     [],
   );
 
-  /** `onEnd` is called once, unless the run is cut short by `reset`, a new `start` or an error. */
+  /** `draft`: see SolverRequest. `onEnd` is called once, unless the run is cut short by `reset`, a new `start` or an error. */
   const start = useCallback(
-    (givens: Grid, onEnd?: (end: SolverEnd) => void) => {
+    (givens: Grid, onEnd?: (end: SolverEnd) => void, draft?: number) => {
       if (!worker.current) {
         const created = new Worker(new URL('./solver.worker.ts', import.meta.url), {
           type: 'module',
@@ -77,7 +77,9 @@ export function useSolver(name: NetworkName = 'trained') {
       steps.current = 0;
       ended.current = onEnd;
       dispatch({ type: 'start' });
-      worker.current.postMessage({ run: run.current, givens, name } satisfies SolverRequest);
+      const request: SolverRequest = { run: run.current, givens, name };
+      if (draft !== undefined) request.draft = draft;
+      worker.current.postMessage(request);
     },
     [name],
   );

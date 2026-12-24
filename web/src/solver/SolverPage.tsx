@@ -42,6 +42,8 @@ export default function SolverPage({ finished }: Props) {
   const [shown, setShown] = useState(0);
   /** The film goes this far; it stays when the visitor goes back to an earlier step. */
   const [reached, setReached] = useState(0);
+  /** How often it has tried this puzzle; from the second time on it starts from a random draft. */
+  const [tries, setTries] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [view, setView] = useState<'answer' | 'notes'>('answer');
   const stage = useRef<HTMLDivElement>(null);
@@ -87,10 +89,12 @@ export default function SolverPage({ finished }: Props) {
     setPreparing(false);
     bringUp(stage.current);
   };
-  const think = () => {
+  const think = (attempt = 1) => {
     rewind();
+    setTries(attempt);
     setPlaying(true);
-    start(givens);
+    if (attempt === 1) start(givens);
+    else start(givens, undefined, randomSeed());
     bringUp(stage.current);
   };
 
@@ -109,16 +113,19 @@ export default function SolverPage({ finished }: Props) {
     if (atEnd && phase === 'solved')
       return [
         'glad',
-        count === 1
-          ? 'Solved with my very first guess.'
-          : `Solved. It took me ${count} steps to get every rule right.`,
+        tries > 1
+          ? `Solved on try ${tries}. A fresh start was all I needed.`
+          : count === 1
+            ? 'Solved with my very first guess.'
+            : `Solved. It took me ${count} steps to get every rule right.`,
       ];
     if (atEnd)
       return [
         'sore',
         `Not solved. After ${MAX_STEPS} steps, ${breaks}.${own ? ' This one goes to you.' : ''}`,
       ];
-    if (shown <= 1) return ['smug', `My first guess, all at once. ${breaks}.`];
+    if (shown <= 1)
+      return ['smug', `${tries > 1 ? 'A fresh start' : 'My first guess'}, all at once. ${breaks}.`];
     if (changed === 0) return ['hmm', `I would leave it like this, but ${breaks}.`];
     return [
       broken < 8 ? 'smug' : 'hmm',
@@ -144,7 +151,12 @@ export default function SolverPage({ finished }: Props) {
             {phase === 'loading' && <DownloadBar percent={state.percent} />}
           </Speaker>
           {idle && (
-            <button type="button" className="primary big" disabled={preparing} onClick={think}>
+            <button
+              type="button"
+              className="primary big"
+              disabled={preparing}
+              onClick={() => think()}
+            >
               Watch it think
             </button>
           )}
@@ -194,6 +206,17 @@ export default function SolverPage({ finished }: Props) {
             </fieldset>
           )}
           {notes ? <AboutNotes right={notes.right} total={notes.total} /> : !idle && <AnswerKey />}
+          {atEnd && phase === 'gave-up' && (
+            <div className={styles.again}>
+              <button type="button" className="primary" onClick={() => think(tries + 1)}>
+                Let it try again
+              </button>
+              <p>
+                It starts from a random draft this time. In a test, up to seven new starts took it
+                to about 95 of 100 Extreme puzzles.
+              </p>
+            </div>
+          )}
           {atEnd && phase === 'solved' && !notes && (
             <p>
               Too easy for it? Give it an Extreme one, or{' '}

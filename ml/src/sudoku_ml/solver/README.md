@@ -34,7 +34,8 @@ Reading order:
 ```bash
 cd ml
 uv run python -m sudoku_ml.solver.notebook solver-training.ipynb        # the file to upload to Kaggle
-uv run python -m sudoku_ml.solver.export out ../web/src/solver/trained.onnx
+uv run python -m sudoku_ml.solver.export out ../web/src/solver/trained.onnx \
+  --start ../web/src/solver/trained-start.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json       # the first network
 uv run python -m sudoku_ml.solver.probe reports/solver-trained.json --network ../web/src/solver/trained.onnx \
   --report reports/solver-probe-trained.json --weights ../web/src/solver/probe-trained.json

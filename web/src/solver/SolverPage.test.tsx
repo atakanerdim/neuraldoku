@@ -81,6 +81,28 @@ test('says so when it cannot solve the puzzle, which then goes to the player', (
   expect(says()).toHaveTextContent(/^Not solved\. .* break a rule\. This one goes to you\.$/);
 });
 
+test('tries again from a random draft, and a new puzzle starts over', async () => {
+  const worker = startThinking();
+  worker.answer(WRONG, { solved: false, last: true });
+  wait(0);
+  click('Let it try again');
+  const again = worker.requests.at(-1)!;
+  expect(again).toMatchObject({ run: 2, givens: parseGrid(PUZZLE) });
+  expect(again.draft).toEqual(expect.any(Number));
+  worker.answer(WRONG, more);
+  wait(0);
+  expect(says()).toHaveTextContent(/^A fresh start, all at once\./);
+  worker.answer(ANSWER, { solved: true, last: true });
+  wait(FRAME);
+  expect(says()).toHaveTextContent('Solved on try 2.');
+  expect(screen.queryByRole('button', { name: 'Let it try again' })).not.toBeInTheDocument();
+
+  click(/^Easy, solves/);
+  await act(() => Promise.resolve());
+  click('Watch it think');
+  expect(worker.requests.at(-1)).not.toHaveProperty('draft');
+});
+
 test('says how often it changed its mind, and when it is stuck', () => {
   const worker = startThinking();
   worker.answer(WRONG, more);

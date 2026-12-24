@@ -29,6 +29,12 @@
   background: light-dark(#e0303f, #ff6b6b);
 }
 
+.again {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+}
+
 /* What the marks in its notes mean. */
 .notesKey {
   display: grid;

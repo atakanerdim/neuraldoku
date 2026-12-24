@@ -1,4 +1,5 @@
 import type { Grid } from '../engine/grid';
+import type { Random } from '../engine/random';
 import type { Network, NetworkStep } from './network';
 import { brokenCells, MAX_STEPS, readThought } from './thought';
 import type { Thought } from './thought';
@@ -14,8 +15,12 @@ export type ThinkingStep = {
 };
 
 /** Lets the network think until its answer follows the rules or its steps run out. */
-export async function* think(network: Network, givens: Grid): AsyncGenerator<ThinkingStep> {
-  const next = network.start(givens);
+export async function* think(
+  network: Network,
+  givens: Grid,
+  random?: Random,
+): AsyncGenerator<ThinkingStep> {
+  const next = network.start(givens, random);
   for (let step = 1; step <= MAX_STEPS; step++) {
     const numbers = await next();
     const thought = readThought(numbers.scores);
