@@ -34,7 +34,8 @@ export default defineConfig(({ mode }) => ({
     APP_VERSION: JSON.stringify(appVersion()),
     // For the solver's download bar: a compressed answer does not say how large the file is.
     SOLVER_BYTES: JSON.stringify({
-      model: bytes('./src/solver/network.onnx'),
+      first: bytes('./src/solver/network.onnx'),
+      trained: bytes('./src/solver/trained.onnx'),
       cpu: bytes(`${RUNTIME}.wasm`),
       gpu: bytes(`${RUNTIME}.asyncify.wasm`),
     }),

@@ -4,7 +4,7 @@
 
 /** The pages: kept from the first visit on. */
 const PAGES = self.__PAGES__;
-/** The solver network and its CPU runtime: large, so kept when used or when the app is installed. */
+/** The two solver networks and their CPU runtime: large, so kept when used or when the app is installed. */
 const SOLVER = self.__SOLVER__;
 /** Kept only when used: the runtime for a GPU. Offline, the solver falls back to the CPU. */
 const GPU = self.__GPU__;

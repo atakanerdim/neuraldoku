@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { EXTREME } from '../arena/puzzleSets';
 import { generate } from '../engine/generator';
 import { bit, candidatesOf, parseGrid } from '../engine/grid';
 import { FakeWorker } from './fakeWorker';
@@ -44,7 +45,7 @@ function startThinking() {
 
 test('opens with the puzzle just finished and gives it to the network', () => {
   const worker = startThinking();
-  expect(worker.requests).toEqual([{ run: 1, givens: parseGrid(PUZZLE) }]);
+  expect(worker.requests).toEqual([{ run: 1, givens: parseGrid(PUZZLE), name: 'trained' }]);
 });
 
 test('shows steps one by one even when the network is fast, and the verdict last', () => {
@@ -132,6 +133,16 @@ test('another puzzle takes the place of this one', async () => {
   click('Watch it think');
   expect(worker.requests).toHaveLength(2);
   expect(worker.requests[1]!.givens).not.toEqual(parseGrid(PUZZLE));
+});
+
+test('offers the extreme puzzles of the arena, which are the ones it can fail', async () => {
+  const worker = startThinking();
+  worker.answer(ANSWER, { solved: true, last: true });
+  wait(0);
+  vi.useRealTimers();
+  click(/^Extreme, solves\s*\d+%$/);
+  fireEvent.click(await screen.findByRole('button', { name: 'Watch it think' }));
+  expect(EXTREME.map(parseGrid)).toContainEqual(worker.requests[1]!.givens);
 });
 
 test('leaving the page stops the network', () => {

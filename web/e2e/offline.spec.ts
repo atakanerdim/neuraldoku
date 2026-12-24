@@ -26,7 +26,7 @@ test('once installed, the whole site works without a server', async ({ page }) =
       }
       return files;
     });
-  await expect.poll(kept, { timeout: 30_000 }).toBe(2);
+  await expect.poll(kept, { timeout: 30_000 }).toBe(3);
   await server.close();
 
   await page.reload();

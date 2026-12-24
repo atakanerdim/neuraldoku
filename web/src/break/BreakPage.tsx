@@ -50,7 +50,7 @@ type Props = {
 type Remark = { mood: Mood; text: string };
 
 export default function BreakPage({ inGame, onPlay }: Props) {
-  const { state, start, reset } = useSolver();
+  const { state, start, reset } = useSolver('first');
   const [givens, setGivens] = useState<Grid>(() => parseGrid(FIRST));
   /** The puzzle as it was opened. */
   const [opened, setOpened] = useState(givens);
@@ -191,8 +191,8 @@ export default function BreakPage({ inGame, onPlay }: Props) {
       <header className={lab.lead}>
         <h1>Can you break it?</h1>
         <p>
-          Take digits off the board until Doku’s network gets the puzzle wrong. Press a digit to
-          take it away, and an empty cell to put its digit back.
+          Take digits off the board until the first version of Doku’s network gets the puzzle wrong.
+          Press a digit to take it away, and an empty cell to put its digit back.
         </p>
       </header>
 
@@ -273,6 +273,14 @@ export default function BreakPage({ inGame, onPlay }: Props) {
       <div className={styles.extras}>
         <OwnPuzzle disabled={disabled} onOpen={open} />
         <details>
+          <summary>Why the first version?</summary>
+          <p>
+            It trained for 25 minutes and leaves you something to find. Taking digits away hardly
+            ever breaks the network that Doku uses now: it solved all of 400 puzzles that had no
+            digit left to spare.
+          </p>
+        </details>
+        <details>
           <summary>Is this fair?</summary>
           <p>
             Every puzzle here has exactly one answer, so a wrong answer is always the network’s
@@ -332,7 +340,38 @@ function Failure({ givens, solution, inGame, onPlay, onEase, onBack }: FailurePr
           Back to the puzzle
         </button>
       </div>
+      <SecondOpinion key={formatGrid(givens)} givens={givens} />
     </section>
+  );
+}
+
+/** The same puzzle for the network that Doku uses everywhere else. */
+function SecondOpinion({ givens }: { givens: Grid }) {
+  const { state, start } = useSolver('trained');
+  const { phase, thoughts, percent } = state;
+  const steps = plural(thoughts.length, 'step');
+  if (phase === 'idle')
+    return (
+      <p>
+        This network trained for 25 minutes. The one Doku uses now had 11 hours.{' '}
+        <button type="button" className="text" onClick={() => start(givens)}>
+          Show it to that one
+        </button>
+      </p>
+    );
+  return (
+    <div aria-live="polite">
+      <p>
+        {phase === 'solved'
+          ? `The trained network solved it in ${steps}.`
+          : phase === 'gave-up'
+            ? 'You broke the trained network too. That is rare.'
+            : phase === 'error'
+              ? 'The trained network could not be opened.'
+              : 'The trained network is thinking.'}
+      </p>
+      {phase === 'loading' && <DownloadBar percent={percent} />}
+    </div>
   );
 }
 
