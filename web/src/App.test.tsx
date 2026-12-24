@@ -209,6 +209,47 @@ test('a hint reveals its place, then the reason, then the digit, and places it o
   );
 });
 
+test('a hint marks the wrong digits until they are gone, and never a digit of the puzzle', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  const { givens, solution } = puzzle;
+  const free = [...givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
+  const put = (cell: number, digit: string) => {
+    fireEvent.click(cells()[cell]!);
+    key(`Digit${digit}`);
+  };
+  const named = (name: RegExp) =>
+    screen.queryAllByRole('gridcell', { name }).map((cell) => Number(cell.dataset.cell));
+
+  // Two digits that repeat a given one in their row.
+  const mistakes = free
+    .flatMap((cell) => {
+      const row = Math.floor(cell / 9) * 9;
+      const digit = [...givens.slice(row, row + 9)].find((given) => given !== '.');
+      return digit ? [{ cell, digit }] : [];
+    })
+    .filter(({ cell }, i, all) => i === 0 || (cell > 40 && all[i - 1]!.cell <= 40));
+  expect(mistakes).toHaveLength(2);
+  const [first, second] = mistakes as [(typeof mistakes)[0], (typeof mistakes)[0]];
+  put(free.at(-1)!, solution[free.at(-1)!]!);
+  put(first.cell, first.digit);
+  put(second.cell, second.digit);
+  expect(named(/breaks a rule$/).length).toBeGreaterThan(3);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+  expect(part('Hint')).toHaveTextContent('2 of your digits are wrong: the red ones.');
+  expect(named(/wrong$/)).toEqual([first.cell, second.cell]);
+  expect(named(/breaks a rule$/)).toEqual([]);
+
+  // Correcting one of them closes the hint. The other one is still wrong.
+  put(first.cell, solution[first.cell]!);
+  expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+  expect(named(/wrong$/)).toEqual([second.cell]);
+  fireEvent.click(cells()[second.cell]!);
+  key('Backspace');
+  expect(named(/wrong$/)).toEqual([]);
+});
+
 test('a long silence brings a hint offer; it can be declined or accepted', async () => {
   await open();
   const { puzzle } = await startEasy();

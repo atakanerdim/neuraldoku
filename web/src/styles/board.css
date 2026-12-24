@@ -4,7 +4,9 @@
   --between-tiles: max(1px, 0.26cqi);
   --around-boxes: max(2.5px, 0.8cqi);
 
+  position: relative;
   display: grid;
+  isolation: isolate;
   grid-template-rows: repeat(9, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
@@ -82,6 +84,22 @@
   background: var(--apricot);
 }
 
+.cell.because {
+  color: var(--dark);
+}
+
+.cell.because::before {
+  background: var(--apricot);
+}
+
+.cell.crossed::after {
+  content: '×';
+  grid-area: 1 / 1;
+  color: var(--ink-soft);
+  font-weight: 500;
+  line-height: 1;
+}
+
 .cell.pattern {
   color: var(--dark);
 }
@@ -98,12 +116,13 @@
   box-shadow: 0 0 0 max(2.5px, 0.6cqi) var(--ink);
 }
 
-.cell.selected:not(.pattern) {
+.cell.target,
+:where(.board:not(.explained)) .cell.selected {
   color: var(--dark);
 }
 
-.cell.selected:not(.pattern)::before,
-.cell.target::before {
+.cell.target::before,
+:where(.board:not(.explained)) .cell.selected::before {
   background: var(--butter);
 }
 
@@ -119,6 +138,10 @@
 
 .cell.conflict.filled::before {
   animation: tile-shake 0.3s linear;
+}
+
+.cell.against::before {
+  box-shadow: inset 0 0 0 max(2px, 0.55cqi) var(--error);
 }
 
 .cell:focus-visible {
@@ -163,6 +186,34 @@
   color: var(--error-text);
   font-weight: 700;
   text-decoration: line-through 2px;
+}
+
+/* From a digit that is the reason to the cells it blocks: over the tiles, under the digits. */
+.explained .cell {
+  isolation: auto;
+}
+
+.beams {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--rust);
+  stroke-width: 0.13;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  pointer-events: none;
+}
+
+.beams line {
+  animation: beam 0.45s ease-out backwards;
+}
+
+@keyframes beam {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 /* The last digit is in: every tile turns over, row after row. */
@@ -210,8 +261,12 @@
     border: 3px solid Highlight;
   }
 
-  .cell.pattern::before {
+  .cell:is(.pattern, .against)::before {
     border: 3px dashed CanvasText;
+  }
+
+  .cell.because::before {
+    border: 3px solid CanvasText;
   }
 
   .cell.target::before {

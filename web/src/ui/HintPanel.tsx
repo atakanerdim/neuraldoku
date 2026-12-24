@@ -40,8 +40,8 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
     if (!place) return;
     // Not returned: new browsers give a promise here, which React would call as a cleanup.
     void place.scrollIntoView({ block: 'nearest' });
-    // The whole row, column or box if there is room for it, the marked cells in any case.
-    uncover(place, '.cell:is(.area, .pattern, .target)');
+    // The whole row, column or box and the reasons if there is room, the marked cells in any case.
+    uncover(place, '.cell:is(.area, .because, .pattern, .target)');
     uncover(place, '.cell:is(.pattern, .target, .conflict)');
   }, [index]);
 
@@ -57,8 +57,8 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
         <p>
           {help.kind === 'wrong'
             ? help.cells.length === 1
-              ? 'One digit on the board is wrong. It is marked now.'
-              : `${help.cells.length} digits on the board are wrong. They are marked now.`
+              ? 'One of your digits is wrong: the red one.'
+              : `${help.cells.length} of your digits are wrong: the red ones.`
             : 'None of the moves I know leads further on this board.'}
         </p>
         <div className={styles.buttons}>{close}</div>
@@ -66,7 +66,7 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
     );
   }
 
-  const { step, stage, candidates } = highlight;
+  const { step, stage, candidates, reasons } = highlight;
   const { step: number } = views[index]!;
   const { placement } = step;
   const text = {
@@ -74,7 +74,7 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
     why: () =>
       whyText(step, candidates, number === 0) +
       (placement ? '' : ' The crossed-out digits cannot go there.'),
-    digit: () => digitText(step),
+    digit: () => digitText(step, reasons, number === 0),
   }[stage]();
   const nextLabel = stage === 'where' ? 'Why?' : placement ? 'Show the digit' : 'Next step';
 

@@ -69,7 +69,10 @@ export default function LearnPage({ waiting, starting, onPlay }: Props) {
     says = lesson.question;
     if (solved) [mood, says] = ['glad', lesson.praise];
     else if (problem)
-      [mood, says] = ['hmm', `No, this ${problem.name} has a ${wrong.digit} already.`];
+      [mood, says] = [
+        'hmm',
+        `No, this ${problem.name} has ${wrong.digit === 8 ? 'an' : 'a'} ${wrong.digit} already.`,
+      ];
   } else mood = 'smug';
 
   return (

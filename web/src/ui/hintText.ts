@@ -3,6 +3,8 @@ import type { Candidates, Unit } from '../engine/grid';
 import type { Step } from '../engine/techniques';
 import type { HintStage } from '../game/events';
 import { cellName } from './labels';
+import { missingFrom, unitOf } from './reasons';
+import type { Reasons } from './reasons';
 
 export type HintView = { step: number; stage: HintStage };
 
@@ -18,6 +20,9 @@ const NUMBERS = ['zero', 'one', 'two', 'three'];
 
 const list = (items: readonly (string | number)[]) =>
   items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+/** What else a cell of such a unit lies in. */
+const CROSSING = { box: 'row or column', row: 'column or box', column: 'row or box' };
 
 const at = (cell: number) => cellName(cell).toLowerCase();
 const nameOf = ({ kind, index }: Unit) => `${kind} ${index + 1}`;
@@ -62,13 +67,19 @@ export function whyText(step: Step, candidates: Candidates, first: boolean): str
   const size = NUMBERS[cells.length];
   switch (step.technique) {
     case 'hidden-single': {
+      const name = nameOf(units[0]!);
+      const unit = unitOf(step);
+      if (unit.every((cell) => cell === cells[0] || !candidates[cell]))
+        return `Every other cell of ${name} has a digit. The one that is missing goes here.`;
+      const missing = missingFrom(unit, candidates);
+      const needed = missing.length === 9 ? 'every digit' : list(missing);
       const lost = first ? '' : ', or lost it in the steps before';
-      return `One digit missing from ${nameOf(units[0]!)} fits only here. Any other empty cell there already has that digit in its row, column or box${lost}.`;
+      return `${name[0]!.toUpperCase()}${name.slice(1)} still needs ${needed}. One of them fits only here: every crossed-out cell already has it in its ${CROSSING[units[0]!.kind]}${lost}.`;
     }
     case 'naked-single':
       return first
-        ? 'Its row, column and box already hold eight different digits. Only one is left for this cell.'
-        : 'Its row, column and box, together with the steps before, rule out eight digits. Only one is left for this cell.';
+        ? 'The orange cells in its row, column and box hold eight different digits. Only one is left for this cell.'
+        : 'The orange cells in its row, column and box, together with the steps before, rule out eight digits. Only one is left for this cell.';
     case 'locked-candidates': {
       const [home, other] = units.map(nameOf);
       return `In ${home}, the digit ${digits[0]} fits only in the marked cells, and they all lie in ${other} too. One of them must be ${digits[0]}, so nothing else in ${other} can be.`;
@@ -96,9 +107,24 @@ export function whyText(step: Step, candidates: Candidates, first: boolean): str
   }
 }
 
-export function digitText({ cells, digits, units, technique }: Step): string {
-  const place = `${cellName(cells[0]!)} is ${digits[0]}`;
-  return technique === 'hidden-single'
-    ? `${place}: the only place for ${digits[0]} in ${nameOf(units[0]!)}.`
-    : `${place}: the only digit it can take.`;
+/** `reasons`: what the board shows with it. `first`: no elimination came before it. */
+export function digitText(
+  { cells, digits, units, technique }: Step,
+  { crossed, because }: Reasons,
+  first: boolean,
+): string {
+  const [digit] = digits;
+  const place = `${cellName(cells[0]!)} is ${digit}`;
+  if (technique !== 'hidden-single')
+    return `${place}. The orange cells ${first ? 'hold' : 'and the steps before rule out'} every other digit.`;
+  const name = nameOf(units[0]!);
+  if (crossed.length === 0) return `${place}: the only digit missing from ${name}.`;
+  const orange = `The orange ${digit}${because.length === 1 ? '' : 's'}`;
+  const why =
+    because.length === 0
+      ? 'The steps before rule out'
+      : first
+        ? `${orange} ${because.length === 1 ? 'blocks' : 'block'}`
+        : `${orange} and the steps before rule out`;
+  return `${place}. ${why} every other empty cell of ${name}.`;
 }
