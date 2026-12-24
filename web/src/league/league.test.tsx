@@ -32,6 +32,7 @@ class FakeServer {
     models: false,
     owner: false,
     games: [],
+    earlier: [],
     places: { week: null, season: null },
   };
   overview: Record<string, object[]> = { waiting: [], leading: [], rejected: [], reports: [] };
@@ -93,7 +94,13 @@ class FakeServer {
         const id = this.game;
         if (this.me.games.length === 0) {
           const fresh = { ms: null, hints: null, waiting: false, rejected: false };
-          this.me.games.push({ id, slot: body.slot as number, state: 'playing', ...fresh });
+          this.me.games.push({
+            id,
+            week: 1,
+            slot: body.slot as number,
+            state: 'playing',
+            ...fresh,
+          });
         }
         return { id, level: 'easy', givens: formatGrid(PUZZLE.givens), ms: RUNNING };
       }
@@ -231,6 +238,40 @@ test('the owner can turn down a game that counts', async () => {
   expect(screen.getByText(/week 2, Medium: 10:00 with no hints/)).toHaveTextContent('25:00');
   await press('Turn it down');
   await waitFor(() => expect(server.bodies('POST /owner/games/g1')).toEqual([{ counts: false }]));
+});
+
+test('the owner can remove a player, but only after a question', async () => {
+  localStorage.setItem('neuraldoku-league-session', 'session-1');
+  await open('#league/owner');
+  const field = await screen.findByLabelText('Nickname of the player');
+  const removals = () => server.bodies('POST /owner/remove');
+  fireEvent.change(field, { target: { value: 'Eve' } });
+  await press('Remove');
+  expect(screen.getByText(/results and moves of Eve are deleted/)).toBeInTheDocument();
+  // Another nickname needs a question of its own.
+  fireEvent.change(field, { target: { value: 'Eva' } });
+  expect(screen.queryByRole('button', { name: 'Delete and remove' })).toBeNull();
+  await press('Remove');
+  expect(removals()).toEqual([]);
+
+  server.refusals.set('POST /owner/remove', 'no_player');
+  await press('Delete and remove');
+  expect(await screen.findByText(/No player has this nickname/)).toBeInTheDocument();
+  expect(field).toHaveValue('Eva');
+  server.refusals.clear();
+  await press('Remove');
+  await press('Delete and remove');
+  expect(await screen.findByText('Eva has been removed.')).toBeInTheDocument();
+  expect(removals()).toEqual([{ nick: 'Eva' }, { nick: 'Eva' }]);
+  expect(field).toHaveValue('');
+});
+
+test('a player learns that a game of an earlier week was turned down', async () => {
+  const game = { id: 'g1', week: 1, slot: 2, state: 'solved', ms: 600_000, hints: 0 } as const;
+  server.me.earlier = [{ ...game, waiting: false, rejected: true }];
+  await openSignedIn();
+  const list = await screen.findByRole('region', { name: /earlier weeks that do not count/ });
+  expect(list).toHaveTextContent('Week 1, Medium. Solved in 10:00 with no hints. It was turned');
 });
 
 test('joining needs five boxes, none of them ticked beforehand, and then a nickname', async () => {

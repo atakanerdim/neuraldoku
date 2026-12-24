@@ -13,7 +13,7 @@ import { SEASON_KEPT } from './rules';
 import { codeOf, finishSignIn } from './server';
 import type { Me, Season } from './server';
 import { useLeague } from './useLeague';
-import { WeekGames } from './WeekGames';
+import { EarlierGames, WeekGames } from './WeekGames';
 import { placeName, sentenceFor } from './words';
 import { YourData } from './YourData';
 
@@ -162,6 +162,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
           }}
         />
       )}
+      {me && me.earlier.length > 0 && <EarlierGames games={me.earlier} />}
       {season && <Ranking first={ranking} me={me ?? null} now={now} />}
       <p className={styles.links}>
         {me && <a href="#league/you">Your data and signing out</a>}

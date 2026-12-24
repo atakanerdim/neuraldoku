@@ -111,6 +111,71 @@ describe('what is kept', () => {
     }
   });
 
+  test('the moves of a game that does not count stay for as long as the player can object', async () => {
+    const owner = await league.player('Ada', withModels);
+    await league.makeOwner('Ada');
+    const eve = await league.player('Eve', withModels);
+    const played = await league.play(eve, 0);
+    expect(played.state).toBe('solved');
+    await league.play(eve, 1);
+    const id = (await league.all<{ id: string }>('SELECT id FROM game WHERE slot = 0'))[0]!.id;
+    const decide = (counts: boolean) =>
+      league.ask(`POST /owner/games/${id}`, { session: owner, body: { counts } });
+    await decide(false);
+    const seen = () => league.ask<{ earlier: object[] }>('GET /me', { session: eve });
+    expect((await seen()).earlier).toEqual([]);
+
+    league.now = START + 2 * WEEK + 1000;
+    await league.cleanUp();
+    const kept = () => league.all('SELECT slot FROM game WHERE moves IS NOT NULL');
+    expect(await kept()).toEqual([{ slot: 0 }]);
+    // What was turned down does not show how people play.
+    expect((await modelGames()).map(({ number }) => number % 1000)).toEqual([2]);
+    // The player learns of it when the week is over too, and after the season.
+    expect((await seen()).earlier).toMatchObject([{ id, week: 1, slot: 0, rejected: true }]);
+    league.now = START + 4 * WEEK + 14 * DAY;
+    await league.cleanUp();
+    expect((await seen()).earlier).toMatchObject([{ id }]);
+    expect(await kept()).toEqual([{ slot: 0 }]);
+
+    await decide(true);
+    expect((await seen()).earlier).toEqual([]);
+    expect(await league.nicks()).toEqual(['Eve']);
+    await league.cleanUp();
+    expect(await kept()).toEqual([]);
+    expect((await modelGames()).map(({ number }) => number % 1000)).toEqual([1, 2]);
+  });
+
+  test('the owner can remove a player, who cannot come back in that season', async () => {
+    const [ada, eve] = [await league.player('Ada'), await league.player('Eve', withModels)];
+    await league.play(ada, 0);
+    await league.play(eve, 0);
+    const remove = (session: string, nick: string) =>
+      league.ask('POST /owner/remove', { session, body: { nick } });
+    expect((await remove(ada, 'Eve')).status).toBe(404);
+    expect(await league.nicks()).toHaveLength(2);
+    await league.makeOwner('Ada');
+
+    // Not someone with a similar nickname, and not the owner.
+    expect(await remove(ada, 'eve')).toMatchObject({ status: 404, error: 'no_player' });
+    expect(await remove(ada, 'Ada')).toMatchObject({ status: 400, error: 'is_owner' });
+    expect((await remove(ada, ' Eve ')).status).toBe(200);
+    expect(await league.nicks()).toEqual(['Ada']);
+    expect(await league.all('SELECT nick FROM player')).toEqual([{ nick: 'Ada' }]);
+    expect(await league.all('SELECT player FROM game')).toHaveLength(1);
+    expect((await league.ask('GET /me', { session: eve })).status).toBe(401);
+    expect(await league.signIn('google-Eve')).toMatchObject({ error: 'left_this_season' });
+  });
+
+  test('whoever is removed before agreeing to the new season cannot join it', async () => {
+    const [ada] = [await league.player('Ada'), await league.player('Eve')];
+    await league.makeOwner('Ada');
+    await league.addSeason(2, START + 4 * WEEK);
+    league.now = START + 4 * WEEK + DAY;
+    await league.ask('POST /owner/remove', { session: ada, body: { nick: 'Eve' } });
+    expect(await league.signIn('google-Eve')).toMatchObject({ error: 'left_this_season' });
+  });
+
   test('a player of the last season goes on with the same nickname after agreeing', async () => {
     const ada = await league.player('Ada');
     await league.addSeason(2, START + 5 * WEEK);

@@ -14,12 +14,21 @@ const note = expect.configure({ soft: true });
 let league: League;
 test.beforeAll(async ({ baseURL }) => {
   league = await League.open(`${baseURL}/`, PORT);
-  // Yesterday, so that everything that is played now lies in the past.
-  league.now = Date.now() - DAY;
-  await league.addSeason(1, league.now - 8 * DAY);
-
+  league.now = Date.now() - 8 * DAY;
+  await league.addSeason(1, league.now - DAY);
   const owner = await league.player('Ada');
   await league.makeOwner('Ada');
+  await league.play(owner, 1);
+  const { leading } = await league.ask<{ leading: { id: string }[] }>('GET /owner', {
+    session: owner,
+  });
+  await league.ask(`POST /owner/games/${leading[0]!.id}`, {
+    session: owner,
+    body: { counts: false },
+  });
+
+  // Yesterday, in the second week, so that everything that is played now lies in the past.
+  league.now = Date.now() - DAY;
   await league.play(owner, 0);
   const slow = await league.player(LONGEST);
   for (const slot of [0, 1, 2]) await league.play(slow, slot, { pace: 4, hints: 30 });
@@ -119,9 +128,13 @@ for (const colorScheme of ['light', 'dark'] as const)
     await button('I have joined before').click();
     await choose(page, 'google-Ada').click();
     await expect(main.getByText(/^Easy ?.*Solved in/)).toBeVisible();
-    await look('a player who has solved one');
+    await expect(main.getByText('It was turned down')).toBeVisible();
+    await look('a player who has solved one, and has a game that does not count');
     await page.getByRole('link', { name: 'Games to look at' }).click();
     await page.getByText('The first five players of week 2').click();
+    await page.getByLabel('Nickname of the player').fill(LONGEST);
+    await button('Remove').click();
+    await expect(button('Delete and remove')).toBeVisible();
     await look('the owner’s page');
     await page.goto('/privacy.html');
     await look('the privacy notice');

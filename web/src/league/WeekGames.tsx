@@ -148,6 +148,27 @@ export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props
   );
 }
 
+/** Otherwise a player would not learn that a game was turned down after its week. */
+export function EarlierGames({ games }: { games: LeagueGame[] }) {
+  return (
+    <section aria-labelledby="earlier-games" className={styles.section}>
+      <h2 id="earlier-games">Games of earlier weeks that do not count</h2>
+      <ul className={styles.games}>
+        {games.map((game) => (
+          <li key={game.id} className="paper">
+            <p>
+              <strong>
+                Week {game.week}, {LEVEL_NAMES[LEVELS[game.slot]!]}.
+              </strong>{' '}
+              {stateOf(game)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 type QuestionProps = {
   text: string;
   yes: string;
@@ -156,7 +177,7 @@ type QuestionProps = {
   onNo: () => void;
 };
 
-function Question({ text, yes, busy, onYes, onNo }: QuestionProps) {
+export function Question({ text, yes, busy, onYes, onNo }: QuestionProps) {
   const section = useRef<HTMLElement>(null);
   // Focus also scrolls the question into view when it opens below the edge of the screen.
   useEffect(() => section.current?.focus(), []);
