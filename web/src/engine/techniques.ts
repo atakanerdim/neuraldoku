@@ -57,6 +57,42 @@ function* combinations<T>(items: readonly T[], size: number, from = 0): Generato
   }
 }
 
+/**
+ * Every choice of `size` sets that hold `size` things together, as positions in `sets`. All naked
+ * and hidden subsets and all fish are such a choice; only what the sets hold differs.
+ */
+function closedChoices(sets: readonly number[], size: number): number[][] {
+  const found: number[][] = [];
+  const chosen: number[] = [];
+  const extend = (from: number, union: number) => {
+    if (chosen.length === size) {
+      if (count(union) === size) found.push([...chosen]);
+      return;
+    }
+    for (let i = from; i <= sets.length - (size - chosen.length); i++) {
+      const next = union | sets[i]!;
+      if (count(next) > size) continue;
+      chosen.push(i);
+      extend(i + 1, next);
+      chosen.pop();
+    }
+  };
+  extend(0, 0);
+  return found;
+}
+
+const LINES = DIGITS.map((_, i) => i);
+
+/** The cells of a unit where a digit fits, as bits. */
+function spotsOf(candidates: Candidates, cells: readonly number[], digit: number): number {
+  let spots = 0;
+  for (let i = 0; i < 9; i++) if (has(candidates[cells[i]!]!, digit)) spots |= 1 << i;
+  return spots;
+}
+
+/** The items at the positions of the bits. */
+const at = <T>(items: readonly T[], bits: number) => items.filter((_, i) => bits & (1 << i));
+
 /** Which of the digits in `mask` are still candidates in `cells`. */
 const present = (candidates: Candidates, cells: readonly number[], mask: number): CellDigit[] =>
   cells.flatMap((cell) => digitsIn(candidates[cell]! & mask).map((digit) => ({ cell, digit })));
@@ -107,10 +143,31 @@ function crossingUnit({ kind }: Unit, cells: readonly number[]) {
   return within(colOf) ? UNITS[18 + colOf(cells[0]!)] : undefined;
 }
 
+/** The digits that fit only one third of a unit; in a box, one of its rows or columns. */
+function lockedDigits(candidates: Candidates, { kind, cells }: (typeof UNITS)[number]): number {
+  const only = (step: number, next: number) => {
+    let once = 0;
+    let twice = 0;
+    for (let i = 0; i < 3; i++) {
+      const from = i * next;
+      const third =
+        candidates[cells[from]!]! |
+        candidates[cells[from + step]!]! |
+        candidates[cells[from + 2 * step]!]!;
+      twice |= once & third;
+      once |= third;
+    }
+    return once & ~twice;
+  };
+  return kind === 'box' ? only(1, 3) | only(3, 1) : only(1, 3);
+}
+
 /** If all spots for a digit in one unit lie in another, the rest of the other unit loses it. */
 const lockedCandidates: Finder = function* (candidates) {
   for (const u of UNITS) {
-    for (const digit of DIGITS) {
+    const locked = lockedDigits(candidates, u);
+    if (locked === 0) continue;
+    for (const digit of digitsIn(locked)) {
       const cells: number[] = [];
       for (const c of u.cells) if (has(candidates[c]!, digit)) cells.push(c);
       if (cells.length < 2 || cells.length > 3) continue;
@@ -136,9 +193,10 @@ const nakedSubsets = (size: number, technique: Technique): Finder =>
     for (const u of UNITS) {
       const open = u.cells.filter((c) => candidates[c] !== 0);
       const eligible = open.filter((c) => count(candidates[c]!) <= size);
-      for (const cells of combinations(eligible, size)) {
-        const mask = cells.reduce((m, c) => m | candidates[c]!, 0);
-        if (count(mask) !== size) continue;
+      const sets = eligible.map((c) => candidates[c]!);
+      for (const chosen of closedChoices(sets, size)) {
+        const cells = chosen.map((i) => eligible[i]!);
+        const mask = chosen.reduce((m, i) => m | sets[i]!, 0);
         const rest = open.filter((c) => !cells.includes(c));
         const eliminations = present(candidates, rest, mask);
         if (eliminations.length === 0) continue;
@@ -158,15 +216,14 @@ const nakedSubsets = (size: number, technique: Technique): Finder =>
 const hiddenSubsets = (size: number, technique: Technique): Finder =>
   function* (candidates) {
     for (const u of UNITS) {
-      const spots = DIGITS.map((digit) => ({
-        digit,
-        cells: u.cells.filter((c) => has(candidates[c]!, digit)),
-      })).filter(({ cells }) => cells.length >= 1 && cells.length <= size);
-      for (const chosen of combinations(spots, size)) {
-        const cells = u.cells.filter((c) => chosen.some((s) => s.cells.includes(c)));
-        if (cells.length !== size) continue;
-        const digits = chosen.map((s) => s.digit);
+      const spots = DIGITS.map((digit) => spotsOf(candidates, u.cells, digit));
+      const eligible = DIGITS.filter((_, i) => spots[i] !== 0 && count(spots[i]!) <= size);
+      const sets = eligible.map((digit) => spots[digit - 1]!);
+      for (const chosen of closedChoices(sets, size)) {
+        const digits = chosen.map((i) => eligible[i]!);
         const mask = digits.reduce((m, d) => m | bit(d), 0);
+        const spanned = chosen.reduce((m, i) => m | sets[i]!, 0);
+        const cells = at(u.cells, spanned);
         const eliminations = present(candidates, cells, ~mask);
         if (eliminations.length === 0) continue;
         yield { technique, cells, digits, units: [unit(u)], placement: null, eliminations };
@@ -178,18 +235,19 @@ const hiddenSubsets = (size: number, technique: Technique): Finder =>
 const fish = (size: number, technique: Technique): Finder =>
   function* (candidates) {
     const directions = [
-      { base: ROWS, cover: COLUMNS, crossOf: colOf, baseKind: 'row', coverKind: 'column' },
-      { base: COLUMNS, cover: ROWS, crossOf: rowOf, baseKind: 'column', coverKind: 'row' },
+      { base: ROWS, cover: COLUMNS, baseKind: 'row', coverKind: 'column' },
+      { base: COLUMNS, cover: ROWS, baseKind: 'column', coverKind: 'row' },
     ] as const;
-    for (const { base, cover, crossOf, baseKind, coverKind } of directions) {
+    for (const { base, cover, baseKind, coverKind } of directions) {
       for (const digit of DIGITS) {
-        const lines = base
-          .map((line, index) => ({ index, cells: line.filter((c) => has(candidates[c]!, digit)) }))
-          .filter((l) => l.cells.length >= 2 && l.cells.length <= size);
-        for (const chosen of combinations(lines, size)) {
-          const cells = chosen.flatMap((l) => l.cells);
-          const crosses = [...new Set(cells.map(crossOf))].sort((a, b) => a - b);
-          if (crosses.length !== size) continue;
+        const spots = base.map((line) => spotsOf(candidates, line, digit));
+        const eligible = LINES.filter((i) => count(spots[i]!) >= 2 && count(spots[i]!) <= size);
+        const sets = eligible.map((i) => spots[i]!);
+        for (const chosen of closedChoices(sets, size)) {
+          const lines = chosen.map((i) => eligible[i]!);
+          const cells = lines.flatMap((i) => at(base[i]!, spots[i]!));
+          const spanned = chosen.reduce((m, i) => m | sets[i]!, 0);
+          const crosses = at(LINES, spanned);
           const rest = crosses.flatMap((i) => cover[i]!).filter((c) => !cells.includes(c));
           const eliminations = present(candidates, rest, bit(digit));
           if (eliminations.length === 0) continue;
@@ -198,7 +256,7 @@ const fish = (size: number, technique: Technique): Finder =>
             cells,
             digits: [digit],
             units: [
-              ...chosen.map((l) => ({ kind: baseKind, index: l.index })),
+              ...lines.map((index) => ({ kind: baseKind, index })),
               ...crosses.map((index) => ({ kind: coverKind, index })),
             ],
             placement: null,
@@ -258,6 +316,15 @@ export const hardestOf = (techniques: readonly Technique[]): Technique =>
 
 export function findSteps(candidates: Candidates, technique: Technique): Step[] {
   return [...TECHNIQUES.find((t) => t.id === technique)!.find(candidates)];
+}
+
+/** Everything the easiest technique that applies finds; empty if none applies. */
+export function easiestSteps(candidates: Candidates): Step[] {
+  for (const { find } of TECHNIQUES) {
+    const steps = [...find(candidates)];
+    if (steps.length > 0) return steps;
+  }
+  return [];
 }
 
 export function nextStep(candidates: Candidates): Step | null {

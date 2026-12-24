@@ -1,6 +1,7 @@
-import { candidatesOf } from './grid';
-import type { Grid } from './grid';
-import { deduceNext, hardestOf, solveLogically, TECHNIQUES } from './techniques';
+import { bit, candidatesOf } from './grid';
+import type { Candidates, Grid } from './grid';
+import { boardOf, place } from './solver';
+import { deduceNext, easiestSteps, eliminate, hardestOf, TECHNIQUES } from './techniques';
 import type { Technique } from './techniques';
 
 export type Level = 'easy' | 'easy-plus' | 'medium' | 'hard' | 'expert';
@@ -24,30 +25,72 @@ const LEVEL_OF: Record<Technique, Level> = {
 };
 
 /**
- * How many advanced moves a puzzle of each level has. The bands do not overlap, so a level also
- * differs from its neighbor in how often it gets difficult. The limits are an
- * assumption.
+ * How often the player runs out of singles in a puzzle of each level and has to eliminate
+ * candidates to go on. The bands do not overlap, so a level also differs from its neighbor in how
+ * often it gets difficult. The limits are an assumption.
  */
 export const ADVANCED_MOVES: Record<Level, { min: number; max: number }> = {
   easy: { min: 0, max: 0 },
   'easy-plus': { min: 0, max: 0 },
-  medium: { min: 3, max: 4 },
-  hard: { min: 5, max: 7 },
-  expert: { min: 8, max: Infinity },
+  medium: { min: 2, max: 3 },
+  hard: { min: 4, max: 6 },
+  expert: { min: 7, max: Infinity },
 };
 
 export type Rating = {
   level: Level;
   hardest: Technique;
-  /** How many moves need more than a single: the digit appears only after eliminations. */
+  /** How often there is no single left, and a digit appears only after eliminations. */
   advanced: number;
-  /** How many steps each technique takes; easiest first, only the ones used. */
+  /**
+   * How often each technique is needed; easiest first, only the ones needed. A single gives one
+   * digit; the eliminations of an advanced technique can give several at once and count once.
+   */
   uses: { technique: Technique; count: number }[];
 };
 
+/** Digits that can be placed at the same time, and the hardest technique they need. */
+type Wave = { technique: Technique; digits: number };
+
 /**
- * The hardest technique each move needs when the easiest next digit is always placed, as for
- * `technique` in the event log. Null if the listed techniques cannot solve the puzzle.
+ * The easiest way through a puzzle: place every digit that is ready, then look again. Everything
+ * the easiest technique finds counts at once, so the order of the search does not matter: the
+ * same puzzle with other digits, or turned, gives the same waves. Null if the listed techniques
+ * cannot solve the puzzle.
+ */
+export function wavesOf(grid: Grid): Wave[] | null {
+  const board = boardOf(grid);
+  const waves: Wave[] = [];
+  while (board.values.includes(0)) {
+    let candidates: Candidates = [...board.masks];
+    let steps = easiestSteps(candidates);
+    let technique = steps[0]?.technique;
+    while (steps.length > 0 && !steps[0]!.placement) {
+      candidates = eliminate(
+        candidates,
+        steps.flatMap(({ eliminations }) => eliminations),
+      );
+      steps = easiestSteps(candidates);
+      if (steps.length > 0) technique = hardestOf([technique!, steps[0]!.technique]);
+    }
+    if (steps.length === 0) return null;
+    let digits = 0;
+    for (const { placement } of steps) {
+      const { cell, digit } = placement!;
+      // Found twice if the digit has one place left in two units.
+      if (board.values[cell] !== 0) continue;
+      place(board, cell, bit(digit));
+      digits++;
+    }
+    waves.push({ technique: technique!, digits });
+  }
+  return waves;
+}
+
+/**
+ * The hardest technique each move needs for a player who always places the first of the easiest
+ * digits and then looks again, as for `technique` in the event log. Which digit comes first
+ * depends on how the puzzle is turned, so levels come from `wavesOf`. Null as there.
  */
 export function movesOf(grid: Grid): Technique[] | null {
   const values = [...grid];
@@ -62,9 +105,11 @@ export function movesOf(grid: Grid): Technique[] | null {
   return moves;
 }
 
-export function demandOf(moves: readonly Technique[]) {
-  const hardest = hardestOf(moves);
-  const advanced = moves.filter((technique) => !technique.endsWith('-single')).length;
+const isAdvanced = (technique: Technique) => !technique.endsWith('-single');
+
+export function demandOf(waves: readonly Wave[]) {
+  const hardest = hardestOf(waves.map(({ technique }) => technique));
+  const advanced = waves.filter(({ technique }) => isAdvanced(technique)).length;
   return { hardest, level: LEVEL_OF[hardest], advanced };
 }
 
@@ -73,14 +118,14 @@ export function demandOf(moves: readonly Technique[]) {
  * cannot solve the puzzle, or if it is already full.
  */
 export function describe(grid: Grid): Rating | null {
-  // Checked first because it is quicker than finding the moves.
-  const { solved, steps } = solveLogically(grid, candidatesOf(grid));
-  const moves = solved && movesOf(grid);
-  if (!moves || moves.length === 0) return null;
-  const { hardest, level, advanced } = demandOf(moves);
+  const waves = wavesOf(grid);
+  if (!waves || waves.length === 0) return null;
+  const { hardest, level, advanced } = demandOf(waves);
   const uses = TECHNIQUES.map(({ id }) => ({
     technique: id,
-    count: steps.filter((s) => s.technique === id).length,
+    count: waves
+      .filter(({ technique }) => technique === id)
+      .reduce((sum, { digits }) => sum + (isAdvanced(id) ? 1 : digits), 0),
   })).filter((u) => u.count > 0);
   return { level, hardest, advanced, uses };
 }

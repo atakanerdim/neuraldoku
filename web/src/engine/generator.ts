@@ -17,7 +17,7 @@ const EASY_CLUES = 36;
  * The same puzzle in disguise: digits renamed, rows and columns moved within and between their
  * bands, sometimes mirrored along the diagonal. The logic it needs stays the same.
  */
-function disguise(grid: Grid, random: Random): Grid {
+export function disguise(grid: Grid, random: Random): Grid {
   const names = [0, ...shuffled(DIGITS, random)];
   const lines = () =>
     shuffled([0, 1, 2], random).flatMap((band) =>
@@ -43,7 +43,6 @@ export function generate(level: Level, seed: number): Puzzle {
   const random = seededRandom(seed);
   for (;;) {
     const givens = candidate(level, random);
-    // In a disguise the engine can meet the steps in another order and count differently.
     const rating = rate(givens);
     if (rating?.level === level) return { givens, solution: solveUnique(givens)!, rating, seed };
   }

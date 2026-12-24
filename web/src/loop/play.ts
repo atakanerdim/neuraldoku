@@ -12,6 +12,7 @@ import { TECHNIQUES } from '../engine/techniques';
 import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { newRecord } from '../game/state';
+import { MODELS } from '../predict';
 import { attemptsInGame } from '../predict/attempts';
 import { chancesFor, DECISION_MODEL, untriedFor } from '../predict/decision';
 import { playGhost } from '../predict/ghost';
@@ -38,12 +39,14 @@ function candidate(level: Level, seed: number) {
  * What the picker believes about the player. `game` is the game itself: its model reads the log,
  * and every fifth puzzle tries a new technique. The others always take the puzzle closest to the
  * target. `nothing`: every player gets the average player's chances. `closest`: the game's model.
+ * `elo`: one of the models that vote in the game, alone.
  * `informed`: the yardstick in informed.ts reads the same log.
  */
 export const PICKERS = {
   game: () => chancesFor,
   nothing: () => () => chancesFor([]),
   closest: () => chancesFor,
+  elo: () => (games: readonly GameRecord[]) => chancesFor(games, MODELS.elo),
   informed: () => {
     const tracker = new InformedTracker();
     let read = 0;

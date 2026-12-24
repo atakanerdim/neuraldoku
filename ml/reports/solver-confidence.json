@@ -1,0 +1,664 @@
+{
+ "stamp": {
+  "tool": "sudoku_ml.solver.confidence",
+  "version": "0.0.0",
+  "source_md5": "0e9c0b8e89f620c80eb0c0227f95daf3",
+  "data_md5": "00d191e6361fb8d70fdc3a0a7a865cff",
+  "network_sha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
+  "python": "3.13.18",
+  "onnxruntime": "1.32.0",
+  "settings": {
+   "puzzles": 1000,
+   "seed": 6000011,
+   "steps": [
+    1,
+    2,
+    4,
+    8,
+    16
+   ],
+   "resamples": 500
+  }
+ },
+ "sets": {
+  "timed on people": {
+   "puzzles": 1533,
+   "hard": {
+    "solved": {
+     "value": 0.66862,
+     "low": 0.64545,
+     "high": 0.69145
+    },
+    "by_rounds": [
+     {
+      "rounds": "up to 6",
+      "puzzles": 230,
+      "solved": 0.90435,
+      "median_seconds": 273.5
+     },
+     {
+      "rounds": "7 or 8",
+      "puzzles": 553,
+      "solved": 0.73237,
+      "median_seconds": 318.0
+     },
+     {
+      "rounds": "9 or 10",
+      "puzzles": 381,
+      "solved": 0.60892,
+      "median_seconds": 372.0
+     },
+     {
+      "rounds": "11 or more",
+      "puzzles": 231,
+      "solved": 0.51082,
+      "median_seconds": 442.0
+     },
+     {
+      "rounds": "singles are not enough",
+      "puzzles": 138,
+      "solved": 0.44928,
+      "median_seconds": 654.0
+     }
+    ],
+    "points_to_failure": {
+     "rounds of singles": {
+      "value": 0.68008,
+      "low": 0.6558,
+      "high": 0.70683
+     },
+     "empty cells": {
+      "value": 0.56124,
+      "low": 0.52998,
+      "high": 0.58903
+     },
+     "possible digits per empty cell": {
+      "value": 0.61955,
+      "low": 0.58987,
+      "high": 0.647
+     },
+     "time of people": {
+      "value": 0.61523,
+      "low": 0.58356,
+      "high": 0.64412
+     }
+    },
+    "by_wait_of_the_cell": [
+     {
+      "wait": 1,
+      "cells": 13208,
+      "right_first_step": 0.98577,
+      "right_last_step": 0.99886
+     },
+     {
+      "wait": 2,
+      "cells": 11149,
+      "right_first_step": 0.93425,
+      "right_last_step": 0.99139
+     },
+     {
+      "wait": 3,
+      "cells": 9803,
+      "right_first_step": 0.84138,
+      "right_last_step": 0.97766
+     },
+     {
+      "wait": 4,
+      "cells": 9313,
+      "right_first_step": 0.71824,
+      "right_last_step": 0.95061
+     },
+     {
+      "wait": 5,
+      "cells": 8953,
+      "right_first_step": 0.61365,
+      "right_last_step": 0.90774
+     },
+     {
+      "wait": 6,
+      "cells": 7785,
+      "right_first_step": 0.55196,
+      "right_last_step": 0.85896
+     },
+     {
+      "wait": 7,
+      "cells": 6147,
+      "right_first_step": 0.517,
+      "right_last_step": 0.81129
+     },
+     {
+      "wait": 8,
+      "cells": 4363,
+      "right_first_step": 0.49966,
+      "right_last_step": 0.77836
+     },
+     {
+      "wait": 9,
+      "cells": 2914,
+      "right_first_step": 0.47701,
+      "right_last_step": 0.74434
+     },
+     {
+      "wait": 10,
+      "cells": 1826,
+      "right_first_step": 0.44195,
+      "right_last_step": 0.72289
+     },
+     {
+      "wait": 11,
+      "cells": 1034,
+      "right_first_step": 0.46132,
+      "right_last_step": 0.69729
+     },
+     {
+      "wait": 12,
+      "cells": 462,
+      "right_first_step": 0.40476,
+      "right_last_step": 0.68182
+     },
+     {
+      "wait": 13,
+      "cells": 207,
+      "right_first_step": 0.42512,
+      "right_last_step": 0.70531
+     },
+     {
+      "wait": 14,
+      "cells": 83,
+      "right_first_step": 0.3253,
+      "right_last_step": 0.59036
+     },
+     {
+      "wait": 15,
+      "cells": 40,
+      "right_first_step": 0.375,
+      "right_last_step": 0.6
+     },
+     {
+      "wait": 16,
+      "cells": 22,
+      "right_first_step": 0.54545,
+      "right_last_step": 0.68182
+     },
+     {
+      "wait": 17,
+      "cells": 12,
+      "right_first_step": 0.41667,
+      "right_last_step": 0.58333
+     },
+     {
+      "wait": 18,
+      "cells": 2,
+      "right_first_step": 1.0,
+      "right_last_step": 1.0
+     },
+     {
+      "wait": 99,
+      "cells": 4223,
+      "right_first_step": 0.5058,
+      "right_last_step": 0.71134
+     }
+    ],
+    "points_to_slow_people": {
+     "rounds of singles": {
+      "value": 0.78533,
+      "low": 0.76088,
+      "high": 0.81118
+     },
+     "empty cells": {
+      "value": 0.59099,
+      "low": 0.56406,
+      "high": 0.62062
+     },
+     "possible digits per empty cell": {
+      "value": 0.59163,
+      "low": 0.55982,
+      "high": 0.62427
+     }
+    },
+    "solved_by_quarter_of_human_time": [
+     0.7859,
+     0.69291,
+     0.64829,
+     0.54897
+    ],
+    "failed_and_slow": {
+     "puzzles": 220,
+     "if_unrelated": 168.3392
+    }
+   },
+   "knows": {
+    "by_step": [
+     {
+      "step": 1,
+      "says": 0.70916,
+      "right": 0.71945
+     },
+     {
+      "step": 2,
+      "says": 0.82543,
+      "right": 0.84003
+     },
+     {
+      "step": 4,
+      "says": 0.88548,
+      "right": 0.88732
+     },
+     {
+      "step": 8,
+      "says": 0.89809,
+      "right": 0.89932
+     },
+     {
+      "step": 16,
+      "says": 0.90102,
+      "right": 0.9032
+     }
+    ],
+    "by_confidence": [
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "cells": 31,
+      "says": 0.27538,
+      "right": 0.16129
+     },
+     {
+      "from": 0.3,
+      "to": 0.4,
+      "cells": 299,
+      "says": 0.36172,
+      "right": 0.33779
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "cells": 906,
+      "says": 0.4575,
+      "right": 0.39735
+     },
+     {
+      "from": 0.5,
+      "to": 0.6,
+      "cells": 1538,
+      "says": 0.55136,
+      "right": 0.48765
+     },
+     {
+      "from": 0.6,
+      "to": 0.7,
+      "cells": 2196,
+      "says": 0.65359,
+      "right": 0.54189
+     },
+     {
+      "from": 0.7,
+      "to": 0.8,
+      "cells": 4551,
+      "says": 0.75731,
+      "right": 0.69238
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "cells": 15185,
+      "says": 0.86212,
+      "right": 0.85314
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "cells": 56840,
+      "says": 0.95219,
+      "right": 0.97009
+     }
+    ],
+    "on_solved_boards": {
+     "says": 0.93241,
+     "right": 1.0
+    },
+    "on_wrong_boards": {
+     "says": 0.8381,
+     "right": 0.70917
+    },
+    "lowest_confidence_points_to_wrong_boards": {
+     "value": 0.99438,
+     "low": 0.9914,
+     "high": 0.99718
+    },
+    "confidence_points_to_right_cells_of_a_wrong_board": {
+     "value": 0.77307,
+     "low": 0.76356,
+     "high": 0.78289
+    },
+    "every_cell_above": [
+     {
+      "above": 0.5,
+      "boards": 0.68232,
+      "wrong": 35,
+      "right": 0.96654
+     },
+     {
+      "above": 0.8,
+      "boards": 0.25962,
+      "wrong": 0,
+      "right": 1.0
+     },
+     {
+      "above": 0.9,
+      "boards": 0.00196,
+      "wrong": 0,
+      "right": 1.0
+     }
+    ]
+   }
+  },
+  "generated": {
+   "puzzles": 1000,
+   "hard": {
+    "solved": {
+     "value": 0.533,
+     "low": 0.502,
+     "high": 0.565
+    },
+    "by_rounds": [
+     {
+      "rounds": "up to 6",
+      "puzzles": 295,
+      "solved": 0.95932
+     },
+     {
+      "rounds": "7 or 8",
+      "puzzles": 61,
+      "solved": 0.7541
+     },
+     {
+      "rounds": "9 or 10",
+      "puzzles": 91,
+      "solved": 0.36264
+     },
+     {
+      "rounds": "11 or more",
+      "puzzles": 188,
+      "solved": 0.3617
+     },
+     {
+      "rounds": "singles are not enough",
+      "puzzles": 365,
+      "solved": 0.28219
+     }
+    ],
+    "points_to_failure": {
+     "rounds of singles": {
+      "value": 0.8109,
+      "low": 0.78382,
+      "high": 0.836
+     },
+     "empty cells": {
+      "value": 0.81376,
+      "low": 0.78764,
+      "high": 0.84
+     },
+     "possible digits per empty cell": {
+      "value": 0.82495,
+      "low": 0.79701,
+      "high": 0.84876
+     }
+    },
+    "by_wait_of_the_cell": [
+     {
+      "wait": 1,
+      "cells": 9934,
+      "right_first_step": 0.99003,
+      "right_last_step": 0.99789
+     },
+     {
+      "wait": 2,
+      "cells": 6746,
+      "right_first_step": 0.9536,
+      "right_last_step": 0.98814
+     },
+     {
+      "wait": 3,
+      "cells": 4422,
+      "right_first_step": 0.85391,
+      "right_last_step": 0.96563
+     },
+     {
+      "wait": 4,
+      "cells": 3131,
+      "right_first_step": 0.71766,
+      "right_last_step": 0.9291
+     },
+     {
+      "wait": 5,
+      "cells": 2449,
+      "right_first_step": 0.61862,
+      "right_last_step": 0.86974
+     },
+     {
+      "wait": 6,
+      "cells": 2013,
+      "right_first_step": 0.56036,
+      "right_last_step": 0.81123
+     },
+     {
+      "wait": 7,
+      "cells": 1814,
+      "right_first_step": 0.53087,
+      "right_last_step": 0.75303
+     },
+     {
+      "wait": 8,
+      "cells": 1676,
+      "right_first_step": 0.50477,
+      "right_last_step": 0.70585
+     },
+     {
+      "wait": 9,
+      "cells": 1416,
+      "right_first_step": 0.45904,
+      "right_last_step": 0.67585
+     },
+     {
+      "wait": 10,
+      "cells": 1158,
+      "right_first_step": 0.45509,
+      "right_last_step": 0.65976
+     },
+     {
+      "wait": 11,
+      "cells": 909,
+      "right_first_step": 0.44884,
+      "right_last_step": 0.64246
+     },
+     {
+      "wait": 12,
+      "cells": 608,
+      "right_first_step": 0.40789,
+      "right_last_step": 0.6102
+     },
+     {
+      "wait": 13,
+      "cells": 377,
+      "right_first_step": 0.42175,
+      "right_last_step": 0.59151
+     },
+     {
+      "wait": 14,
+      "cells": 252,
+      "right_first_step": 0.44444,
+      "right_last_step": 0.57937
+     },
+     {
+      "wait": 15,
+      "cells": 168,
+      "right_first_step": 0.34524,
+      "right_last_step": 0.58929
+     },
+     {
+      "wait": 16,
+      "cells": 81,
+      "right_first_step": 0.44444,
+      "right_last_step": 0.7037
+     },
+     {
+      "wait": 17,
+      "cells": 21,
+      "right_first_step": 0.28571,
+      "right_last_step": 0.47619
+     },
+     {
+      "wait": 18,
+      "cells": 8,
+      "right_first_step": 0.5,
+      "right_last_step": 0.5
+     },
+     {
+      "wait": 19,
+      "cells": 6,
+      "right_first_step": 0.33333,
+      "right_last_step": 0.83333
+     },
+     {
+      "wait": 20,
+      "cells": 1,
+      "right_first_step": 1.0,
+      "right_last_step": 1.0
+     },
+     {
+      "wait": 99,
+      "cells": 14691,
+      "right_first_step": 0.50031,
+      "right_last_step": 0.63515
+     }
+    ]
+   },
+   "knows": {
+    "by_step": [
+     {
+      "step": 1,
+      "says": 0.71648,
+      "right": 0.69976
+     },
+     {
+      "step": 2,
+      "says": 0.80727,
+      "right": 0.77951
+     },
+     {
+      "step": 4,
+      "says": 0.8595,
+      "right": 0.81114
+     },
+     {
+      "step": 8,
+      "says": 0.87542,
+      "right": 0.82045
+     },
+     {
+      "step": 16,
+      "says": 0.8786,
+      "right": 0.82153
+     }
+    ],
+    "by_confidence": [
+     {
+      "from": 0.2,
+      "to": 0.3,
+      "cells": 50,
+      "says": 0.27486,
+      "right": 0.34
+     },
+     {
+      "from": 0.3,
+      "to": 0.4,
+      "cells": 451,
+      "says": 0.36062,
+      "right": 0.27716
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "cells": 1011,
+      "says": 0.46001,
+      "right": 0.36696
+     },
+     {
+      "from": 0.5,
+      "to": 0.6,
+      "cells": 1705,
+      "says": 0.55183,
+      "right": 0.4434
+     },
+     {
+      "from": 0.6,
+      "to": 0.7,
+      "cells": 2281,
+      "says": 0.65337,
+      "right": 0.49671
+     },
+     {
+      "from": 0.7,
+      "to": 0.8,
+      "cells": 4015,
+      "says": 0.75601,
+      "right": 0.57584
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "cells": 10389,
+      "says": 0.85915,
+      "right": 0.75378
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "cells": 31979,
+      "says": 0.95528,
+      "right": 0.94052
+     }
+    ],
+    "on_solved_boards": {
+     "says": 0.94078,
+     "right": 1.0
+    },
+    "on_wrong_boards": {
+     "says": 0.81706,
+     "right": 0.64488
+    },
+    "lowest_confidence_points_to_wrong_boards": {
+     "value": 0.99716,
+     "low": 0.99432,
+     "high": 0.99902
+    },
+    "confidence_points_to_right_cells_of_a_wrong_board": {
+     "value": 0.73617,
+     "low": 0.72726,
+     "high": 0.74509
+    },
+    "every_cell_above": [
+     {
+      "above": 0.5,
+      "boards": 0.537,
+      "wrong": 11,
+      "right": 0.97952
+     },
+     {
+      "above": 0.8,
+      "boards": 0.321,
+      "wrong": 0,
+      "right": 1.0
+     },
+     {
+      "above": 0.9,
+      "boards": 0.123,
+      "wrong": 0,
+      "right": 1.0
+     }
+    ]
+   }
+  }
+ }
+}

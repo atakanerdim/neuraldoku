@@ -1,6 +1,6 @@
 /** Picks a puzzle: by level, or by the player's chance of success with each technique. */
 import type { Level } from './difficulty';
-import { LEVELS, movesOf, rate } from './difficulty';
+import { LEVELS, rate, wavesOf } from './difficulty';
 import { generate } from './generator';
 import type { Puzzle } from './generator';
 import { parseGrid } from './grid';
@@ -29,9 +29,9 @@ export const CANDIDATES_PER_LEVEL = 3;
 
 /** The techniques a puzzle demands when placing digits. */
 export function demandsOf(givens: Grid): Set<Technique> {
-  const moves = movesOf(givens);
-  if (!moves) throw new Error('The known techniques do not solve this puzzle');
-  return new Set(moves);
+  const waves = wavesOf(givens);
+  if (!waves) throw new Error('The known techniques do not solve this puzzle');
+  return new Set(waves.map(({ technique }) => technique));
 }
 
 type Demands = Iterable<Technique>;

@@ -3,14 +3,15 @@
  * for a hard or expert puzzle takes too long to wait for, but not longer than a game.
  */
 import type { FreshPuzzle } from '../engine/choose';
-import { LEVELS } from '../engine/difficulty';
-import type { Level } from '../engine/difficulty';
+import { LEVELS, rate } from '../engine/difficulty';
+import { parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
+import type { SearchedLevel } from '../engine/search';
 
 const KEY = 'neuraldoku-stock';
 
 /** The levels that need a search; easy and Easy+ puzzles are made on the spot. */
-export const STOCKED: readonly Level[] = ['medium', 'hard', 'expert'];
+export const STOCKED: readonly SearchedLevel[] = ['medium', 'hard', 'expert'];
 
 /** Puzzles kept per level: as many as "Pick for me" compares. */
 export const STOCK_SIZE = 3;
@@ -50,17 +51,22 @@ export const removeFromStock = (used: string) =>
   saveStock(loadStock().filter(({ givens }) => givens !== used));
 
 /** The level with the fewest puzzles, the quicker one on a tie; null if nothing is missing. */
-export function nextMissing(stock: readonly FreshPuzzle[]): Level | null {
-  const sizeOf = (level: Level) => stock.filter((p) => p.level === level).length;
+export function nextMissing(stock: readonly FreshPuzzle[]): SearchedLevel | null {
+  const sizeOf = (level: SearchedLevel) => stock.filter((p) => p.level === level).length;
   const level = STOCKED.reduce((a, b) => (sizeOf(b) < sizeOf(a) ? b : a));
   return sizeOf(level) < STOCK_SIZE ? level : null;
 }
 
 let searching = false;
 
+/** Drops puzzles that an earlier version saved and that no longer fit their level. */
+const pruneStock = () =>
+  saveStock(loadStock().filter(({ level, givens }) => rate(parseGrid(givens))?.level === level));
+
 /** Fills the stock one puzzle at a time in a worker, which stops when nothing is missing. */
 export function fillStock() {
   if (searching) return;
+  pruneStock();
   const first = nextMissing(loadStock());
   if (!first) return;
   let worker: Worker;
@@ -72,7 +78,7 @@ export function fillStock() {
     return; // Without a worker the game plays from the bank.
   }
   searching = true;
-  const ask = (level: Level) => worker.postMessage({ level, seed: randomSeed() });
+  const ask = (level: SearchedLevel) => worker.postMessage({ level, seed: randomSeed() });
   const stop = () => {
     worker.terminate();
     searching = false;
