@@ -40,7 +40,11 @@ test('once installed, the whole site works without a server', async ({ page }) =
   await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 60_000 });
 });
 
-test('Chrome finds nothing that keeps the site from being installed', async ({ page }) => {
+test('Chrome finds nothing that keeps the site from being installed', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chrome can be asked this.');
   await page.goto('/');
   const cdp = await page.context().newCDPSession(page);
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');

@@ -21,21 +21,22 @@ const COVERAGE = 0.95;
  * Moves are treated as independent once their chances are given.
  */
 export function expectedRange(chances: readonly number[]): { low: number; high: number } {
-  // distribution[k]: chance of exactly k successes in the attempts so far.
-  let distribution = [1];
-  for (const chance of chances) {
-    const next = [...distribution, 0];
-    for (let k = 0; k < next.length; k++) {
-      next[k] = (distribution[k] ?? 0) * (1 - chance) + (distribution[k - 1] ?? 0) * chance;
+  // distribution[k]: chance of exactly k successes in the attempts so far. One array is updated in
+  // place, from the top down, because a long history makes this loop run millions of times.
+  const n = chances.length;
+  const distribution = new Float64Array(n + 1);
+  distribution[0] = 1;
+  chances.forEach((chance, attempts) => {
+    for (let k = attempts + 1; k > 0; k--) {
+      distribution[k] = distribution[k]! * (1 - chance) + distribution[k - 1]! * chance;
     }
-    distribution = next;
-  }
+    distribution[0]! *= 1 - chance;
+  });
   const tail = (1 - COVERAGE) / 2;
-  const firstBeyondTail = (probabilities: readonly number[]) => {
+  const firstBeyondTail = (probabilities: Float64Array) => {
     let sum = 0;
     return probabilities.findIndex((p) => (sum += p) > tail);
   };
-  const n = chances.length;
   return {
     low: firstBeyondTail(distribution) / n,
     high: (n - firstBeyondTail(distribution.toReversed())) / n,

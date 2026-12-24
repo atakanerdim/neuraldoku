@@ -8,10 +8,22 @@ export default defineConfig({
   use: {
     baseURL: url,
     trace: 'retain-on-failure',
-    // Points to an installed Chromium where Playwright cannot download its own browser.
-    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Points to an installed Chromium where Playwright cannot download its own browser.
+        launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+      },
+    },
+    // The engines of Firefox and Safari. "iphone" is Safari's engine with a phone's screen and
+    // touch, not a real iPhone.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', use: { ...devices['iPhone 13'] } },
+  ],
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url,

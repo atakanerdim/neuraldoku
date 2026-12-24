@@ -6,6 +6,7 @@
 - All checks (format, lint, types, tests, build): `./scripts/check.sh`
 - Development server: `cd web && npm run dev`
 - Browser test: `cd web && npm run test:e2e`. If Playwright's browser is missing, first run `npx playwright install chromium`. To use a browser you already have, set `CHROMIUM_PATH`.
+- The same test in the engines of Firefox and Safari: `.github/workflows/browsers.yml`, started by hand, or `npx playwright install firefox webkit` and `npx playwright test --project=firefox --project=webkit --project=iphone`. Playwright's WebKit is Safari's engine, not a real iPhone.
 - Phone layouts, upright and on its side: tested in `web/e2e/phone.spec.ts`.
 - Event log format: `web/src/game/events.ts`; sample shared with `ml/`: `shared/event-log-sample.json`.
 - Counting rule (log → attempts): `web/src/predict/attempts.ts` and `ml/src/sudoku_ml/event_log.py`; both are tested on `shared/counting-rules-sample.json`, written by hand.
