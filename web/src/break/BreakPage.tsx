@@ -310,6 +310,8 @@ function Failure({ givens, solution, inGame, onPlay, onEase, onBack }: FailurePr
     () => (rating ? [] : playableWithOneMore(givens, solution)),
     [rating, givens, solution],
   );
+  /** The game is about to open. A second press would start another one. */
+  const [starting, setStarting] = useState(false);
   return (
     <section aria-labelledby="your-turn" className={styles.turn}>
       <h2 id="your-turn">{rating ? 'Can you solve it?' : 'Too hard to play here'}</h2>
@@ -325,7 +327,11 @@ function Failure({ givens, solution, inGame, onPlay, onEase, onBack }: FailurePr
           <button
             type="button"
             className="primary big"
-            onClick={() => onPlay({ givens, solution, rating, seed: 0 })}
+            disabled={starting}
+            onClick={() => {
+              setStarting(true);
+              onPlay({ givens, solution, rating, seed: 0 });
+            }}
           >
             {inGame ? 'Leave your game and play this' : 'Play it yourself'}
           </button>
