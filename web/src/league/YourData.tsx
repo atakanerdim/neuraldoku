@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GameStore } from '../game/storage';
 import { saveFile } from '../platform/files';
+import { ComeBack } from './ComeBack';
 import styles from './League.module.css';
 import { NOTICE } from './notice';
 import { ask, codeOf, leaveLeague, signOut } from './server';
@@ -35,6 +36,11 @@ export function YourData({ store }: { store: GameStore }) {
     <main className={`page ${styles.text}`}>
       <h1>Your league data</h1>
       {trouble && <p role="alert">{sentenceFor(trouble)}</p>}
+      {me === null && (
+        <div className="actions">
+          <ComeBack />
+        </div>
+      )}
       {me && (
         <>
           <p>

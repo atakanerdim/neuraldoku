@@ -9,7 +9,8 @@ import { NOTICE } from './notice';
 import { CONSENT_VERSION, NEEDED } from './rules';
 import type { LeagueGame, Me } from './server';
 
-const WEEK = 7 * 24 * 3_600_000;
+const DAY = 24 * 3_600_000;
+const WEEK = 7 * DAY;
 const PUZZLE = generate('easy', 5);
 /** How long the server's clock has been running when it gives out the game. */
 const RUNNING = 65_000;
@@ -22,7 +23,8 @@ class FakeServer {
   readonly code = `code-${++servers}`;
   readonly game = `game-${servers}`;
   online = true;
-  isOver = false;
+  /** How long ago the season ended. */
+  over: number | null = null;
   me: Me = {
     nick: null,
     hidden: false,
@@ -32,6 +34,7 @@ class FakeServer {
     games: [],
     places: { week: null, season: null },
   };
+  overview: Record<string, object[]> = { waiting: [], leading: [], rejected: [], reports: [] };
   readonly asked: { route: string; body: Record<string, unknown>; session: string | null }[] = [];
   /** Route → the error it gives. */
   readonly refusals = new Map<string, string>();
@@ -73,11 +76,11 @@ class FakeServer {
         return {
           season: {
             startsAt: Date.now() - WEEK - 1000,
-            endsAt: Date.now() + (this.isOver ? -1000 : WEEK),
+            endsAt: Date.now() + (this.over === null ? WEEK : -this.over),
             weeks: 4,
             week: 2,
           },
-          week: this.isOver ? 0 : 2,
+          week: this.over === null ? 2 : 0,
           madeAt: Date.now(),
           players: 2,
           rows: [
@@ -93,6 +96,8 @@ class FakeServer {
         }
         return { id, level: 'easy', givens: formatGrid(PUZZLE.givens), ms: RUNNING };
       }
+      case 'GET /owner':
+        return this.overview;
       default:
         return {};
     }
@@ -166,13 +171,62 @@ test('a visitor sees the ranking and is asked nothing', async () => {
 });
 
 test('once the season is over, the page shows its ranking and asks nobody to join', async () => {
-  server.isOver = true;
+  server.over = 1000;
   await open();
   expect(await screen.findByText(/^The season ended on/)).toBeInTheDocument();
   expect(screen.getByText('The season is over. Thank you for playing!')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Season', pressed: true })).toBeInTheDocument();
   expect(screen.queryByText(/^New results appear/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Join the league' })).not.toBeInTheDocument();
+});
+
+test('after the season, players can still sign in to their data until it is deleted', async () => {
+  server.over = 29 * DAY;
+  server.me.nick = 'Zoe';
+  await open();
+  await press('I have joined before');
+  fireEvent.click(await screen.findByRole('link', { name: 'Your data and signing out' }));
+  expect(await screen.findByRole('button', { name: 'Download my data' })).toBeInTheDocument();
+  expect(server.bodies('POST /sign-in')).toEqual([{ consent: null }]);
+});
+
+test('a month after the season there is nothing left to sign in to', async () => {
+  server.over = 30 * DAY;
+  await open();
+  await screen.findByText(/^The season ended on/);
+  expect(screen.queryByRole('button', { name: 'I have joined before' })).not.toBeInTheDocument();
+});
+
+test('the page with a player’s data offers to sign in again', async () => {
+  localStorage.setItem('neuraldoku-league-session', 'old');
+  server.refusals.set('GET /me', 'signed_out');
+  await open('#league/you');
+  expect(await screen.findByRole('button', { name: 'I have joined before' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('You are signed out');
+});
+
+test('signing out works without a connection, but not for other devices', async () => {
+  await openSignedIn();
+  act(() => void (window.location.hash = '#league/you'));
+  const everywhere = await screen.findByRole('button', { name: 'Sign out on all devices' });
+  server.online = false;
+  fireEvent.click(everywhere);
+  expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached');
+  expect(localStorage.getItem('neuraldoku-league-session')).toBe('session-1');
+  await press('Sign out');
+  await screen.findByRole('heading', { name: 'League' });
+  expect(localStorage.getItem('neuraldoku-league-session')).toBeNull();
+});
+
+test('the owner can turn down a game that counts', async () => {
+  const game = { week: 2, slot: 2, ms: 600_000, hints: 0, moves: '[[4,"p",0,1]]', usual: 1500 };
+  server.overview.leading = [{ ...game, id: 'g1', nick: 'Eve' }];
+  localStorage.setItem('neuraldoku-league-session', 'session-1');
+  await open('#league/owner');
+  expect(await screen.findByText('Eve')).toBeInTheDocument();
+  expect(screen.getByText(/week 2, Medium: 10:00 with no hints/)).toHaveTextContent('25:00');
+  await press('Turn it down');
+  await waitFor(() => expect(server.bodies('POST /owner/games/g1')).toEqual([{ counts: false }]));
 });
 
 test('joining needs five boxes, none of them ticked beforehand, and then a nickname', async () => {

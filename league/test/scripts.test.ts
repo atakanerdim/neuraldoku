@@ -4,7 +4,7 @@ import { formatGrid } from '../../web/src/engine/grid';
 import { replay } from '../../web/src/game/state';
 import { attemptsInGame } from '../../web/src/predict/attempts';
 import { toRecords } from '../scripts/records';
-import type { ModelGames } from '../scripts/records';
+import type { ModelGame } from '../scripts/records';
 import { seasonSql } from '../scripts/season';
 import { secretsFrom } from '../scripts/secrets';
 import { CONSENT, DAY, League, START, WEEK } from './league';
@@ -54,11 +54,10 @@ test('league games become records that the models can be measured on', async () 
 
   league.now = START + WEEK + 8 * DAY;
   await league.cleanUp();
-  const given: ModelGames = {
-    games: await league.all('SELECT * FROM model_game ORDER BY model_number, number'),
-    withdrawn: [],
-  };
-  const { games } = toRecords(given, new Date(league.now));
+  const copies = await league.all<ModelGame>(
+    'SELECT * FROM model_game ORDER BY model_number, number',
+  );
+  const { games } = toRecords(copies, new Date(league.now));
   expect(games).toHaveLength(3);
 
   const played = games.find((game) => game.puzzle.givens === givens)!;
@@ -78,10 +77,6 @@ test('league games become records that the models can be measured on', async () 
   // In the order of playing, and without saying when.
   expect(half.startedAt > played.startedAt).toBe(true);
   expect(played.startedAt).toMatch(/^1970/);
-
-  const later = toRecords({ ...given, withdrawn: [played.player] }, new Date(league.now));
-  expect(later.games.map((game) => game.player)).not.toContain(played.player);
-  expect(later.games).toHaveLength(1);
 });
 
 test("the server's secrets come from Google's file and keep the fingerprint key", () => {

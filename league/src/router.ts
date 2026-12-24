@@ -3,7 +3,7 @@ import type { Context } from './env';
 import { Refusal } from './env';
 import { end, start } from './games';
 import { chooseNick } from './nickname';
-import { decide, hideNick, modelGames, onlyOwner, waiting } from './owner';
+import { decide, hideNick, modelGames, onlyOwner, overview } from './owner';
 import { download, leave, playerIn, profile, report, signOut } from './players';
 import { ranking } from './ranking';
 import { agreeToModels, beginSignIn, finishSignIn, join, returnFromGoogle } from './signIn';
@@ -27,13 +27,14 @@ async function bodyOf(request: Request): Promise<Record<string, unknown>> {
 
 /**
  * Visitors behind one address share the limit. The address is only used as a key, in memory. An
- * IPv6 connection has countless addresses, which share their first half.
+ * IPv6 connection has countless addresses, which share their first half. `what`: each has a limit
+ * of its own, so that those who only look at the ranking do not keep others from playing.
  */
-async function limit(request: Request, { env }: Context) {
+async function limit(request: Request, { env }: Context, what: 'ranking' | 'rest') {
   const address = request.headers.get('CF-Connecting-IP') ?? '';
   const start = [...address.split('::')[0]!.split(':'), '0', '0', '0', '0'];
   const key = address.includes(':') ? start.slice(0, 4).join(':') : address;
-  if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) {
+  if (env.LIMITER && !(await env.LIMITER.limit({ key: `${what} ${key}` })).success) {
     throw new Refusal(429, 'too_many_requests');
   }
 }
@@ -44,8 +45,9 @@ async function route(request: Request, context: Context): Promise<unknown> {
   const name = `${request.method} ${url.pathname.replace(ID, '/:id')}`;
   const back = `${url.origin}/sign-in/back`;
 
-  if (name === 'GET /ranking') return ranking(context, url.searchParams);
-  await limit(request, context);
+  const isRanking = name === 'GET /ranking';
+  await limit(request, context, isRanking ? 'ranking' : 'rest');
+  if (isRanking) return ranking(context, url.searchParams);
   switch (name) {
     case 'POST /sign-in':
       return beginSignIn(context, back, await bodyOf(request));
@@ -69,7 +71,7 @@ async function route(request: Request, context: Context): Promise<unknown> {
     case 'POST /me/sign-out':
       return signOut(context, player, request, (await bodyOf(request)).everywhere === true);
     case 'POST /me/nick':
-      return chooseNick(context, player.id, (await bodyOf(request)).nick);
+      return chooseNick(context, player, (await bodyOf(request)).nick);
     case 'POST /me/consent': {
       const consent = readConsent(await bodyOf(request));
       await join(context, player.id, consent!);
@@ -86,11 +88,11 @@ async function route(request: Request, context: Context): Promise<unknown> {
       return end(context, player, id, await bodyOf(request));
   }
 
-  if (url.pathname.startsWith('/owner/')) {
+  if (/^\/owner(\/|$)/.test(url.pathname)) {
     onlyOwner(player);
     switch (name) {
-      case 'GET /owner/waiting':
-        return waiting(context);
+      case 'GET /owner':
+        return overview(context);
       case 'GET /owner/model-games':
         return modelGames(context);
       case 'POST /owner/games/:id':

@@ -37,18 +37,20 @@ export const NOTICE: Record<Language, Notice> = {
       {
         title: 'What data?',
         items: [
-          'The nickname you choose',
+          'The nickname you choose. If someone reports it: who reported it, and whether it was hidden',
           'An irreversible fingerprint of your Google account number',
           'When your league games start and end, the hints you open and your moves (cell, digit, second)',
+          'Whether a game looked copied from a solving program, and whether it was allowed or turned down',
+          'For each device you sign in on: an irreversible fingerprint of its sign-in, and when that ends',
           'When you gave each consent, and the version of this text',
         ],
         after:
-          'When you sign in, Google also sends us details such as your e-mail address; these are not kept. We do not ask for your real name, phone number or location.',
+          'When you sign in, Google also sends us details such as your e-mail address; these are not kept. We do not ask for your real name, phone number or location. Your browser keeps the sign-in until you sign out.',
       },
       {
         title: 'Why?',
         items: [
-          'League: to recognise you, to work out the ranking, to publish the result and to check for cheating.',
+          'League: to recognise you, to work out the ranking, to publish the result and to check for cheating. A program marks games that look copied. They count only if the controller lets them; the controller can also turn down other games.',
           'Only if you separately agree, model measurement: to measure how well the game’s AI models predict players.',
         ],
       },
@@ -58,13 +60,14 @@ export const NOTICE: Record<Language, Notice> = {
       },
       {
         title: 'Who sees it?',
-        text: 'Everyone on the internet can see your nickname, the number of puzzles you solved, your number of hints and your time. Only the controller sees your moves. The data is not sold and not used for advertising.',
+        text: 'Everyone on the internet can see your nickname, the number of puzzles you solved, your number of hints and your time. Only the controller sees your moves. The copy for model measurement does not hold your nickname, but someone who knows your times could recognise you in it. That is why it is never published. The data is not sold and not used for advertising.',
       },
       {
         title: 'Which companies are involved?',
         items: [
           'Cloudflare: the server and the database. The database is in the European Union. Cloudflare also processes your IP address when you connect and keeps it in its own logs for a limited time; those logs may also be processed in the United States. The game does not store your IP address.',
           'Google: because you sign in with it, it learns that you signed in to this game. We do not send it your nickname or your games.',
+          'GitHub: the pages of the game, this one included, are on its servers. It logs the IP address of every visitor for security. It gets nothing from the league.',
         ],
       },
       {
@@ -75,9 +78,9 @@ export const NOTICE: Record<Language, Notice> = {
         title: 'For how long?',
         items: [
           'Your moves: deleted 7 days after the week closes.',
-          'Your nickname, results, account fingerprint and consent records: deleted 30 days after the season ends. If a new season opens in that time and you agree, you go on with the same nickname.',
+          'Everything else in the list above: deleted 30 days after the season ends. Until then you can sign in, download your data and delete it. If a new season opens in that time and you agree, you go on with the same nickname.',
           'The temporary codes of a sign-in: valid for 10 minutes, deleted by the next day.',
-          'If you agreed to model measurement, those moves are kept for 12 months on the controller’s computer under a random number instead of your nickname.',
+          'If you agreed to model measurement, a copy of your moves stays on the server under a random number instead of your nickname. It is deleted 30 days after the season ends as well. To measure, the controller loads it onto their own computer and deletes it there within 30 days, and never later than on the server.',
           'Deleted data stays in Cloudflare’s backup for up to 7 more days.',
         ],
       },
@@ -96,7 +99,7 @@ export const NOTICE: Record<Language, Notice> = {
       },
       {
         title: 'If you change your mind',
-        text: 'You can withdraw consent at any time; what was done before stays lawful. If you withdraw the league consent, your nickname and results are deleted at once, you leave the ranking, and you cannot join this season again with the same account. If you withdraw only the model consent, you stay in the league. We cannot take back screenshots that others took of the ranking, or published overall results that show no single person.',
+        text: 'You can withdraw consent at any time; what was done before stays lawful. If you withdraw the league consent, your nickname and results are deleted at once, you leave the ranking, and you cannot join this season again with the same account. If you withdraw only the model consent, you stay in the league. In both cases the copy for model measurement is deleted from the server at once and from the controller’s computer within 30 days. We cannot take back screenshots that others took of the ranking, or published overall results that show no single person.',
       },
       {
         title: 'If you do not join',
@@ -115,7 +118,7 @@ export const NOTICE: Record<Language, Notice> = {
       abroad:
         'I have read the risks. I give my explicit consent to my data being processed on servers abroad of the companies named above.',
       models:
-        'I give my explicit consent to my league moves being used for 12 months, without my nickname, to measure the game’s AI models. Reports publish only overall results that show no single person.',
+        'I give my explicit consent to a copy of my league moves being kept without my nickname until 30 days after the season ends, and being used to measure the game’s AI models. Reports publish only overall results that show no single person.',
     },
     missing: 'To join, tick the first five boxes. The last one is up to you.',
     signIn: 'Sign in with Google',
@@ -132,18 +135,20 @@ export const NOTICE: Record<Language, Notice> = {
       {
         title: 'Hangi veriler?',
         items: [
-          'Seçtiğin nick',
+          'Seçtiğin nick. Biri onu bildirirse kimin bildirdiği ve nickin gizlenip gizlenmediği',
           'Google hesap numaranın geri çevrilemeyen özeti',
           'Yarışma oyunlarının başlama ve bitiş anı, açtığın ipuçları ve hamlelerin (hücre, rakam, saniye)',
+          'Bir oyunun çözücü programdan kopyalanmış görünüp görünmediği, kabul mü ret mi edildiği',
+          'Giriş yaptığın her cihaz için girişin geri çevrilemeyen özeti ve ne zaman biteceği',
           'Verdiğin onayların zamanı ve metnin sürümü',
         ],
         after:
-          'Google girişte bize e-posta adresin gibi bilgiler de gönderir; bunlar saklanmaz. Gerçek adını, telefonunu ve konumunu istemiyoruz.',
+          'Google girişte bize e-posta adresin gibi bilgiler de gönderir; bunlar saklanmaz. Gerçek adını, telefonunu ve konumunu istemiyoruz. Tarayıcın, sen çıkış yapana kadar girişini saklar.',
       },
       {
         title: 'Neden?',
         items: [
-          'Yarışma: seni tanımak, sıralamayı hesaplamak, sonucu yayımlamak ve hileyi kontrol etmek.',
+          'Yarışma: seni tanımak, sıralamayı hesaplamak, sonucu yayımlamak ve hileyi kontrol etmek. Kopyalanmış görünen oyunları bir program işaretler. Bunlar ancak veri sorumlusu kabul ederse sayılır; veri sorumlusu başka oyunları da geri çevirebilir.',
           'Yalnız ayrıca izin verirsen, model ölçümü: oyunun yapay zekâ modellerinin oyuncuları ne kadar iyi tahmin ettiğini ölçmek.',
         ],
       },
@@ -153,13 +158,14 @@ export const NOTICE: Record<Language, Notice> = {
       },
       {
         title: 'Kim görür?',
-        text: 'Nickini, çözdüğün bulmaca sayısını, ipucu sayını ve süreni internette herkes görür. Hamlelerini yalnız veri sorumlusu görür. Veriler satılmaz, reklam için kullanılmaz.',
+        text: 'Nickini, çözdüğün bulmaca sayısını, ipucu sayını ve süreni internette herkes görür. Hamlelerini yalnız veri sorumlusu görür. Model ölçümü için ayrılan kopyada nickin yoktur, ama sürelerini bilen biri seni onda tanıyabilir. Bu yüzden o kopya hiç yayımlanmaz. Veriler satılmaz, reklam için kullanılmaz.',
       },
       {
         title: 'Kimler aracılık eder?',
         items: [
           'Cloudflare: sunucu ve veritabanı. Veritabanı Avrupa Birliği’ndedir. Cloudflare bağlantı sırasında IP adresini de işler ve kendi kayıtlarında sınırlı süre tutar; bu kayıtlar ABD’de de işlenebilir. Oyun IP adresini kaydetmez.',
           'Google: giriş yaptığın için bu oyuna girdiğini öğrenir. Nickini ve oyunlarını ona göndermeyiz.',
+          'GitHub: bu sayfa dahil oyunun sayfaları onun sunucularındadır. Güvenlik için her ziyaretçinin IP adresini kaydeder. Yarışmadan ona hiçbir şey gitmez.',
         ],
       },
       {
@@ -170,9 +176,9 @@ export const NOTICE: Record<Language, Notice> = {
         title: 'Ne kadar süre?',
         items: [
           'Hamlelerin: hafta kapandıktan 7 gün sonra silinir.',
-          'Nickin, sonuçların, hesap özetin ve onay kayıtların: sezon bittikten 30 gün sonra silinir. Bu sürede yeni sezon açılır ve kabul edersen aynı nickle devam edersin.',
+          'Yukarıdaki listede yazan diğer her şey: sezon bittikten 30 gün sonra silinir. O güne kadar giriş yapabilir, verini indirebilir ve silebilirsin. Bu sürede yeni sezon açılır ve kabul edersen aynı nickle devam edersin.',
           'Girişin geçici kodları: 10 dakika geçerlidir, en geç ertesi gün silinir.',
-          'Model ölçümüne izin verdiysen o hamleler, nickin yerine rastgele bir numarayla veri sorumlusunun bilgisayarında 12 ay tutulur.',
+          'Model ölçümüne izin verdiysen hamlelerinin bir kopyası, nickin yerine rastgele bir numarayla sunucuda kalır. O da sezon bittikten 30 gün sonra silinir. Veri sorumlusu ölçüm için kopyayı kendi bilgisayarına indirir ve oradan 30 gün içinde, en geç sunucudakiyle birlikte siler.',
           'Silinen veri Cloudflare’in yedeğinde en çok 7 gün daha kalır.',
         ],
       },
@@ -191,7 +197,7 @@ export const NOTICE: Record<Language, Notice> = {
       },
       {
         title: 'Vazgeçersen',
-        text: 'İznini istediğin an geri alabilirsin; o ana kadar yapılan işlem geçerli kalır. Yarışma iznini geri alınca nickin ve sonuçların hemen silinir, sıralamadan çıkarsın ve aynı hesapla bu sezona yeniden katılamazsın. Yalnız model iznini geri alınca yarışmaya devam edersin. Başkalarının sıralamadan aldığı ekran görüntülerini ve kimseyi tek tek göstermeyen, yayımlanmış toplu sonuçları geri alamayız.',
+        text: 'İznini istediğin an geri alabilirsin; o ana kadar yapılan işlem geçerli kalır. Yarışma iznini geri alınca nickin ve sonuçların hemen silinir, sıralamadan çıkarsın ve aynı hesapla bu sezona yeniden katılamazsın. Yalnız model iznini geri alınca yarışmaya devam edersin. İki durumda da model ölçümü için ayrılan kopya sunucudan hemen, veri sorumlusunun bilgisayarından 30 gün içinde silinir. Başkalarının sıralamadan aldığı ekran görüntülerini ve kimseyi tek tek göstermeyen, yayımlanmış toplu sonuçları geri alamayız.',
       },
       {
         title: 'Katılmazsan',
@@ -210,7 +216,7 @@ export const NOTICE: Record<Language, Notice> = {
       abroad:
         'Riskleri okudum. Verilerimin yukarıda yazan şirketlerin yurt dışındaki sunucularında işlenmesine açık rıza veriyorum.',
       models:
-        'Yarışmadaki hamlelerimin, nickim olmadan, oyunun yapay zekâ modellerini ölçmek için 12 ay kullanılmasına açık rıza veriyorum. Raporlarda yalnız kimseyi tek tek göstermeyen toplu sonuçlar yayımlanır.',
+        'Yarışmadaki hamlelerimin bir kopyasının, nickim olmadan, sezon bittikten 30 gün sonrasına kadar tutulmasına ve oyunun yapay zekâ modellerini ölçmek için kullanılmasına açık rıza veriyorum. Raporlarda yalnız kimseyi tek tek göstermeyen toplu sonuçlar yayımlanır.',
     },
     missing: 'Katılmak için ilk beş kutuyu işaretle. Sonuncusu sana kalmış.',
     signIn: 'Google ile giriş',

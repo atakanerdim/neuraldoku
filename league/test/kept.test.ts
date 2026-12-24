@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import type { ModelGames } from '../scripts/records';
+import type { Env } from '../src/env';
+import { ranking } from '../src/ranking';
 import { CONSENT, DAY, League, START, WEEK, type Ranking } from './league';
 
 let league: League;
@@ -7,6 +10,21 @@ beforeAll(async () => {
 });
 beforeEach(() => league.reset());
 afterAll(() => league.close());
+
+/** The database, but `before` runs ahead of every query. */
+function slowed(db: D1Database, before: () => Promise<void>): D1Database {
+  type Slowed = { inner: D1PreparedStatement; bind: unknown; first: unknown };
+  const wrap = (inner: D1PreparedStatement): Slowed => ({
+    inner,
+    bind: (...values: unknown[]) => wrap(inner.bind(...values)),
+    first: () => before().then(() => inner.first()),
+  });
+  return {
+    prepare: (sql: string) => wrap(db.prepare(sql)),
+    batch: (statements: Slowed[]) =>
+      before().then(() => db.batch(statements.map(({ inner }) => inner))),
+  } as unknown as D1Database;
+}
 
 describe('what is kept', () => {
   const withModels = { ...CONSENT, models: true };
@@ -38,6 +56,41 @@ describe('what is kept', () => {
     expect(await league.all('SELECT * FROM departed')).toEqual([]);
   });
 
+  test('players reach their data for as long as it is kept', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    await league.play(ada, 0);
+    league.now = START + 4 * WEEK + 29 * DAY;
+    await league.cleanUp();
+    expect(await league.ask('GET /me/data', { session: ada })).toMatchObject({
+      player: { nick: 'Ada' },
+      games: [{ state: 'solved' }],
+    });
+    const { session } = await league.signIn('google-Bob', null);
+    expect(await league.ask('GET /me', { session })).toMatchObject({ nick: 'Bob' });
+    expect((await league.ask('DELETE /me', { session: ada })).status).toBe(200);
+    league.now += DAY;
+    expect((await league.ask('GET /me', { session: bob })).status).toBe(401);
+  });
+
+  test('a player who leaves is out of the ranking, whatever happens at the same moment', async () => {
+    let steps = 1;
+    // Before each step of working out the list of a week that is over, one after the other.
+    for (let leaving = 0; leaving < steps; leaving++) {
+      await league.reset();
+      const ada = await league.player('Ada');
+      await league.play(ada, 0);
+      league.now = START + WEEK + DAY;
+      steps = 0;
+      const before = async () => {
+        if (steps++ === leaving) await league.ask('DELETE /me', { session: ada });
+      };
+      const env = { DB: slowed(await league.db(), before) } as Env;
+      await ranking({ env, now: league.now }, new URLSearchParams('week=1'));
+      expect((await league.ask<Ranking>('GET /ranking?week=1')).rows).toEqual([]);
+    }
+    expect(steps).toBeGreaterThan(1);
+  });
+
   test('moves go a week after the week, everything else a month after the season', async () => {
     const ada = await league.player('Ada');
     await league.play(ada, 0);
@@ -63,14 +116,15 @@ describe('what is kept', () => {
     await league.addSeason(2, START + 5 * WEEK);
     league.now = START + 5 * WEEK + 1000;
     await league.cleanUp();
-    expect((await league.ask('GET /me', { session: ada })).status).toBe(401);
-    const { session } = await league.signIn('google-Ada', null);
-    expect(await league.ask('GET /me', { session })).toMatchObject({ nick: 'Ada', joined: false });
-    expect(await league.ask('POST /games', { session, body: { slot: 0 } })).toMatchObject({
+    expect(await league.ask('GET /me', { session: ada })).toMatchObject({
+      nick: 'Ada',
+      joined: false,
+    });
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 0 } })).toMatchObject({
       error: 'consent_missing',
     });
-    await league.ask('POST /me/consent', { session, body: CONSENT });
-    expect(await league.play(session, 0)).toMatchObject({ state: 'solved' });
+    await league.ask('POST /me/consent', { session: ada, body: CONSENT });
+    expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
   });
 
   test('games are copied for the models only with that consent and from then on', async () => {
@@ -105,12 +159,14 @@ describe('what is kept', () => {
     const { session } = await league.signIn('google-Bob', null);
     await league.ask('POST /me/models', { session, body: { agree: false } });
     const owner = (await league.signIn('google-Ada', null)).session;
-    const given = await league.ask<{ games: object[]; withdrawn: string[] }>(
-      'GET /owner/model-games',
-      { session: owner },
-    );
+    const given = await league.ask<ModelGames>('GET /owner/model-games', { session: owner });
     expect(given.games).toHaveLength(1);
-    expect(given.withdrawn).toHaveLength(1);
+    // Downloaded copies go within 30 days, and with the season's data at the latest.
+    expect(given.deleteBy).toBe(league.now + 30 * DAY);
+    league.now = START + 4 * WEEK + 10 * DAY;
+    expect(await league.ask('GET /owner/model-games', { session: owner })).toMatchObject({
+      deleteBy: league.now + 20 * DAY,
+    });
     expect(await league.ask('GET /me', { session })).toMatchObject({ models: false, nick: 'Bob' });
   });
 });

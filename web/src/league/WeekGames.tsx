@@ -4,11 +4,10 @@ import type { GameStore } from '../game/storage';
 import { formatTime, LEVEL_NAMES } from '../ui/labels';
 import styles from './League.module.css';
 import { movesOf } from './moves';
+import { LEVELS } from './rules';
 import { ask, codeOf } from './server';
 import type { LeagueGame, Me } from './server';
 import { hintCount, sentenceFor } from './words';
-
-const LEVELS = ['easy', 'easy-plus', 'medium'] as const;
 
 function stateOf(game: LeagueGame | undefined): string {
   if (!game) return 'Not played yet.';
@@ -17,7 +16,9 @@ function stateOf(game: LeagueGame | undefined): string {
   if (game.state === 'expired') return 'Not finished within three hours.';
   const result = `Solved in ${formatTime(game.ms!)} with ${hintCount(game.hints!)}.`;
   if (game.waiting) return `${result} It is being checked and does not count yet.`;
-  return game.rejected ? `${result} It does not count.` : result;
+  return game.rejected
+    ? `${result} It was turned down and does not count. If that is wrong, write to the address in the privacy notice.`
+    : result;
 }
 
 /** What happens to the game that is going on. */

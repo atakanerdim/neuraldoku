@@ -1,13 +1,11 @@
 /** Runs once a day and deletes what has served its purpose. */
-import { GAME_LASTS } from '../../web/src/league/rules';
+import { GAME_LASTS, SEASON_KEPT } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { DAY } from './env';
 import { WEEK } from './season';
 
 /** After a week has closed, its moves are kept for checking results. */
 const MOVES_KEPT = 7 * DAY;
-/** After a season has ended, for looking at the results and joining the next one. */
-const SEASON_KEPT = 30 * DAY;
 
 export async function cleanUp({ env, now }: Context) {
   const run = (sql: string, ...values: unknown[]) => env.DB.prepare(sql).bind(...values);
@@ -43,7 +41,6 @@ export async function cleanUp({ env, now }: Context) {
     run(`DELETE FROM game WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM player WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM model_game WHERE season IN ${over}`, now - SEASON_KEPT),
-    run(`DELETE FROM withdrawn WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM ranking WHERE season IN ${over}`, now - SEASON_KEPT),
   ]);
 }

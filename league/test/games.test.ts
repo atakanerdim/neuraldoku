@@ -5,7 +5,8 @@ import { solveUnique } from '../../web/src/engine/solver';
 import { GameSession } from '../../web/src/game/session';
 import { newRecord } from '../../web/src/game/state';
 import { movesOf } from '../../web/src/league/moves';
-import { DAY, League, LEVELS, MINUTE, START, WEEK, type Ranking } from './league';
+import { LEVELS } from '../../web/src/league/rules';
+import { DAY, League, MINUTE, START, WEEK, type Ranking } from './league';
 
 let league: League;
 beforeAll(async () => {
@@ -162,12 +163,20 @@ describe('playing', () => {
     expect(await league.ask('POST /games', { session: ada, body: { slot: 3 } })).toMatchObject({
       error: 'no_puzzle',
     });
-    // The season's end signs everyone out; who comes back can look, but not play.
     league.now = START + 4 * WEEK;
-    const { session } = await league.signIn('google-Ada', null);
-    expect(await league.ask('POST /games', { session, body: { slot: 1 } })).toMatchObject({
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 1 } })).toMatchObject({
       error: 'no_season',
     });
+  });
+
+  test('a game begun just before the season ends still counts', async () => {
+    const ada = await league.player('Ada');
+    league.now = START + 4 * WEEK - MINUTE;
+    const { id, moves } = await league.begin(ada, 0);
+    league.now += moves.at(-1)![0] * 1000;
+    expect(league.now).toBeGreaterThan(START + 4 * WEEK);
+    expect(await league.hand(ada, id, moves)).toMatchObject({ state: 'solved' });
+    expect(await league.nicks(0)).toEqual(['Ada']);
   });
 });
 
@@ -222,6 +231,18 @@ describe('the ranking', () => {
     expect(await madeAt()).toBe(made);
   });
 
+  test('is worked out once for all who ask at the same moment', async () => {
+    await league.play(await league.player('Ada'), 0);
+    league.now += 31 * MINUTE;
+    const lists = await Promise.all(
+      Array.from({ length: 20 }, () => {
+        league.now++;
+        return league.ask<{ madeAt: number }>('GET /ranking');
+      }),
+    );
+    expect(new Set(lists.map(({ madeAt }) => madeAt)).size).toBe(1);
+  });
+
   test('games sent twice at the same moment count once', async () => {
     const ada = await league.player('Ada');
     const starts = await Promise.all([league.begin(ada, 0), league.begin(ada, 0)]);
@@ -242,11 +263,43 @@ describe('the ranking', () => {
     expect(await league.hand(eve, id, copied)).toMatchObject({ state: 'solved', waiting: true });
     expect(await league.nicks()).toEqual([]);
 
-    const { games } = await league.ask<{ games: object[] }>('GET /owner/waiting', { session: ada });
-    expect(games).toMatchObject([{ id, nick: 'Eve' }]);
+    expect(await league.ask('GET /owner', { session: ada })).toMatchObject({
+      waiting: [{ id, nick: 'Eve' }],
+      leading: [],
+    });
     await league.ask(`POST /owner/games/${id}`, { session: ada, body: { counts: true } });
     expect(await league.nicks()).toEqual(['Eve']);
     await league.ask(`POST /owner/games/${id}`, { session: ada, body: { counts: false } });
     expect(await league.nicks()).toEqual([]);
+  });
+
+  test('the owner can turn down a game that does not look copied, and take it back', async () => {
+    const [ada, eve] = [await league.player('Ada'), await league.player('Eve')];
+    await league.makeOwner('Ada');
+    await league.play(ada, 0);
+    expect(await league.play(eve, 0, { pace: 0.27 })).toMatchObject({ waiting: false });
+    expect(await league.nicks()).toEqual(['Eve', 'Ada']);
+
+    type Overview = Record<'waiting' | 'leading' | 'rejected', { id: string; nick: string }[]>;
+    const overview = () => league.ask<Overview>('GET /owner', { session: ada });
+    const { leading } = await overview();
+    expect(leading).toMatchObject([
+      { nick: 'Eve', week: 1, slot: 0 },
+      { nick: 'Ada', week: 1, slot: 0 },
+    ]);
+    const decide = (id: string, counts: boolean) =>
+      league.ask(`POST /owner/games/${id}`, { session: ada, body: { counts } });
+    await decide(leading[0]!.id, false);
+    expect(await league.nicks()).toEqual(['Ada']);
+    expect(await overview()).toMatchObject({
+      leading: [{ nick: 'Ada' }],
+      rejected: leading.slice(0, 1),
+    });
+    // The week before can still be looked at.
+    league.now = START + WEEK + DAY;
+    expect((await overview()).leading).toMatchObject([{ nick: 'Ada', week: 1 }]);
+    await decide(leading[0]!.id, true);
+    expect(await league.nicks()).toEqual(['Eve', 'Ada']);
+    expect(await decide('x'.repeat(32), false)).toMatchObject({ status: 404, error: 'no_game' });
   });
 });

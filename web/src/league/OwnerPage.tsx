@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { saveFile } from '../platform/files';
-import { formatTime } from '../ui/labels';
+import { formatTime, LEVEL_NAMES } from '../ui/labels';
+import { ComeBack } from './ComeBack';
 import styles from './League.module.css';
+import { LEVELS } from './rules';
 import { ask, codeOf } from './server';
 import { hintCount, sentenceFor } from './words';
 
-type Waiting = {
-  games: {
-    id: string;
-    nick: string | null;
-    week: number;
-    slot: number;
-    ms: number;
-    hints: number;
-    /** Null once the moves have been deleted. */
-    moves: string | null;
-  }[];
+type Game = {
+  id: string;
+  nick: string | null;
+  week: number;
+  slot: number;
+  ms: number;
+  hints: number;
+  /** Null once the moves have been deleted. */
+  moves: string | null;
+  /** Seconds a practiced player needs. */
+  usual: number;
+};
+type Overview = {
+  waiting: Game[];
+  leading: Game[];
+  rejected: Game[];
   reports: { id: string; nick: string; reports: number }[];
 };
 
@@ -32,14 +40,12 @@ function paceOf(moves: string | null): string {
 
 /** Only for the owner; anyone else gets the server's "not found". */
 export function OwnerPage() {
-  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const load = useCallback(
     () =>
-      ask<Waiting>('GET /owner/waiting').then(setWaiting, (error: unknown) =>
-        setProblem(codeOf(error)),
-      ),
+      ask<Overview>('GET /owner').then(setOverview, (error: unknown) => setProblem(codeOf(error))),
     [],
   );
   useEffect(() => void load(), [load]);
@@ -48,50 +54,59 @@ export function OwnerPage() {
     ask(route, body).then(load, (error: unknown) => setProblem(codeOf(error)));
   };
   const download = async () => {
-    const text = JSON.stringify(await ask('GET /owner/model-games'));
-    await saveFile(new File([text], 'league-games.json', { type: 'application/json' }));
+    const copy = await ask<{ deleteBy: number }>('GET /owner/model-games');
+    // The privacy notice promises the day, so the file says it.
+    const day = new Date(copy.deleteBy).toISOString().slice(0, 10);
+    const name = `league-games-delete-by-${day}.json`;
+    await saveFile(new File([JSON.stringify(copy)], name, { type: 'application/json' }));
   };
+
+  const accept = ({ id }: Game) => (
+    <button type="button" onClick={() => decide(`POST /owner/games/${id}`, { counts: true })}>
+      Let it count
+    </button>
+  );
+  const reject = ({ id }: Game) => (
+    <button
+      type="button"
+      className="danger"
+      onClick={() => decide(`POST /owner/games/${id}`, { counts: false })}
+    >
+      Turn it down
+    </button>
+  );
+
+  const weeks = [...new Set(overview?.leading.map(({ week }) => week))];
 
   return (
     <main className={`page ${styles.text}`}>
       <h1>Games to look at</h1>
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
-      {waiting && (
+      {problem === 'signed_out' && (
+        <div className="actions">
+          <ComeBack />
+        </div>
+      )}
+      {overview && (
         <>
+          <h2>Look copied</h2>
           <p>
             These games look copied from a solver. They count only if you let them. A quick player
             can look the same, so ask before you turn one down.
           </p>
-          {waiting.games.length === 0 && <p>No game is waiting.</p>}
-          <ul className={styles.games}>
-            {waiting.games.map(({ id, nick, week, slot, ms, hints, moves }) => (
-              <li key={id} className="paper">
-                <p>
-                  <strong>{nick}</strong>, week {week}, puzzle {slot + 1}: {formatTime(ms)},{' '}
-                  {hintCount(hints)}. {paceOf(moves)}
-                </p>
-                <div className="actions">
-                  <button
-                    type="button"
-                    onClick={() => decide(`POST /owner/games/${id}`, { counts: true })}
-                  >
-                    Let it count
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    onClick={() => decide(`POST /owner/games/${id}`, { counts: false })}
-                  >
-                    Turn it down
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Games
+            games={overview.waiting}
+            actions={(game) => (
+              <>
+                {accept(game)}
+                {reject(game)}
+              </>
+            )}
+          />
           <h2>Reported nicknames</h2>
-          {waiting.reports.length === 0 && <p>None.</p>}
+          {overview.reports.length === 0 && <p>None.</p>}
           <ul className={styles.games}>
-            {waiting.reports.map(({ id, nick, reports }) => (
+            {overview.reports.map(({ id, nick, reports }) => (
               <li key={id} className="paper">
                 <p>
                   <strong>{nick}</strong>, reported by {reports}
@@ -114,8 +129,24 @@ export function OwnerPage() {
               </li>
             ))}
           </ul>
+          <h2>Ahead</h2>
+          <p>
+            These games count. Not every copied game looks copied, so you can turn down any of them.
+          </p>
+          {weeks.length === 0 && <p>None.</p>}
+          {weeks.map((week) => (
+            <details key={week}>
+              <summary>The first five players of week {week}</summary>
+              <Games games={overview.leading.filter((g) => g.week === week)} actions={reject} />
+            </details>
+          ))}
+          <h2>Turned down</h2>
+          <Games games={overview.rejected} actions={accept} />
           <h2>Games for measuring the models</h2>
-          <p>Only from players who agreed to it, without their nicknames.</p>
+          <p>
+            Only from players who agree to it, without their nicknames. Never publish the file, and
+            delete it and all copies by the day in its name.
+          </p>
           <div className="actions">
             <button
               type="button"
@@ -124,11 +155,34 @@ export function OwnerPage() {
               Download the games
             </button>
           </div>
+          <p>
+            When you are done, <a href="#league/you">sign out</a>.
+          </p>
         </>
       )}
       <p>
         <a href="#league">Back to the league</a>
       </p>
     </main>
+  );
+}
+
+type GamesProps = { games: Game[]; actions: (game: Game) => ReactNode };
+
+function Games({ games, actions }: GamesProps) {
+  if (games.length === 0) return <p>None.</p>;
+  return (
+    <ul className={styles.games}>
+      {games.map((game) => (
+        <li key={game.id} className="paper">
+          <p>
+            <strong>{game.nick ?? 'hidden'}</strong>, week {game.week},{' '}
+            {LEVEL_NAMES[LEVELS[game.slot]!]}: {formatTime(game.ms)} with {hintCount(game.hints)}. A
+            practiced player needs about {formatTime(game.usual * 1000)}. {paceOf(game.moves)}
+          </p>
+          <div className="actions">{actions(game)}</div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -5,7 +5,7 @@
 import { GAME_LASTS } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { MINUTE } from './env';
-import { endOf, latestSeason, WEEK, weekAt } from './season';
+import { endOf, latestSeason, WEEK, weekOf } from './season';
 import type { Season } from './season';
 
 /** While games are still coming in. The whole season is longer to read and changes less. */
@@ -18,41 +18,42 @@ type Row = { player: string; nick: string | null; solved: number; hints: number;
 type List = { madeAt: number; rows: Row[] };
 
 /** `week` 0: the whole season. */
-async function listFor({ env, now }: Context, season: Season, week: number): Promise<List> {
+export async function listFor({ env, now }: Context, season: Season, week: number): Promise<List> {
   // Games begun at the last moment may still come in for a while.
   const final = (week ? season.starts_at + week * WEEK : endOf(season)) + GAME_LASTS + MINUTE;
   const oldest = now > final ? final : now - (week ? LASTS.week : LASTS.season);
-  const kept = await env.DB.prepare(
-    'SELECT made_at, body FROM ranking WHERE season = ? AND week = ? AND made_at > ?',
-  )
-    .bind(season.id, week, oldest)
-    .first<{ made_at: number; body: string }>();
-  if (kept) return { madeAt: kept.made_at, rows: JSON.parse(kept.body) as Row[] };
-
-  const { results: rows } = await env.DB.prepare(
-    `WITH result AS (
-       SELECT player, count(*) AS solved, sum(hints) AS hints, sum(ms) AS ms FROM game
-       WHERE season = ? AND week BETWEEN ? AND ? AND state = 'solved'
-         AND (review IS NULL OR review = 'accepted')
-       GROUP BY player ORDER BY solved DESC, hints, ms LIMIT ?
+  const find = env.DB.prepare(
+    'SELECT made_at, body FROM ranking WHERE season = ?1 AND week = ?2 AND made_at > ?3',
+  ).bind(season.id, week, oldest);
+  // One statement reads the games and keeps the list. In between, a player could leave, and a list
+  // that still has them would be kept after forgetRankings. Of several requests that come at the
+  // same moment, only the first does the work.
+  const make = env.DB.prepare(
+    `INSERT OR REPLACE INTO ranking
+     SELECT ?1, ?2, ?4, (
+       WITH result AS (
+         SELECT player, count(*) AS solved, sum(hints) AS hints, sum(ms) AS ms FROM game
+         WHERE season = ?1 AND week BETWEEN ?5 AND ?6 AND state = 'solved'
+           AND (review IS NULL OR review = 'accepted')
+         GROUP BY player ORDER BY solved DESC, hints, ms LIMIT ?7
+       )
+       SELECT json_group_array(
+         json_object('player', player, 'nick', iif(nick_hidden, NULL, nick),
+                     'solved', solved, 'hints', hints, 'ms', ms)
+         ORDER BY solved DESC, hints, ms)
+       FROM result JOIN player ON player.id = result.player
      )
-     SELECT player, iif(nick_hidden, NULL, nick) AS nick, solved, hints, ms
-     FROM result JOIN player ON player.id = result.player ORDER BY solved DESC, hints, ms`,
-  )
-    .bind(season.id, week || 1, week || season.weeks, KEPT)
-    .all<Row>();
-  await env.DB.prepare('INSERT OR REPLACE INTO ranking VALUES (?, ?, ?, ?)')
-    .bind(season.id, week, now, JSON.stringify(rows))
-    .run();
-  return { madeAt: now, rows };
+     WHERE NOT EXISTS (SELECT 1 FROM ranking WHERE season = ?1 AND week = ?2 AND made_at > ?3)`,
+  ).bind(season.id, week, oldest, now, week || 1, week || season.weeks, KEPT);
+  type Kept = { made_at: number; body: string };
+  const kept =
+    (await find.first<Kept>()) ?? (await env.DB.batch<Kept>([make, find]))[1]!.results[0]!;
+  return { madeAt: kept.made_at, rows: JSON.parse(kept.body) as Row[] };
 }
 
 /** After a change that must show at once, such as a player who leaves. */
 export const forgetRankings = async ({ env }: Context) =>
   env.DB.prepare('DELETE FROM ranking').run();
-
-const weekOf = (season: Season, now: number) =>
-  Math.min(Math.max(weekAt(season, now), 1), season.weeks);
 
 /** Open to everyone; holds nothing but nicknames and results. */
 export async function ranking(context: Context, query: URLSearchParams) {

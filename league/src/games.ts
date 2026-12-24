@@ -5,6 +5,7 @@ import { inVersion, looksCopied, play, readMoves, versionFor } from './board';
 import type { Measures } from './board';
 import type { Context } from './env';
 import { MINUTE, Refusal } from './env';
+import { hasAgreed } from './players';
 import type { Player } from './players';
 import { openSeason, weekAt } from './season';
 import { randomToken } from './secrets';
@@ -56,7 +57,7 @@ const shown = ({ id, week, slot, state, started_at, ms, hints, review }: Game, n
 export async function start(context: Context, player: Player, input: unknown) {
   const { env, now } = context;
   const season = await openSeason(context);
-  if (player.season !== season.id) throw new Refusal(403, 'consent_missing');
+  if (!hasAgreed(player, season)) throw new Refusal(403, 'consent_missing');
   if (player.nick === null || player.nick_hidden) throw new Refusal(403, 'no_nick');
   const slot = Number(input);
   const place = { season: season.id, week: weekAt(season, now), slot };

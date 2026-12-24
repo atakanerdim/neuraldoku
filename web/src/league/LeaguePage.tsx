@@ -3,12 +3,14 @@ import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
+import { ComeBack } from './ComeBack';
 import { JoinPage } from './JoinPage';
 import styles from './League.module.css';
 import { NickForm } from './NickForm';
 import { OwnerPage } from './OwnerPage';
 import { Ranking } from './Ranking';
-import { codeOf, finishSignIn, goToGoogle } from './server';
+import { SEASON_KEPT } from './rules';
+import { codeOf, finishSignIn } from './server';
 import type { Me, Season } from './server';
 import { useLeague } from './useLeague';
 import { WeekGames } from './WeekGames';
@@ -117,9 +119,20 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
         )}
       </div>
       {open && !me && <Welcome />}
+      {isOver && !me && now < season.endsAt + SEASON_KEPT && (
+        <section className={`paper ${styles.card}`} aria-label="Your league data">
+          <p>
+            Did you play? Your data is kept until {day.format(season.endsAt + SEASON_KEPT)}. Sign in
+            to see it, download it or delete it.
+          </p>
+          <div className="actions">
+            <ComeBack />
+          </div>
+        </section>
+      )}
       {open && me && !me.joined && (
-        <section className={`paper ${styles.card}`} aria-label="New season">
-          <p>A new season is on. To play it, read the notice and agree again.</p>
+        <section className={`paper ${styles.card}`} aria-label="Agree again">
+          <p>To play this season, read the privacy notice and agree to it.</p>
           <div className="actions">
             <a href="#league/join" className="button primary">
               Read the notice
@@ -174,16 +187,7 @@ function Welcome() {
         >
           Join the league
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            goToGoogle(null).catch((error: unknown) => {
-              window.location.hash = `#league/problem/${codeOf(error)}`;
-            });
-          }}
-        >
-          I have joined before
-        </button>
+        <ComeBack />
       </div>
     </section>
   );

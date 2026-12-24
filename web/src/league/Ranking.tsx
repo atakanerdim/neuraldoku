@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatTime } from '../ui/labels';
 import styles from './League.module.css';
+import { SEASON_KEPT } from './rules';
 import { ask, codeOf } from './server';
 import type { Me, Ranking as Data } from './server';
 import { placeName, sentenceFor } from './words';
@@ -61,7 +62,9 @@ export function Ranking({ first, me, now }: Props) {
         <p>
           {isOpen
             ? 'Nobody has solved a puzzle yet. The first one leads.'
-            : 'Nobody solved a puzzle.'}
+            : now < season.endsAt + SEASON_KEPT
+              ? 'Nobody solved a puzzle.'
+              : 'The results are deleted by now, as the privacy notice says.'}
         </p>
       ) : (
         <>

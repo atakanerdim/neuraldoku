@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Env } from '../src/env';
+import { answer } from '../src/router';
 import { CONSENT, DAY, League, MINUTE, START, WEEK } from './league';
 
 let league: League;
@@ -114,6 +116,29 @@ describe('signing in', () => {
     expect(await league.signIn('google-Ada')).toMatchObject({ error: 'no_season' });
     league.now = START + 4 * WEEK;
     expect(await league.signIn('google-Ada')).toMatchObject({ error: 'no_season' });
+    expect(await league.signIn('google-Ada', null)).toMatchObject({ error: 'nothing_kept' });
+  });
+
+  test('players must agree again once the notice has changed', async () => {
+    const ada = await league.player('Ada');
+    await (await league.db()).exec("UPDATE player SET consent_version = 'earlier'");
+    expect(await league.ask('GET /me', { session: ada })).toMatchObject({ joined: false });
+    expect(await league.ask('POST /games', { session: ada, body: { slot: 0 } })).toMatchObject({
+      error: 'consent_missing',
+    });
+    await league.ask('POST /me/consent', { session: ada, body: CONSENT });
+    expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
+  });
+
+  test('those who only look at the ranking do not use up the limit of the others', async () => {
+    const limit = vi.fn(({ key }: { key: string }) =>
+      Promise.resolve({ success: !key.startsWith('ranking') }),
+    );
+    const env = { SITE_URL: 'https://game.example/', LIMITER: { limit } } as unknown as Env;
+    const status = async (path: string) =>
+      (await answer(new Request(`https://league.example${path}`), { env, now: START })).status;
+    expect(await status('/ranking')).toBe(429);
+    expect(await status('/me')).toBe(401);
   });
 });
 
@@ -124,8 +149,8 @@ describe('nicknames', () => {
   };
 
   test('two cannot be confused', async () => {
-    await league.player('Işık 10');
-    for (const nick of ['Işık 10', 'ISIK10', 'isik_io', 'lşlk 1O']) {
+    await league.player('Işık 80');
+    for (const nick of ['Işık 80', 'ISIK80', 'isik_bo', 'lşlk 8O']) {
       expect(await choose(nick)).toMatchObject({ status: 409, error: 'nick_taken' });
     }
   });
@@ -141,11 +166,17 @@ describe('nicknames', () => {
     'S1KT1R',
     'Аdа',
     'Ada\u202e',
+    'A\u0337\u0336da',
+    'League Team',
+    'The 0wner',
+    'Ada.com',
+    '0555 123 45',
     '𝟙𝟚𝟛♥',
   ])('refuses %s', async (nick) => expect((await choose(nick)).status).toBe(400));
 
-  test.each(['Ada', 'Çiğdem', 'Basiktaş', 'Müzik Kutusu', 'Søren-3'])('accepts %s', async (nick) =>
-    expect(await choose(nick)).toMatchObject({ status: 200, nick }),
+  test.each(['Ada', 'Çiğdem', 'Basiktaş', 'Müzik Kutusu', 'Søren-3', 'J.Doe 1987', 'Bilge'])(
+    'accepts %s',
+    async (nick) => expect(await choose(nick)).toMatchObject({ status: 200, nick }),
   );
 
   test('is chosen once, and again when the owner hides it', async () => {
@@ -155,9 +186,9 @@ describe('nicknames', () => {
     await league.play(ada, 0);
     await league.ask('POST /report', { session: bob, body: { nick: 'Ada' } });
 
-    expect((await league.ask('GET /owner/waiting', { session: bob })).status).toBe(404);
+    expect((await league.ask('GET /owner', { session: bob })).status).toBe(404);
     await league.makeOwner('Bob');
-    const { reports } = await league.ask<{ reports: { id: string }[] }>('GET /owner/waiting', {
+    const { reports } = await league.ask<{ reports: { id: string }[] }>('GET /owner', {
       session: bob,
     });
     expect(reports).toMatchObject([{ nick: 'Ada', reports: 1 }]);
@@ -169,6 +200,9 @@ describe('nicknames', () => {
     expect(await league.ask('POST /games', { session: ada, body: { slot: 1 } })).toMatchObject({
       error: 'no_nick',
     });
+    // Weeks that are over get the new nickname too.
+    league.now = START + 2 * WEEK;
+    expect(await league.nicks()).toEqual([null]);
     expect((await change('Eve')).status).toBe(200);
     expect(await league.nicks()).toEqual(['Eve']);
   });

@@ -95,12 +95,6 @@ CREATE TABLE model_game (
   PRIMARY KEY (model_number, number)
 ) WITHOUT ROWID;
 
--- Numbers whose games must also be deleted from copies made earlier.
-CREATE TABLE withdrawn (
-  model_number TEXT PRIMARY KEY,
-  season INTEGER NOT NULL
-) WITHOUT ROWID;
-
 CREATE TABLE report (
   player TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
   reporter TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,

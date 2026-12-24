@@ -20,7 +20,8 @@ export type ModelGame = {
   solved: number;
   moves: string;
 };
-export type ModelGames = { games: ModelGame[]; withdrawn: string[] };
+/** `deleteBy`: when this copy, and all that is made from it, has to be deleted. */
+export type ModelGames = { games: ModelGame[]; deleteBy: number };
 
 function eventsOf(state: GameState, move: Move): GameEvent[] {
   const t = move[0] * 1000;
@@ -83,10 +84,10 @@ function recordOf(game: ModelGame): GameRecord {
  * League games in the form of the game's own "Download records" file, for the evaluation in ml/.
  * Notes, pauses and how far a hint was opened are not sent to the league, so they are missing.
  */
-export function toRecords({ games, withdrawn }: ModelGames, now: Date): LogExport {
+export function toRecords(games: readonly ModelGame[], now: Date): LogExport {
   return {
     schema: SCHEMA,
     exportedAt: now.toISOString(),
-    games: games.filter((game) => !withdrawn.includes(game.model_number)).map(recordOf),
+    games: games.map(recordOf),
   };
 }

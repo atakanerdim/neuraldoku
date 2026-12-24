@@ -24,7 +24,7 @@ export type Me = {
   nick: string | null;
   /** The owner has hidden the nickname; the player picks another. */
   hidden: boolean;
-  /** False for a player of an earlier season, who has to agree again. */
+  /** False for those who have to agree again: a new season, or a changed notice. */
   joined: boolean;
   models: boolean;
   owner: boolean;
@@ -118,10 +118,13 @@ export function finishSignIn(code: string): Promise<void> {
   return finishing.done;
 }
 
-/** `everywhere`: on all of the player's devices. */
+/** `everywhere`: on all of the player's devices, which only the server can do. */
 export async function signOut(everywhere: boolean) {
-  await ask('POST /me/sign-out', { everywhere });
+  const answer = ask('POST /me/sign-out', { everywhere });
+  if (everywhere) await answer;
+  // Without a connection too: someone else may use this device next.
   localStorage.removeItem(SESSION);
+  await answer.catch(() => {});
 }
 
 export async function leaveLeague() {

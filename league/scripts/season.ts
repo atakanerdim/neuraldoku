@@ -4,9 +4,8 @@ import { formatGrid, parseGrid } from '../../web/src/engine/grid';
 import { randomSeed } from '../../web/src/engine/random';
 import { search } from '../../web/src/engine/search';
 import { solveUnique } from '../../web/src/engine/solver';
+import { LEVELS } from '../../web/src/league/rules';
 import { measuresOf } from './measures';
-
-const LEVELS: readonly Level[] = ['easy', 'easy-plus', 'medium'];
 
 /**
  * A puzzle that is not in the game: medium ones are searched for, because `generate` takes them

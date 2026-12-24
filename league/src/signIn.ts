@@ -9,7 +9,8 @@ import type { Context } from './env';
 import { DAY, MINUTE, Refusal } from './env';
 import { googleAccount, googlePage } from './google';
 import { fingerprint, hash, randomToken, sealed, unsealed, verifierFor } from './secrets';
-import { endOf, latestSeason, openSeason } from './season';
+import { SEASON_KEPT } from '../../web/src/league/rules';
+import { endOf, isOpen, latestSeason, openSeason } from './season';
 
 const SIGN_IN_LASTS = 10 * MINUTE;
 
@@ -89,7 +90,10 @@ async function admit(context: Context, account: string, consent: Consent | null)
     return known;
   }
   // Nothing about someone who has not agreed is kept.
-  if (!consent) throw new Refusal(404, 'not_joined');
+  if (!consent) {
+    const open = isOpen(await latestSeason(context), context.now);
+    throw new Refusal(404, open ? 'not_joined' : 'nothing_kept');
+  }
   const season = await openSeason(context);
   const left = await env.DB.prepare('SELECT 1 FROM departed WHERE fingerprint = ? AND season = ?')
     .bind(account, season.id)
@@ -108,7 +112,7 @@ async function admit(context: Context, account: string, consent: Consent | null)
   return id;
 }
 
-/** For players of an earlier season, who agree again before they play in a new one. */
+/** For players who agree again: a new season has begun, or the notice has changed. */
 export async function join(context: Context, player: string, consent: Consent) {
   const season = await openSeason(context);
   await context.env.DB.prepare(
@@ -119,7 +123,7 @@ export async function join(context: Context, player: string, consent: Consent) {
   await agreeToModels(context, player, consent.models);
 }
 
-/** Withdrawing deletes the copies here and marks the number for copies made earlier. */
+/** Withdrawing deletes the copies here. Those the owner has downloaded live COPY_KEPT at most. */
 export async function agreeToModels({ env, now }: Context, player: string, agrees: boolean) {
   if (agrees) {
     await env.DB.prepare(
@@ -132,20 +136,23 @@ export async function agreeToModels({ env, now }: Context, player: string, agree
   }
   await env.DB.batch(
     [
-      `INSERT INTO withdrawn (model_number, season)
-       SELECT model_number, season FROM player WHERE id = ? AND model_number IS NOT NULL`,
       'DELETE FROM model_game WHERE model_number = (SELECT model_number FROM player WHERE id = ?)',
       'UPDATE player SET model_number = NULL, models_consented_at = NULL WHERE id = ?',
     ].map((sql) => env.DB.prepare(sql).bind(player)),
   );
 }
 
+/** Lasts as long as the player's data, so that they can always see it and delete it. */
 async function openSession(context: Context, player: string): Promise<string> {
   const { env, now } = context;
   const season = await latestSeason(context);
   const session = randomToken();
   await env.DB.prepare('INSERT INTO session (hash, player, expires_at) VALUES (?, ?, ?)')
-    .bind(await hash(session), player, Math.max(season ? endOf(season) : 0, now + DAY))
+    .bind(
+      await hash(session),
+      player,
+      Math.max(season ? endOf(season) + SEASON_KEPT : 0, now + DAY),
+    )
     .run();
   return session;
 }

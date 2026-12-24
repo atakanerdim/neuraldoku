@@ -10,7 +10,7 @@ import { Miniflare, Response } from 'miniflare';
 import type { Request } from 'miniflare';
 import { generate } from '../../web/src/engine/generator';
 import { formatGrid, parseGrid } from '../../web/src/engine/grid';
-import { CONSENT_VERSION } from '../../web/src/league/rules';
+import { CONSENT_VERSION, LEVELS } from '../../web/src/league/rules';
 import type { Move } from '../../web/src/league/rules';
 import { base64url } from '../src/secrets';
 import { measuresOf, standardPath } from '../scripts/measures';
@@ -28,7 +28,6 @@ export const START = Date.UTC(2027, 0, 4);
 export const MINUTE = 60_000;
 export const DAY = 24 * 60 * MINUTE;
 export const WEEK = 7 * DAY;
-export const LEVELS = ['easy', 'easy-plus', 'medium'] as const;
 export const PUZZLES = LEVELS.map((level, i) => generate(level, 11 + i));
 const MEASURES = PUZZLES.map(({ givens }) => JSON.stringify(measuresOf(givens)));
 

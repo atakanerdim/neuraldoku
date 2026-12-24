@@ -1,8 +1,10 @@
+import { CONSENT_VERSION } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { Refusal } from './env';
 import { gamesOf } from './games';
 import { forgetRankings, placesOf } from './ranking';
 import { latestSeason, weekAt } from './season';
+import type { Season } from './season';
 import { hash } from './secrets';
 import { agreeToModels } from './signIn';
 
@@ -18,6 +20,10 @@ export type Player = {
   nick_hidden: number;
   owner: number;
 };
+
+/** To this season and to the notice as it is now. */
+export const hasAgreed = (player: Player, season: Season | null) =>
+  season?.id === player.season && player.consent_version === CONSENT_VERSION;
 
 export async function playerIn({ env, now }: Context, request: Request): Promise<Player> {
   const [scheme, session] = (request.headers.get('Authorization') ?? '').split(' ');
@@ -53,8 +59,8 @@ export async function profile(context: Context, player: Player) {
   return {
     nick: player.nick,
     hidden: player.nick_hidden === 1,
-    /** False for players of an earlier season: they have to agree again. */
-    joined: season?.id === player.season,
+    /** False for those who have to agree again before they play. */
+    joined: hasAgreed(player, season),
     models: player.model_number !== null,
     owner: player.owner === 1,
     games: season ? await gamesOf(context, player, season.id, weekAt(season, context.now)) : [],
@@ -80,6 +86,8 @@ export async function download({ env }: Context, player: Player) {
     ),
     sessions: await all('SELECT expires_at FROM session WHERE player = ?', id),
     reportsMade: (await all('SELECT 1 FROM report WHERE reporter = ?', id)).length,
+    // Not by whom: that is about the others.
+    reportsOfNick: (await all('SELECT 1 FROM report WHERE player = ?', id)).length,
   };
 }
 
