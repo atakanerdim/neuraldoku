@@ -78,7 +78,10 @@ type Pupils = Mapping[str, Sequence[Answer]]
 
 
 class EloOfTheGame(Elo):
-    """Elo with the step sizes picked by hand for the game; only the difficulties are learned."""
+    """Elo with the step sizes picked by hand for the game; only the difficulties are learned.
+
+    The game's smallest step is left out: on these pupils it changes nothing (long_run_study.py).
+    """
 
     name = "Elo, step sizes of the game"
 
