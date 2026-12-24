@@ -64,6 +64,9 @@ const subscribeHash = (listener: () => void) => {
   return () => window.removeEventListener('hashchange', listener);
 };
 
+/** Filled in when the app is built (vite.config.ts). */
+declare const APP_VERSION: string;
+
 /** A puzzle the player made, and the network it broke. */
 type OwnPuzzle = { puzzle: Puzzle; broke: string };
 
@@ -138,6 +141,7 @@ export function App({ store, games }: Props) {
       id: crypto.randomUUID(),
       player: player.current,
       startedAt: new Date(),
+      version: APP_VERSION,
       daily: wanted === 'daily' ? daily.day : undefined,
       broke: typeof wanted === 'object' ? wanted.broke : undefined,
       choice,

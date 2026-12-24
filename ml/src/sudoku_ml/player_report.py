@@ -1,11 +1,13 @@
 """From the record files of real players to a report on the player models.
 
-    uv run python -m sudoku_ml.player_report records/*.json
+    uv run python -m sudoku_ml.player_report records/people/*/*.json --by-folder --invited 12
 
-The files are the ones players download from the game's Records page. The report answers:
+The files are the ones players download from the game's Records page, in one folder per person. The
+report answers:
+- Do people come back, and which games do they give up? (coming_back.py)
 - Which model predicts these players best, and is its lead more than chance?
 - What do the parameters look like when learned from them, next to the hand-picked ones that the
-  game starts from?
+  game starts from? May the game adopt them? (starting_values.py)
 - Do their times and pauses look the way the game assumes?
 - Did the game keep its word: the chance of success it aimed for, and the time it forecast?
 
@@ -21,13 +23,21 @@ import hashlib
 import json
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import asdict
 from pathlib import Path
 from statistics import median
 from typing import Any
 
-from sudoku_ml.compare import MODELS, compare, format_table, tool_stamp
+from sudoku_ml import coming_back
+from sudoku_ml.compare import MODELS, compare, format_gap, format_table, tool_stamp
 from sudoku_ml.data import History
-from sudoku_ml.event_log import TECHNIQUES, attempts_in_game, histories_of, load_games
+from sudoku_ml.event_log import (
+    TECHNIQUES,
+    attempts_in_game,
+    histories_of,
+    load_exports,
+    merge_games,
+)
 from sudoku_ml.models.base import Predictor
 from sudoku_ml.models.vote import Vote
 from sudoku_ml.pace import (
@@ -42,9 +52,28 @@ from sudoku_ml.pace import (
     spread_of_times,
 )
 from sudoku_ml.parameters import AsInTheGame, fit_browser_models, starting_models, to_browser
+from sudoku_ml.starting_values import PULL, decide, pull_towards
 
 ML = Path(__file__).parents[2]
 STUDY_SIZE = ML / "reports" / "study-size.json"
+FOLDS = 5
+
+
+def report_on(
+    files: Sequence[Path],
+    by_folder: bool = False,
+    invited: int | None = None,
+    start: str = "",
+    folds: int = FOLDS,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """The whole report. With too few players for the models, only the part on coming back."""
+    exports = load_exports(files, by_folder)
+    games = merge_games(exports)
+    report = {"coming_back": coming_back.count_returns(exports, games, invited, start)}
+    if len(histories_of(games)) >= folds:
+        report |= build_report(games, read_pace(games), folds, seed)
+    return report
 
 
 def build_report(
@@ -59,6 +88,7 @@ def build_report(
             f"The records hold {len(histories)} players, at least {folds} are needed: each player "
             "is predicted by a model that learned only from other players."
         )
+    current = starting_models()
     games_each = median(Counter(game["player"] for game in games).values())
     return {
         "data": "game records",
@@ -71,9 +101,11 @@ def build_report(
         "techniques": describe_techniques(histories),
         "models": compare(histories, folds, seed, models=[*MODELS, Vote, *models_of_the_game()]),
         "parameters": {
-            "starting": to_browser(starting_models()),
+            "starting": to_browser(current),
             "fitted": to_browser(fit_browser_models(histories)),
+            "pulled": to_browser(pull_towards(current, histories)),
         },
+        "decision": asdict(decide(histories, current, folds, seed)),
         "pace": measure_pace(*pace),
         "promises": check_promises(games),
         "stamp": tool_stamp("player_report", {"folds": folds, "seed": seed}),
@@ -187,18 +219,30 @@ def mean(values: Sequence[float]) -> float | None:
 
 
 def to_markdown(report: dict[str, Any]) -> str:
-    fitted, starting = report["parameters"]["fitted"], report["parameters"]["starting"]
-    pace = report["pace"]
     return "\n".join(
         [
-            "# Player models on real records",
+            "# Report on real records",
             "",
             "This report comes from records of real people. Keep it out of the public repository "
             "unless they agreed to that.",
             "",
-            f"{report['players']} players, {report['games']} games "
-            f"({report['finished_games']} finished), {report['attempts']} attempts; "
-            f"half of the players played at least {report['median_games_per_player']:g} games.",
+            *coming_back.to_markdown(report["coming_back"]),
+            models_to_markdown(report)
+            if "models" in report
+            else f"The records hold fewer than {FOLDS} players, too few to compare the models.\n",
+        ]
+    )
+
+
+def models_to_markdown(report: dict[str, Any]) -> str:
+    fitted, starting = report["parameters"]["fitted"], report["parameters"]["starting"]
+    pace = report["pace"]
+    return "\n".join(
+        [
+            f"The rest is about the player models: {report['players']} players, "
+            f"{report['games']} games ({report['finished_games']} finished), "
+            f"{report['attempts']} attempts; half of the players "
+            f"played at least {report['median_games_per_player']:g} games.",
             "",
             "## Which model predicts these players best?",
             "",
@@ -246,6 +290,10 @@ def to_markdown(report: dict[str, Any]) -> str:
             f"decay {beside(fitted['elo']['decay'], starting['elo']['decay'])}. "
             "A technique with few attempts has uncertain numbers.",
             "",
+            "## May the game start from the learned values?",
+            "",
+            describe_decision(report["decision"]),
+            "",
             "## Times and pauses",
             "",
             f"From {pace['digits']} digits and {pace['seconds_of_play']} seconds of play:",
@@ -287,6 +335,22 @@ def verdict(models: Sequence[dict[str, Any]]) -> str:
     return (
         f"**No clear answer.** {best} has the lowest log loss, but these are too close to call: "
         f"{', '.join(close)}."
+    )
+
+
+def describe_decision(decision: dict[str, Any]) -> str:
+    gap = format_gap(decision["difference"])
+    if decision["adopt"]:
+        return (
+            f"**Yes, with the pulled ones** (`parameters.pulled` in report.json): each learned "
+            f"value moved towards the current one as if {PULL} more people had confirmed that. On "
+            f"people they were not learned from, their log loss is {gap} against the current "
+            "values, which is more than chance would explain."
+        )
+    return (
+        f"**No, keep the current values.** Even pulled towards the current ones, the learned "
+        f"values do not clearly predict other people better: log loss {gap} against the "
+        "current values."
     )
 
 
@@ -339,14 +403,27 @@ def beside(fitted: float, assumed: float) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measures the player models on real records.")
     parser.add_argument("files", type=Path, nargs="+", help="files downloaded from the game")
+    parser.add_argument(
+        "--by-folder", action="store_true", help="all files in one folder are from one person"
+    )
+    parser.add_argument("--invited", type=int, help="people invited, also those who sent nothing")
+    parser.add_argument(
+        "--start", default="", help="first day of the trial (YYYY-MM-DD), if anyone played before"
+    )
     parser.add_argument("--output", type=Path, default=ML / "records" / "report")
-    parser.add_argument("--folds", type=int, default=5)
+    parser.add_argument("--folds", type=int, default=FOLDS)
     parser.add_argument("--seed", type=int, default=0)
     options = parser.parse_args()
 
-    games = load_games(options.files)
     report = {
-        **build_report(games, read_pace(games), options.folds, options.seed),
+        **report_on(
+            options.files,
+            options.by_folder,
+            options.invited,
+            options.start,
+            options.folds,
+            options.seed,
+        ),
         "files_md5": sorted(
             hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
             for path in options.files

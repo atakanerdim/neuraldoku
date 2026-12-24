@@ -53,7 +53,9 @@ test('a game played entirely by keyboard ends on the result screen', async () =>
   await solveByKeyboard();
 
   expect(await endOfRound()).toHaveFocus();
-  expect((await store.all())[0]!.events.at(-1)?.type).toBe('complete');
+  const [record] = await store.all();
+  expect(record!.events.at(-1)?.type).toBe('complete');
+  expect(record!.version).toMatch(/^\d+\.\d+\.\d+(\+[0-9a-f]+)?$/);
 });
 
 test('Doku guesses the time of every game, and learns from how long it took', async () => {

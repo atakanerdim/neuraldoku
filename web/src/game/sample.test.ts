@@ -8,12 +8,20 @@ import { apply, eventsFor, newRecord, replay } from './state';
 import { toExport } from './storage';
 
 /** A sample player who follows the engine's path, slips now and then, takes notes, pauses,
- * accepts one hint offer and declines another. */
-function sampleGame(level: Level, seed: number, id: string, day: number, moves: number) {
+ * accepts one hint offer and declines another. Without a version, like the older records. */
+function sampleGame(
+  level: Level,
+  seed: number,
+  id: string,
+  day: number,
+  moves: number,
+  version?: string,
+) {
   const record = newRecord(generate(level, seed), {
     id,
     player: '00000000-0000-4000-8000-000000000000',
     startedAt: new Date(Date.UTC(2026, 11, day, 18)),
+    version,
     forecast: {
       model: 'sample',
       expected: 540_000,
@@ -70,7 +78,7 @@ function sampleGame(level: Level, seed: number, id: string, day: number, moves: 
 test('the sample log file is up to date', async () => {
   const games = [
     sampleGame('easy', 1, 'sample-1', 21, 81),
-    sampleGame('hard', 2, 'sample-2', 22, 20),
+    sampleGame('hard', 2, 'sample-2', 22, 20, '0.1.0+sample'),
   ];
   const text = JSON.stringify(toExport(games, new Date(Date.UTC(2026, 11, 23))), null, 1) + '\n';
   await expect(text).toMatchFileSnapshot('../../../shared/event-log-sample.json');
