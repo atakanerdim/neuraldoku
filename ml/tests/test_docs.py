@@ -55,6 +55,30 @@ def study_size_rows() -> list[str]:
     ]
 
 
+STARTING_OFF = {0.0: "exactly right", 0.3: "slightly off", 1.0: "far off"}
+
+
+def starting_value_rows() -> list[str]:
+    """What becomes of the starting values after a small trial, over all kinds of players."""
+    report = load("starting-values.json")
+    assert report["stamp"]["settings"]["repeats"] == 100
+    rows = []
+    for off, label in STARTING_OFF.items():
+        for people in (12, 6):
+            kinds = [r for r in report["trials"] if (r["off"], r["people"]) == (off, people)]
+            assert len(kinds) == 4
+            counts = [
+                sum(kind[key] for kind in kinds)
+                for key in ("learned_better", "pulled_better", "adopted", "adopted_but_worse")
+            ]
+            means = [
+                f"{sum(kind[key] for kind in kinds) / 4:+.4f}".replace("-", "\N{MINUS SIGN}")
+                for key in ("learned_mean", "pulled_mean", "rule_mean")
+            ]
+            rows.append(f"| {label} | {people} | {' | '.join(map(str, [*counts, *means]))} |")
+    return rows
+
+
 def solver_rows() -> list[str]:
     return [
         f"| {row['step']:,} | {percent(row['first_step'])} | {percent(row['last_step'])} |"
@@ -245,6 +269,22 @@ def test_study_size_text_matches_the_report() -> None:
     assert f"won clearly in {five['wrong']} of 100 such studies" in text
     most_wrong = max(row["wrong"] for row in sizes if row["players"] >= 20)
     assert f"won clearly in at most {most_wrong} of 100" in text
+
+
+def test_starting_value_table_matches_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(starting_value_rows()) in text
+    worst = {
+        people: max(
+            row["adopted_but_worse"]
+            for row in load("starting-values.json")["trials"]
+            if row["people"] == people
+        )
+        for people in (12, 6)
+    }
+    assert f"at most {worst[12]} of 100 trials with twelve people and {worst[6]} with six" in (
+        " ".join(text.split())
+    )
 
 
 def test_pupil_tables_match_the_report() -> None:

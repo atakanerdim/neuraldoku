@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from sudoku_ml.data import Attempt, History, Question
 from sudoku_ml.event_log import TECHNIQUES
 from sudoku_ml.models.elo import sigmoid
-from sudoku_ml.parameters import SHARED, starting_models
+from sudoku_ml.parameters import SHARED, BrowserModels, starting_models
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def load_puzzles() -> list[tuple[str, ...]]:
 PUZZLES = load_puzzles()
 
 
-def markov_world(rng: random.Random) -> Play:
+def markov_world(rng: random.Random, truth: BrowserModels = STARTING) -> Play:
     """The last outcome with a technique sets the chance of the next one."""
     last: dict[str, bool] = {}
 
@@ -67,15 +67,15 @@ def markov_world(rng: random.Random) -> Play:
         previous = "first"
         if technique in last:
             previous = "success" if last[technique] else "failure"
-        chance = STARTING.markov.rates[technique, previous]  # type: ignore[index]
+        chance = truth.markov.rates[technique, previous]  # type: ignore[index]
         return chance, lambda success: last.update({technique: success})
 
     return play
 
 
-def bkt_world(rng: random.Random) -> Play:
+def bkt_world(rng: random.Random, truth: BrowserModels = STARTING) -> Play:
     """A player knows a technique or not, and may learn it with every attempt."""
-    skills = STARTING.bkt.skills
+    skills = truth.bkt.skills
     knows = {technique: rng.random() < skill.known for technique, skill in skills.items()}
 
     def play(technique: str) -> tuple[float, Callable[[bool], None]]:
@@ -90,26 +90,26 @@ def bkt_world(rng: random.Random) -> Play:
     return play
 
 
-def elo_world(rng: random.Random, learning: float = 0.0) -> Play:
+def elo_world(rng: random.Random, truth: BrowserModels = STARTING, learning: float = 0.0) -> Play:
     """Players differ in overall ability and in each technique, and stay as they are."""
     ability = rng.gauss(0, ABILITY_SPREAD)
     skill = {technique: ability + rng.gauss(0, SKILL_SPREAD) for technique in TECHNIQUES}
 
     def play(technique: str) -> tuple[float, Callable[[bool], None]]:
-        chance = sigmoid(skill[technique] - STARTING.elo.difficulty[technique])
+        chance = sigmoid(skill[technique] - truth.elo.difficulty[technique])
         return chance, lambda success: skill.update({technique: skill[technique] + learning})
 
     return play
 
 
-def mixed_world(rng: random.Random) -> Play:
+def mixed_world(rng: random.Random, truth: BrowserModels = STARTING) -> Play:
     """Each player follows one of the three rules, drawn at random."""
-    return rng.choice((markov_world, bkt_world, elo_world))(rng)
+    return rng.choice((markov_world, bkt_world, elo_world))(rng, truth)
 
 
 def learning_world(rng: random.Random) -> Play:
     """Like the Elo players, but they get a little better with every attempt."""
-    return elo_world(rng, LEARNING)
+    return elo_world(rng, learning=LEARNING)
 
 
 WORLDS: dict[str, World] = {"markov": markov_world, "bkt": bkt_world, "elo": elo_world}
@@ -119,17 +119,19 @@ BETWEEN: dict[str, World] = {"mixed": mixed_world, "learning": learning_world}
 def simulate(
     world: World,
     players: int,
-    games: int,
+    games: int | Sequence[int],
     seed: int,
     puzzles: Sequence[Sequence[str]] = PUZZLES,
 ) -> list[SimulatedPlayer]:
+    """`games`: how many each player plays, or one number per player."""
     rng = random.Random(seed)
     result = []
-    for number in range(players):
+    of_players = [games] * players if isinstance(games, int) else games
+    for number, played in zip(range(players), of_players, strict=True):
         play = world(rng)
         history: list[Attempt] = []
         chances: list[float] = []
-        for technique in (move for _ in range(games) for move in rng.choice(puzzles)):
+        for technique in (move for _ in range(played) for move in rng.choice(puzzles)):
             chance, learn_outcome = play(technique)
             success = rng.random() < chance
             learn_outcome(success)

@@ -61,6 +61,9 @@ const subscribeHash = (listener: () => void) => {
 
 const SOLVER_ROUTES = new Set<string>(SOLVER_PAGES.map((page) => page.route));
 
+/** Filled in when the app is built (vite.config.ts). */
+declare const APP_VERSION: string;
+
 /** A puzzle the player made, and the network it broke. */
 type OwnPuzzle = { puzzle: Puzzle; broke: string };
 
@@ -123,6 +126,7 @@ export function App({ store, games }: Props) {
       id: crypto.randomUUID(),
       player: player.current,
       startedAt: new Date(),
+      version: APP_VERSION,
       daily: day,
       broke: typeof wanted === 'object' ? wanted.broke : undefined,
       choice,

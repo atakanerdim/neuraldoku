@@ -8,10 +8,12 @@
 - Browser test: `cd web && npm run test:e2e`. If Playwright's browser is missing, first run `npx playwright install chromium`. To use a browser you already have, set `CHROMIUM_PATH`.
 - Phone layouts, upright and on its side: tested in `web/e2e/phone.spec.ts`.
 - Event log format: `web/src/game/events.ts`; sample shared with `ml/`: `shared/event-log-sample.json`.
+- Version of the app: `version` in `web/package.json`. Every new game record carries it, with git's name for the content of `web/src`. Raise it (and `versionName` in `web/android/app/build.gradle`) when players get something they would notice, so that games before and after can be told apart.
 - Counting rule (log → attempts): `web/src/predict/attempts.ts` and `ml/src/sudoku_ml/event_log.py`; both are tested on `shared/counting-rules-sample.json`, written by hand.
 - Prediction interface: `web/src/predict/types.ts`. `shared/player-models-sample.json` tests that it gives the same numbers as Python; if a Python model changes: `cd ml && uv run python tests/test_web_sample.py`.
 - Simulated players: built from `shared/starting-parameters.json` and `shared/game-moves.json`, which `web/src/predict/simulation.test.ts` writes. When they change, run the comparisons in section 10 of `docs/technical-report.md` again.
-- Records of real players: `ml/records/`, ignored by git. They must never enter the repository. The command is in `ml/README.md`.
+- Records of real players: `ml/records/`, ignored by git. They must never enter the repository. The command is in `ml/README.md`. After a change to the report, `cd ml && uv run python -m sudoku_ml.rehearsal` tries it on twelve made-up testers and says whether it counted right.
+- May the game start from values learned from players? The report on their records decides by the rule in `ml/src/sudoku_ml/starting_values.py`. If the rule or the starting parameters change, measure it again: `cd ml && uv run python -m sudoku_ml.starting_values --output reports/starting-values.json`.
 - Answers of school pupils: `ml/data/xes3g5m`. Only the download script and a README are in the repository. No check needs the data; `ml/reports/real-students.json` holds the results.
 - Solver arena: `web/src/arena/results.json` holds measured numbers. If `network.onnx`, the techniques or the puzzles a seed gives change, a test fails until `cd web && npm run measure-arena` has run.
 - The whole loop with simulated players: `web/src/loop`. `ml/reports/loop.json` holds the measured numbers. If the picking rule, the decision model or the puzzles change, a test fails until `cd web && npm run measure-loop` has run (about 4 minutes); then update section 6 of the technical report.

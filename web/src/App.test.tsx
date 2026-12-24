@@ -47,7 +47,9 @@ test('a game played entirely by keyboard ends on the result screen', async () =>
   await solveByKeyboard();
 
   expect(screen.getByRole('heading', { name: 'Solved' })).toBeInTheDocument();
-  expect((await store.all())[0]!.events.at(-1)?.type).toBe('complete');
+  const [record] = await store.all();
+  expect(record!.events.at(-1)?.type).toBe('complete');
+  expect(record!.version).toMatch(/^\d+\.\d+\.\d+(\+[0-9a-f]+)?$/);
 });
 
 test('a game shows a forecast of its time, and afterwards whether it was right', async () => {

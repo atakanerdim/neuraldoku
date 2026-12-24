@@ -65,6 +65,11 @@ export type GameRecord = {
   player: string;
   /** ISO 8601, UTC. */
   startedAt: string;
+  /**
+   * The app that the game was started in (vite.config.ts), such as "0.1.0+f4de7e5": the version,
+   * then the code it was built from. Absent in older records.
+   */
+  version?: string;
   /** YYYY-MM-DD if this is that day's daily puzzle, the same one for every player. */
   daily?: string;
   /**
