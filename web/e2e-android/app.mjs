@@ -1,11 +1,14 @@
 // Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { _android as android, expect } from '@playwright/test';
+import { _android as android, expect as playwright } from '@playwright/test';
 
 const PACKAGE = 'app.neuraldoku.test';
 const APK = 'android/app/build/outputs/apk/debug/app-debug.apk';
 const PICTURES = 'test-results/android';
+
+// The emulator draws without a graphics chip, and right after its start it is busy with itself.
+const expect = playwright.configure({ timeout: 30_000 });
 
 await mkdir(PICTURES, { recursive: true });
 const [device] = await android.devices();
@@ -42,10 +45,9 @@ async function run() {
   console.log(await page.evaluate(() => navigator.userAgent));
   await picture('home');
 
-  // An emulator that has just started is still busy with itself.
   const tapped = Date.now();
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
-  await expect(page.getByRole('gridcell')).toHaveCount(81, { timeout: 30_000 });
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
   console.log(`ok: a game starts, ${Date.now() - tapped} ms after the tap`);
   await picture('game');
 
@@ -72,7 +74,7 @@ async function run() {
   await page.getByRole('link', { name: 'You', exact: true }).click();
   await page.getByRole('link', { name: /^Your games/ }).click();
   await page.getByRole('button', { name: 'Download all games' }).click();
-  await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
+  await expect.poll(inFront).toMatch(/Chooser|Resolver/);
   await picture('share');
   await back();
   console.log('ok: the records open in the share sheet');
