@@ -66,6 +66,23 @@ def test_every_step_explains_the_data_better() -> None:
     assert scores[-1] > scores[0]
 
 
+def test_a_state_without_any_action_does_not_stop_the_measurement() -> None:
+    """Games at machine speed: a digit in almost every second, and a few silent ones."""
+    seconds = [0, 0, 0, 0, SILENCE, SILENCE, 0, 0, 0, 0]
+    stretch = Stretch(np.array(seconds), np.full(len(seconds), 0.5))
+    never = StuckRates(np.array([[2.0, 0, 0], [0, 0, 0]]), np.array([0.0, 0.0]), 0.0)
+    rates, score = em_step(stretch.seen, stretch.moves, np.arange(len(seconds)) == 0, never)
+    # Never stuck, so the measurement is that of a player who only makes progress.
+    placed = 8 / (1 - np.exp(-1)) / (0.5 * len(seconds))
+    assert rates.actions[0] == pytest.approx([placed, 0, 0])
+    assert rates.actions[1] == pytest.approx([0, 0, 0])
+    assert rates.switching == pytest.approx([0, 0])
+    assert rates.start == 0
+    assert score == pytest.approx(8 * np.log(1 - np.exp(-1)) - 2)
+    found = fit_stuck_rates([stretch] * 5, ASSUMED)
+    assert np.isfinite(found.actions).all() and np.isfinite(found.switching).all()
+
+
 def test_slow_players_and_long_moves_do_not_count_as_spread() -> None:
     rng = np.random.default_rng(3)
     times = [
