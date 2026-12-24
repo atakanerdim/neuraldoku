@@ -1,7 +1,7 @@
 import { CONSENT_VERSION } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { Refusal } from './env';
-import { gamesOf } from './games';
+import { gamesOf, notCounted } from './games';
 import { forgetRankings, placesOf } from './ranking';
 import { latestSeason, weekAt } from './season';
 import type { Season } from './season';
@@ -64,6 +64,7 @@ export async function profile(context: Context, player: Player) {
     models: player.model_number !== null,
     owner: player.owner === 1,
     games: season ? await gamesOf(context, player, season.id, weekAt(season, context.now)) : [],
+    earlier: season ? await notCounted(context, player, season) : [],
     places: season ? await placesOf(context, player.id, season) : { week: null, season: null },
   };
 }

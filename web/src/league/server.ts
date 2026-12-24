@@ -11,6 +11,7 @@ export const leagueInMenu = () => hasLeague() && import.meta.env.VITE_LEAGUE_IN_
 
 export type LeagueGame = {
   id: string;
+  week: number;
   /** Position of the puzzle in its week. */
   slot: number;
   state: 'playing' | 'solved' | 'left' | 'expired';
@@ -29,6 +30,8 @@ export type Me = {
   models: boolean;
   owner: boolean;
   games: LeagueGame[];
+  /** Those of earlier weeks that do not count. */
+  earlier: LeagueGame[];
   places: { week: number | null; season: number | null };
 };
 export type Season = {

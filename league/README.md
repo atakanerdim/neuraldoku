@@ -10,9 +10,10 @@ Everyone solves the same three puzzles each week: Easy, Easy+ and Medium. More s
 - `src/router.ts` lists all requests. The server is a Cloudflare Worker with a D1 database (`migrations/`).
 - **Signing in.** The player signs in on Google's page. The server keeps only a keyed fingerprint of the account's number, not the number, the name or the address (`src/signIn.ts`, `src/google.ts`). The same account finds the same nickname on every device. A sign-in lasts as long as the player's data, so that they can always see it and delete it.
 - **Playing.** The server hands out the puzzle, starts the clock and plays the submitted moves again on the same engine as the game (`src/games.ts`, `src/board.ts`). Every player sees the puzzle in a version of their own, so a friend's solution does not fit.
-- **Copying from a solver** cannot be prevented. A game that looks as if someone typed off a solution waits until the league's owner has looked at it. A program can get around that check, and hints that a changed app does not report cannot be seen at all. The owner's page (`#league/owner`) therefore also lists the games of those who are ahead, and any solved game can be turned down or taken back.
+- **Copying from a solver** cannot be prevented. A game that looks as if someone typed off a solution waits until the league's owner has looked at it. A program can get around that check, and hints that a changed app does not report cannot be seen at all. The owner's page (`#league/owner`) therefore also lists the games of those who are ahead, and any solved game can be turned down or taken back. Players see which of their games were turned down, also after the week, and can object.
 - **Terms, notice, consent.** The league rests on the terms that players accept; the privacy notice is only read; explicit consent is asked for by itself, and only for measuring the player models. Nobody is admitted without the first two boxes; the third may stay empty (`src/consent.ts`). When `CONSENT_VERSION` goes up, everyone is asked again before their next game.
-- **Deleting.** Players can download and delete their data at any time. The rest is deleted once a day when its time is up (`src/cleanup.ts`): moves 7 days after their week, everything else 30 days after the season.
+- **Deleting.** Players can download and delete their data at any time. The rest is deleted once a day when its time is up (`src/cleanup.ts`): moves 7 days after their week, everything else 30 days after the season. The moves of a game that is being checked or was turned down stay until then too, so that there is something to look at when its player objects.
+- **Removing a player.** The owner can remove a player who breaks the rules or is under 18. It does the same as leaving: everything is deleted at once, and the account cannot join again that season.
 
 The browser keeps the sign-in in `localStorage`. All pages with the same origin can read it, and on GitHub Pages every project of one account has the same origin. Publish only pages there that you trust, and sign out as the owner when you are done.
 
@@ -31,7 +32,7 @@ This costs nothing on Cloudflare's free plan. When a limit of the plan is reache
 3. `npx wrangler d1 migrations apply neuraldoku-league --remote`
 4. In the settings of the GitHub repository, under Secrets and variables > Actions > Variables, set:
    - `LEAGUE_URL`: the Worker's address, starting with `https://` and without a slash at the end
-   - `LEAGUE_CONTROLLER` and `LEAGUE_CONTACT`: who is responsible for the data, and an e-mail address. Both appear in the privacy notice.
+   - `LEAGUE_CONTROLLER` and `LEAGUE_CONTACT`: who is responsible for the data, and an e-mail address. Both appear in the privacy notice. A Google Group works as the address if everyone may post and only the owner can see the conversations and members.
 
    Then run the CI workflow on `main` again. The league is now at `#league` on the site, but no menu leads there. The texts are at `terms.html` and `privacy.html`.
 
@@ -47,9 +48,15 @@ This costs nothing on Cloudflare's free plan. When a limit of the plan is reache
 
 To take the league off the site, delete the variable `LEAGUE_URL` and run the workflow again.
 
+## While it runs
+
+- Look at `#league/owner` at least once a week. Games that look copied wait there until a person decides.
+- Answer messages to the contact address within 30 days, and delete them within a year.
+- Players can object to a decision until 14 days after the season. Look at the game again, and let it count if the doubt was wrong.
+
 ## Measuring the player models
 
-Games of players who agreed are copied under a random number, without nickname and dates, when their moves are deleted. The copies stay on the server as long as the season's data. The owner downloads them at `#league/owner`; `npm run to-records -- <file>` turns the file into records that `ml/` reads.
+Games of players who agreed are copied under a random number, without nickname and dates, when their moves are deleted. Games that are being checked or were turned down are left out. The copies stay on the server as long as the season's data. The owner downloads them at `#league/owner`; `npm run to-records -- <file>` turns the file into records that `ml/` reads.
 
 - Every download holds all games of the players who agree at that moment. Use a new one each time, so that those who have withdrawn are left out.
 - The privacy notice promises that downloaded copies are deleted within 30 days, and never later than on the server. The day is in the file's name. It also holds for the records made from it.

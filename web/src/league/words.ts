@@ -6,14 +6,14 @@ const SENTENCES: Record<string, string> = {
     'This browser does not allow the site to save anything, so it cannot keep you signed in. Allow it in the browser’s settings and try again.',
   too_many_requests: 'That was a lot at once. Wait a minute and try again.',
   no_season: 'No season is on right now.',
-  signed_out: 'You are signed out. Sign in again; your nickname and results are still there.',
+  signed_out: 'You are signed out. Sign in again to go on with your nickname.',
   sign_in_expired: 'The sign-in took too long or was already used. Try again.',
   'not-signed-in': 'You were not signed in. Nothing was stored. You can try again.',
   not_joined:
     'This Google Account has not joined yet. To join, read the terms and the privacy notice first.',
   nothing_kept: 'The league keeps nothing about this Google Account.',
   left_this_season:
-    'This Google Account has left the league. It can join again when the next season starts.',
+    'This Google Account has left the league or was removed from it. It can join again when the next season starts.',
   old_consent:
     'The terms or the privacy notice have changed. Reload the page, read them and agree again.',
   consent_missing: 'To play this season, read the terms and the privacy notice and agree again.',
@@ -25,6 +25,8 @@ const SENTENCES: Record<string, string> = {
   already_played: 'You have already played this puzzle.',
   no_game: 'This game is no longer there.',
   too_late: 'The game came in more than three hours after it began, so it does not count.',
+  no_player: 'No player has this nickname. Write it exactly as it is in the ranking.',
+  is_owner: 'The owner of the league cannot be removed.',
   bad_moves: 'The server could not follow the moves of this game, so it does not count.',
   not_solved: 'The server does not get the solution from these moves, so the game does not count.',
 };

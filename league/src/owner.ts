@@ -2,6 +2,7 @@
 import { COPY_KEPT, SEASON_KEPT } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { Refusal } from './env';
+import { leave } from './players';
 import type { Player } from './players';
 import { forgetRankings, listFor } from './ranking';
 import { latestSeason, WEEK, weekOf } from './season';
@@ -84,6 +85,21 @@ export async function hideNick(context: Context, player: string, hide: unknown) 
     await env.DB.prepare('DELETE FROM report WHERE player = ?').bind(player).run();
   }
   return {};
+}
+
+/**
+ * For players who break the rules or are too young: the same as leaving, and this season is closed
+ * to the account even if the player has not joined it yet. Only the exact nickname will do, because
+ * nothing brings the player back.
+ */
+export async function remove(context: Context, nick: unknown) {
+  const player = await context.env.DB.prepare('SELECT * FROM player WHERE nick = ?')
+    .bind(String(nick).normalize('NFC').trim())
+    .first<Player>();
+  if (!player) throw new Refusal(404, 'no_player');
+  if (player.owner) throw new Refusal(400, 'is_owner');
+  const season = await latestSeason(context);
+  return leave(context, { ...player, season: season?.id ?? player.season });
 }
 
 /** For `npm run to-records`. `deleteBy`: when the downloaded copy has to go (notice.ts). */

@@ -8,6 +8,7 @@ import { MINUTE, Refusal } from './env';
 import { hasAgreed } from './players';
 import type { Player } from './players';
 import { openSeason, weekAt } from './season';
+import type { Season } from './season';
 import { randomToken } from './secrets';
 
 /** Clocks and slow connections may differ by this much. */
@@ -139,6 +140,17 @@ export async function end(
     )
     .run();
   return shown((await find())!, now);
+}
+
+/** Of weeks that are over: their player has to learn of it to be able to object. */
+export async function notCounted({ env, now }: Context, player: Player, season: Season) {
+  const { results } = await env.DB.prepare(
+    `SELECT ${FIELDS} FROM game WHERE player = ? AND season = ? AND week < ?
+     AND review IN ('waiting', 'rejected') ORDER BY week, slot`,
+  )
+    .bind(player.id, season.id, weekAt(season, now))
+    .all<Game>();
+  return results.map((game) => shown(game, now));
 }
 
 export async function gamesOf({ env, now }: Context, player: Player, season: number, week: number) {

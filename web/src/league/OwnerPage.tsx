@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { saveFile } from '../platform/files';
 import { formatTime, LEVEL_NAMES } from '../ui/labels';
@@ -6,6 +6,7 @@ import { ComeBack } from './ComeBack';
 import styles from './League.module.css';
 import { LEVELS } from './rules';
 import { ask, codeOf } from './server';
+import { Question } from './WeekGames';
 import { hintCount, sentenceFor } from './words';
 
 type Game = {
@@ -141,7 +142,12 @@ export function OwnerPage() {
             </details>
           ))}
           <h2>Turned down</h2>
+          <p>
+            If a player objects, look again. The moves of these games are kept as long as the
+            results.
+          </p>
           <Games games={overview.rejected} actions={accept} />
+          <RemovePlayer onDone={load} />
           <h2>Games for measuring the models</h2>
           <p>
             Only from players who agree to it, without their nicknames. Never publish the file, and
@@ -164,6 +170,74 @@ export function OwnerPage() {
         <a href="#league">Back to the league</a>
       </p>
     </main>
+  );
+}
+
+/** The nickname is typed, because a player who is too young may be in no list on this page. */
+function RemovePlayer({ onDone }: { onDone: () => Promise<void> }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [nick, setNick] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const close = () => {
+    setAsking(false);
+    field.current?.focus();
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await ask('POST /owner/remove', { nick });
+      setMessage(`${nick} has been removed.`);
+      setNick('');
+      await onDone();
+    } catch (error) {
+      setMessage(sentenceFor(codeOf(error)));
+    }
+    setBusy(false);
+    close();
+  };
+
+  return (
+    <>
+      <h2>Remove a player</h2>
+      <p>For players who break the rules seriously or repeatedly, and for those under 18.</p>
+      <form
+        className={styles.nick}
+        onSubmit={(event) => {
+          event.preventDefault();
+          setMessage('');
+          setAsking(true);
+        }}
+      >
+        <div className="actions">
+          <input
+            ref={field}
+            type="text"
+            aria-label="Nickname of the player"
+            autoComplete="off"
+            required
+            value={nick}
+            onChange={(event) => {
+              setNick(event.target.value);
+              setAsking(false);
+            }}
+          />
+          <button type="submit">Remove</button>
+        </div>
+      </form>
+      {asking && (
+        <Question
+          text={`The nickname, results and moves of ${nick} are deleted at once, and the account cannot join again this season. Nothing brings them back.`}
+          yes="Delete and remove"
+          busy={busy}
+          onYes={() => void remove()}
+          onNo={close}
+        />
+      )}
+      <p role="status">{message}</p>
+    </>
   );
 }
 

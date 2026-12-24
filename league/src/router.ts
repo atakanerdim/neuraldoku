@@ -3,7 +3,7 @@ import type { Context } from './env';
 import { Refusal } from './env';
 import { end, start } from './games';
 import { chooseNick } from './nickname';
-import { decide, hideNick, modelGames, onlyOwner, overview } from './owner';
+import { decide, hideNick, modelGames, onlyOwner, overview, remove } from './owner';
 import { download, leave, playerIn, profile, report, signOut } from './players';
 import { ranking } from './ranking';
 import { agreeToModels, beginSignIn, finishSignIn, join, returnFromGoogle } from './signIn';
@@ -97,6 +97,8 @@ async function route(request: Request, context: Context): Promise<unknown> {
         return modelGames(context);
       case 'POST /owner/games/:id':
         return decide(context, id, (await bodyOf(request)).counts);
+      case 'POST /owner/remove':
+        return remove(context, (await bodyOf(request)).nick);
       case 'POST /owner/players/:id':
         return hideNick(context, id, (await bodyOf(request)).hide);
     }
