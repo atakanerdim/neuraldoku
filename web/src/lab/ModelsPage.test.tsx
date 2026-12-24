@@ -70,7 +70,7 @@ test('what a model expected comes from the player’s own games and changes with
     within(eyes())
       .getAllByRole('listitem')
       .find((item) => item.textContent.includes(MOVES['naked-pair'].name));
-  expect(eyes()).toHaveAccessibleName('What Doku expected of you');
+  expect(eyes()).toHaveAccessibleName('What Scout expected of you');
   pick(contest(), /Sleeper/);
   expect(eyes()).toHaveAccessibleName('What Sleeper expected of you');
   // For Binomial(20, 0.7) the 95% range is 10–18 successes.
@@ -93,7 +93,7 @@ test('with enough moves, the best one comes first and is named', async () => {
     Number(/([\d.]+)%/.exec(radio.closest('label')!.textContent)![1]),
   );
   expect(scores).toEqual(scores.toSorted((a, b) => b - a));
-  const [best] = ['Doku', 'Detective', 'Goldfish', 'Sleeper'].filter((name) =>
+  const [best] = ['Scout', 'Detective', 'Goldfish', 'Sleeper'].filter((name) =>
     minds[0]!.closest('label')!.textContent.includes(name),
   );
   expect(contest()).toHaveTextContent(new RegExp(`${best} (knows you best so far|leads)`));
@@ -104,25 +104,25 @@ const share = (name: string) =>
   Number(new RegExp(`(\\d+)% ${name}`).exec(trust().textContent)?.[1] ?? NaN);
 
 test('whoever was right about the player gets more say in the vote', async () => {
-  // Eight misses in a row: Doku changes its mind the slowest, so it is wrong the longest.
+  // Eight misses in a row: Scout changes its mind the slowest, so it is wrong the longest.
   await open([
     tryGame(
       'hidden-single',
       Array.from({ length: 8 }, () => false),
     ),
   ]);
-  expect(share('Doku')).toBeLessThan(80);
+  expect(share('Scout')).toBeLessThan(80);
   expect(Math.max(share('Detective'), share('Goldfish'))).toBeGreaterThan(10);
   expect(trust()).toHaveTextContent(/(Detective|Goldfish) has gained the most/);
-  expect(trust()).toHaveTextContent('80% for Doku, 10% for Detective, 10% for Goldfish');
+  expect(trust()).toHaveTextContent('80% for Scout, 10% for Detective, 10% for Goldfish');
   // Too few moves to say how well anybody does.
   expect(trust()).not.toHaveTextContent('Together they score');
 });
 
-test('the vote is compared with Doku’s own opinion once there are enough moves', async () => {
+test('the vote is compared with Scout alone once there are enough moves', async () => {
   await open(playGames(3, { mistakeEvery: 6 }));
   expect(trust()).toHaveTextContent(
-    /Together they score [\d.]+%; Doku’s own opinion alone would score [\d.]+%\./,
+    /Together they score [\d.]+%; Scout alone would score [\d.]+%\./,
   );
 });
 
@@ -143,6 +143,9 @@ test('one slip: all four take the same miss, and the one it moves most is named'
   click('One slip');
   expect(within(playground()).getByRole('radio', { name: 'All four' })).toBeChecked();
   expect(playground()).toHaveTextContent('It moves Goldfish the most: from 80% to 36%.');
+  // After many right ones in a row, one more is no news.
+  for (let i = 0; i < 30; i++) click('Next try: right');
+  expect(playground()).toHaveTextContent('was right. It hardly moves any of them.');
 });
 
 /** A row of the table: with the visitor's settings, and with the game's. */

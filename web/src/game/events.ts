@@ -140,5 +140,5 @@ export type GameRecord = {
   events: GameEvent[];
 };
 
-/** Sample file: shared/event-log-sample.json. The file that "Download records" gives. */
+/** Sample file: shared/event-log-sample.json. The file that "Download all games" gives. */
 export type LogExport = { schema: typeof SCHEMA; exportedAt: string; games: GameRecord[] };

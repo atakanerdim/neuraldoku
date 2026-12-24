@@ -1,5 +1,5 @@
 import { Glyph } from '../ui/Glyph';
-import { formatPercent } from '../ui/labels';
+import { formatPercent, formatSpan } from '../ui/labels';
 import { Track } from '../ui/Track';
 import { MOVES, plural } from '../ui/words';
 import type { SkillRow, Verdict } from './analysis';
@@ -24,8 +24,34 @@ const VERDICTS: Record<Voice, Record<Verdict, string>> = {
   },
 };
 
-/** For every kind of move: where the player's score should land if the model is right, and where it did. */
-export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; voice?: Voice }) {
+type Props = { rows: readonly SkillRow[]; voice?: Voice };
+
+/**
+ * For every kind of move: where the player's score should land if the model is right, and where it
+ * did. Kinds with too few moves to judge are one tap away.
+ */
+export function SkillRows({ rows, voice = 'I' }: Props) {
+  const early = rows.filter(({ verdict }) => verdict === 'few');
+  const judged = rows.filter(({ verdict }) => verdict !== 'few');
+  return (
+    <>
+      {judged.length > 0 && <Rows rows={judged} voice={voice} />}
+      {early.length > 0 && (
+        <details>
+          <summary>
+            Too early to say: {plural(early.length, 'kind of move', 'kinds of moves')}
+          </summary>
+          <p className={styles.early}>
+            With so few moves the bar is wide, because luck plays a big part.
+          </p>
+          <Rows rows={early} voice={voice} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function Rows({ rows, voice }: Required<Props>) {
   const { they } = usePerson();
   return (
     <ul className={styles.rows}>
@@ -37,11 +63,15 @@ export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; vo
       {rows.map(({ technique, low, high, actual, attempts, verdict }) => (
         <li key={technique} className={styles.row}>
           <Glyph technique={technique} />
-          <strong>{MOVES[technique].name}</strong>
-          <span
-            className={verdict === 'overrated' || verdict === 'underrated' ? styles.wrong : 'soft'}
-          >
-            {VERDICTS[voice][verdict]}
+          <span className={styles.head}>
+            <strong>{MOVES[technique].name}</strong>{' '}
+            <span
+              className={
+                verdict === 'overrated' || verdict === 'underrated' ? styles.wrong : 'soft'
+              }
+            >
+              {VERDICTS[voice][verdict]}
+            </span>
           </span>
           <Track
             low={low}
@@ -52,8 +82,7 @@ export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; vo
           />
           <span className={styles.numbers}>
             <span>
-              {voice === 'I' ? 'I' : 'It'} expected {Math.round(low * 100)} to {formatPercent(high)}
-              ,
+              {voice === 'I' ? 'I' : 'It'} expected {formatSpan(low, high)},
             </span>{' '}
             <span>
               {they} got {formatPercent(actual)} of {plural(attempts, 'move')}

@@ -79,7 +79,7 @@ export function OwnerPage() {
   const weeks = [...new Set(overview?.leading.map(({ week }) => week))];
 
   return (
-    <main className={`page ${styles.text}`}>
+    <main className={`page ${styles.text}`} aria-busy={!overview && !problem}>
       <h1>Games to look at</h1>
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
       {problem === 'signed_out' && (

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
-import { CELLS, DIGITS, ROWS } from '../engine/grid';
+import { CELLS, clash, DIGITS, ROWS } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 import game from '../ui/GameScreen.module.css';
 import { cellName } from '../ui/labels';
+import { hasAlready } from '../ui/words';
 import styles from './LearnPage.module.css';
-import { boardAfter, clash, GIVEN, LESSONS, SOLUTION } from './lessons';
+import { boardAfter, GIVEN, LESSONS, SOLUTION } from './lessons';
 import type { Lesson } from './lessons';
 
 type Props = {
@@ -68,8 +69,7 @@ export default function LearnPage({ waiting, starting, onPlay }: Props) {
   if (lesson) {
     says = lesson.question;
     if (solved) [mood, says] = ['glad', lesson.praise];
-    else if (problem)
-      [mood, says] = ['hmm', `No, this ${problem.name} has a ${wrong.digit} already.`];
+    else if (problem) [mood, says] = ['hmm', `No, ${hasAlready(problem.kind, wrong.digit)}`];
   } else mood = 'smug';
 
   return (
@@ -89,7 +89,7 @@ export default function LearnPage({ waiting, starting, onPlay }: Props) {
           </svg>
         </a>
         <div className={game.watcher}>
-          <Doku mood={mood} look={{ x: -0.7, y: 0.6 }} jumps={solved ? step + 1 : 0} />
+          <Doku lead mood={mood} look={{ x: -0.7, y: 0.6 }} jumps={solved ? step + 1 : 0} />
         </div>
         <p className={`paper ${game.bubble} ${styles.says}`} role="status" key={tries}>
           {says}

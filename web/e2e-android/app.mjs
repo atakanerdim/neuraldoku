@@ -1,11 +1,14 @@
 // Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { _android as android, expect } from '@playwright/test';
+import { _android as android, expect as playwright } from '@playwright/test';
 
 const PACKAGE = 'app.neuraldoku.test';
 const APK = 'android/app/build/outputs/apk/debug/app-debug.apk';
 const PICTURES = 'test-results/android';
+
+// The emulator draws without a graphics chip, and right after its start it is busy with itself.
+const expect = playwright.configure({ timeout: 30_000 });
 
 await mkdir(PICTURES, { recursive: true });
 const [device] = await android.devices();
@@ -27,6 +30,9 @@ async function open() {
   return page;
 }
 
+/** The page of the app since it was last opened. */
+let page;
+
 /** The app or system window that is in front. */
 const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
 
@@ -35,14 +41,15 @@ async function run() {
   const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
   assert.equal(asked.trim(), '', 'the app asks for no Android permission');
 
-  let page = await open();
+  page = await open();
   console.log(await page.evaluate(() => navigator.userAgent));
   await picture('home');
 
+  const tapped = Date.now();
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
   await expect(page.getByRole('gridcell')).toHaveCount(81);
+  console.log(`ok: a game starts, ${Date.now() - tapped} ms after the tap`);
   await picture('game');
-  console.log('ok: a game starts');
 
   await back();
   await expect(page.getByRole('button', { name: /^Expert/ })).toBeVisible();
@@ -67,7 +74,7 @@ async function run() {
   await page.getByRole('link', { name: 'You', exact: true }).click();
   await page.getByRole('link', { name: /^Your games/ }).click();
   await page.getByRole('button', { name: 'Download all games' }).click();
-  await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
+  await expect.poll(inFront).toMatch(/Chooser|Resolver/);
   await picture('share');
   await back();
   console.log('ok: the records open in the share sheet');
@@ -93,6 +100,7 @@ try {
 } catch (error) {
   await picture('failure');
   console.error(await shell('logcat -d -t 200 *:W'));
+  console.error('On the page:', await page?.locator('body').innerText());
   throw error;
 } finally {
   await device.close();

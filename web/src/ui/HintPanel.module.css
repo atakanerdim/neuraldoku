@@ -30,21 +30,6 @@
   margin-top: 0.75rem;
 }
 
-.offer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.625rem 0.875rem;
-}
-
-.offer .buttons {
-  flex-wrap: nowrap;
-  gap: 1rem;
-  margin: 0;
-}
-
 @keyframes rise {
   from {
     transform: translateY(40%);

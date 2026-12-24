@@ -14,6 +14,7 @@ import {
 import { SkillRows } from '../../profile/SkillRows';
 import { usePerson } from '../../profile/text';
 import { formatPercent } from '../../ui/labels';
+import { useGlide, useSeen } from '../../ui/motion';
 import { MOVES } from '../../ui/words';
 import { formatNumber } from '../format';
 import { Calibration } from './Calibration';
@@ -46,7 +47,7 @@ function verdict([best, second]: readonly Opinion[], them: string): string {
 /** The four models side by side, and the player through the eyes of one of them. */
 export function Opinions({ games }: { games: readonly GameRecord[] }) {
   const person = usePerson();
-  const { name, they, them } = person;
+  const { name, them } = person;
   const attempts = useMemo(() => attemptsOf(games), [games]);
   const enough = attempts.length >= MIN_TO_COMPARE;
   const opinions = useMemo(() => {
@@ -67,15 +68,13 @@ export function Opinions({ games }: { games: readonly GameRecord[] }) {
   const scores = opinions.map(({ score }) => score);
   const low = Math.floor((Math.min(...scores) - 0.01) * 20) / 20;
   const high = Math.ceil((Math.max(...scores) + 0.01) * 20) / 20;
+  // They run from the left end to their scores, once someone looks.
+  const [contest, seen] = useSeen<HTMLElement>();
+  const way = useGlide(0, 1, seen, 1.4);
 
   return (
     <div className={styles.opinions}>
-      <section aria-labelledby="best" className={styles.contest}>
-        <h2 id="best">Who knows {name} best?</h2>
-        <p>
-          Before every move, each of the four says how likely {they} are to get it right. Its score
-          is the chance it gave to what then really happened.
-        </p>
+      <section ref={contest} aria-label={`Who knows ${name} best?`}>
         <fieldset className={`paper ${styles.minds}`}>
           <legend className="unseen">Look through the eyes of</legend>
           {opinions.map(({ id, score }) => (
@@ -95,9 +94,9 @@ export function Opinions({ games }: { games: readonly GameRecord[] }) {
                 {enough && (
                   <>
                     <span className={styles.lane} aria-hidden="true">
-                      <span style={{ left: `${((score - low) / (high - low)) * 100}%` }} />
+                      <span style={{ left: `${((score - low) / (high - low)) * way * 100}%` }} />
                     </span>
-                    <b className={styles.score}>{percent.format(score)}</b>
+                    <b className={styles.score}>{percent.format(low + (score - low) * way)}</b>
                   </>
                 )}
               </span>
@@ -110,8 +109,9 @@ export function Opinions({ games }: { games: readonly GameRecord[] }) {
           </p>
           {enough && (
             <p className={styles.note}>
-              A score of 50% is a coin flip. The lines run from {formatPercent(low)} to{' '}
-              {formatPercent(high)}, because the four lie close together.
+              The score is the chance it gave to what then really happened, so 50% is a coin flip.
+              The lines run from {formatPercent(low)} to {formatPercent(high)}, because the four lie
+              close together.
             </p>
           )}
         </fieldset>

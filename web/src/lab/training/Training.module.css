@@ -1,20 +1,13 @@
-.asks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.asks > p {
-  flex-basis: 100%;
-  max-width: 62ch;
-}
-
 .stage,
 .charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+}
+
+/* The rookie and its button come first, then what they are about. */
+.stage {
+  gap: 0.875rem;
 }
 
 .charts {
@@ -32,9 +25,21 @@
   margin-top: 0.375rem;
 }
 
+.sheet legend {
+  margin-bottom: 0.625rem;
+}
+
 /* As high as the longest text, so that the plot does not jump when an experiment is over. */
-.sheet .about {
+.sheet .question {
   min-height: 5.7em;
+}
+
+.about {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+  max-width: 62ch;
+  margin-top: 0.625rem;
 }
 
 /* The plot */
@@ -58,6 +63,13 @@
 .weights text {
   fill: var(--soft);
   font-size: 0.875rem;
+}
+
+/* With large letters, the first and the last label need all the room. */
+@media (max-width: 19.99rem) {
+  .loss .between {
+    display: none;
+  }
 }
 
 .grid {
@@ -129,13 +141,44 @@
   stroke-width: 4;
 }
 
-.plot .name {
-  fill: var(--text);
-  font-weight: 700;
-  paint-order: stroke;
-  stroke: var(--paper);
-  stroke-width: 5;
-  stroke-linejoin: round;
+.name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.name::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  height: calc(2.375rem + var(--extra));
+  background: var(--dark);
+}
+
+.name b {
+  position: absolute;
+  bottom: calc(1rem + var(--extra));
+  left: -1.5px;
+  padding: 0.25rem 0.5rem 0.3125rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--dark);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hanging::before {
+  top: 0;
+  bottom: auto;
+}
+
+.hanging b {
+  top: calc(1rem + var(--extra));
+  bottom: auto;
 }
 
 .head {
@@ -180,6 +223,17 @@
   width: 1.75rem;
 }
 
+/* On the narrowest phones "meets" would run into the next name. */
+@media (max-width: 23rem) {
+  .kinds li {
+    font-size: 0.75rem;
+  }
+
+  .kinds svg {
+    width: 1.5rem;
+  }
+}
+
 .told {
   min-height: 2.9em;
   margin: 0.625rem 0 0.25rem;
@@ -209,29 +263,15 @@
   background: #d9cbd3;
 }
 
-/* The rookie and what it says. On a phone the button comes first, next to what it starts. */
-
-.side {
-  display: grid;
-  gap: 0.875rem;
-  align-content: start;
-  min-width: 0;
-}
-
-.side > button {
-  order: -2;
-}
-
-.side > .small {
-  order: -1;
-}
+/* The rookie and what it says */
 
 .speaker {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
+  grid-template-columns: 5.25rem minmax(0, 1fr);
   gap: 1.125rem;
   align-items: end;
-  min-height: 12.5rem;
+  min-height: 8.25rem;
+  scroll-margin-top: 0.75rem;
 }
 
 .speech {
@@ -259,7 +299,7 @@
 .rookie {
   position: relative;
   display: block;
-  padding-top: 3.25rem;
+  padding-top: 46%;
 }
 
 .rookie > svg:last-child {
@@ -269,9 +309,8 @@
 .sprout {
   position: absolute;
   top: 0;
-  left: 50%;
-  width: 4.5rem;
-  margin-left: -2.25rem;
+  left: 18%;
+  width: 64%;
   overflow: visible;
   forced-color-adjust: none;
 }
@@ -343,7 +382,7 @@
   gap: 0.5rem;
 }
 
-.side .small button {
+.stage .small button {
   flex: 1 1 auto;
   padding: 0.5rem 0.625rem;
   font-size: 1rem;
@@ -455,6 +494,10 @@
 
 .network {
   margin-top: 0.875rem;
+}
+
+.network > svg {
+  overflow: visible;
 }
 
 .plus {
@@ -607,7 +650,7 @@
     padding: 1.375rem 1.5rem 1.25rem;
   }
 
-  .sheet .about {
+  .sheet .question {
     min-height: 2.9em;
   }
 
@@ -622,13 +665,27 @@
 
 @media (min-width: 58rem) {
   .stage {
+    grid-template-rows: auto auto auto 1fr;
     grid-template-columns: minmax(0, 1fr) 21.5rem;
-    gap: 2rem;
+    column-gap: 2rem;
   }
 
-  .side > button,
-  .side > .small {
-    order: 0;
+  .stage > .sheet {
+    grid-row: 1 / span 4;
+    grid-column: 1;
+  }
+
+  .stage > :not(.sheet) {
+    grid-column: 2;
+  }
+
+  .speaker {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    min-height: 12.5rem;
+  }
+
+  .stage > .card {
+    align-self: start;
   }
 
   .charts {

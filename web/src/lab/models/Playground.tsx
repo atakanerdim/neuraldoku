@@ -105,7 +105,10 @@ function compare(results: readonly boolean[], lines: readonly Line[]): string {
     .map(({ mind, chances }) => ({ mind, from: chances.at(-2)!, to: chances.at(-1)! }))
     .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
   const { mind, from, to } = most!;
-  return `Try ${results.length} was ${success ? 'right' : 'a miss'}. It moves ${MINDS[mind].name} the most: from ${formatChance(from)} to ${formatChance(to)}.`;
+  const [before, after] = [formatChance(from), formatChance(to)];
+  const what = `Try ${results.length} was ${success ? 'right' : 'a miss'}.`;
+  if (before === after) return `${what} It hardly moves any of them.`;
+  return `${what} It moves ${MINDS[mind].name} the most: from ${before} to ${after}.`;
 }
 
 /** What the latest result did to one model's belief, in its own terms. */
@@ -171,7 +174,7 @@ export function Playground({ attempts }: { attempts: readonly Attempt[] }) {
   const total = history.results.length;
   const finished = seen >= total;
   const active = playing && !finished;
-  useTicker(active, () => setSeen((n) => Math.min(n + 1, total)), TRIES_PER_SECOND);
+  useTicker(active, (ticks) => setSeen((n) => Math.min(n + ticks, total)), TRIES_PER_SECOND);
 
   const inGame = gameSettings(technique);
   const settings = { ...inGame, ...changes };

@@ -11,6 +11,8 @@ from PIL import Image
 
 WIDTH = 1600
 EXACT = 48
+# The last of the 256 places stays free for "as in the frame before", which keeps the file small.
+COLORS = 255
 
 
 def main() -> None:
@@ -27,7 +29,7 @@ def main() -> None:
         sheet.paste(image, (0, i * height))
     counts = sorted(sheet.getcolors(sheet.width * sheet.height), reverse=True)
     exact = [channel for _, color in counts[:EXACT] for channel in color]
-    others = sheet.quantize(256 - EXACT, method=Image.Quantize.MAXCOVERAGE).getpalette()
+    others = sheet.quantize(COLORS - EXACT, method=Image.Quantize.MAXCOVERAGE).getpalette()
     palette = Image.new("P", (1, 1))
     palette.putpalette(exact + others)
     first, *rest = (i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images)
@@ -39,7 +41,7 @@ def main() -> None:
         append_images=rest,
         duration=[int(ms) for ms in durations],
         loop=0,
-        optimize=False,
+        optimize=True,
     )
 
 

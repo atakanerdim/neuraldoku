@@ -2,7 +2,11 @@
  * Plain words for what the models say. The proper names of the techniques are in labels.ts; here
  * each has a name that says what it looks like, for people who have never read about sudoku.
  */
+import { completeAt } from '../engine/grid';
+import type { Grid, Unit } from '../engine/grid';
 import type { Technique } from '../engine/techniques';
+import type { GameRecord } from '../game/events';
+import { temperOf } from '../predict/decision';
 
 type Move = {
   name: string;
@@ -34,13 +38,13 @@ export const MOVES: Record<Technique, Move> = {
   'naked-pair': {
     name: 'Twin cells',
     one: 'a twin-cell move',
-    many: 'twin cells',
+    many: 'twin-cell moves',
     what: 'Two cells share the same two digits. No other cell nearby can use them.',
   },
   'hidden-pair': {
     name: 'Twin digits',
     one: 'a twin-digit move',
-    many: 'twin digits',
+    many: 'twin-digit moves',
     what: 'Two digits fit in only two cells. Nothing else can go there.',
   },
   'naked-triple': {
@@ -82,8 +86,15 @@ export function properName(name: string): string {
   return `${/^X/.test(name) ? 'an' : 'a'} ${inside}`;
 }
 
+/** "a, b and c". */
+export const list = (items: readonly (string | number)[]): string =>
+  items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+/** "14,480": a large count is easier to read in groups. */
+export const formatCount = (count: number) => count.toLocaleString('en-US');
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
+  `${formatCount(count)} ${count === 1 ? one : many}`;
 
 /** "7 in 10", or "19 in 20" where tens would round a small difference away. */
 export function inTen(chance: number): string {
@@ -101,3 +112,44 @@ export function timesInTen(chance: number): string {
   if (times === 5) return 'about half the time';
   return times === 1 ? 'about once in 10 times' : `about ${times} times in 10`;
 }
+
+/** Why the model picked this puzzle. `met`: the player has tried its trickiest technique before. */
+export function reasonFor(
+  { technique, chance, target, trying }: NonNullable<GameRecord['choice']>,
+  met: boolean,
+): string {
+  if (trying) {
+    const moves = trying.map((id) => MOVES[id].one);
+    return `I picked it to see you try something new: ${list(moves)}.`;
+  }
+  const trickiest = `The trickiest move in it is ${MOVES[technique].one}.`;
+  if (!met) return `${trickiest} I have never seen you try one.`;
+  const fit =
+    Math.abs(chance - target) < 0.08
+      ? `so it should feel ${temperOf(target).name.toLowerCase()}`
+      : chance > target
+        ? 'and I found nothing harder for you'
+        : 'and I found nothing easier for you';
+  return `${trickiest} I think you get those right ${timesInTen(chance)}, ${fit}.`;
+}
+
+/** Why a digit breaks a rule: "this column has an 8 already." */
+export const hasAlready = (kind: Unit['kind'], digit: number): string =>
+  `this ${kind} has ${digit === 8 ? 'an' : 'a'} ${digit} already.`;
+
+/** What the last digit filled up, if that is worth a word. Right or wrong is not the question. */
+export function filledUp(grid: Grid, cell: number): string | null {
+  const digit = grid[cell]!;
+  if (grid.filter((d) => d === digit).length === 9) return `That was the last ${digit}.`;
+  const kinds = completeAt(grid, cell).map(({ kind }) => kind);
+  if (kinds.length === 3) return 'Box, row and column at once!';
+  return kinds.length === 2 ? `A ${kinds.join(' and a ')} at once!` : null;
+}
+
+/** Who is ahead in a round, as Doku puts it. `lead`: how many digits the player has more. */
+export const standing = (lead: number): string =>
+  lead === 0
+    ? 'We are side by side.'
+    : lead > 0
+      ? `You are ${plural(lead, 'digit')} ahead of me.`
+      : `I am ${plural(-lead, 'digit')} ahead of you.`;

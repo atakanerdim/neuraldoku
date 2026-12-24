@@ -12,6 +12,9 @@ import { plural } from './words';
 
 type Props = { store: GameStore; onCleared: () => void };
 
+/** Older games are one tap away, so that the buttons below the list are never far. */
+const SHOWN = 10;
+
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
 /** How the game ended, and for whom. */
@@ -37,6 +40,7 @@ function download(games: GameRecord[]) {
 export function Records({ store, onCleared }: Props) {
   const [games, setGames] = useState<GameRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
@@ -55,7 +59,7 @@ export function Records({ store, onCleared }: Props) {
   };
 
   return (
-    <main className={`page ${styles.records}`}>
+    <main className={`page ${styles.records}`} aria-busy={!games && !failed}>
       <h1>Your games</h1>
       <p>
         {leagueInMenu() || isSignedIn() ? (
@@ -78,28 +82,38 @@ export function Records({ store, onCleared }: Props) {
       {games && games.length > 0 && (
         <>
           <ul className={`paper ${styles.list}`}>
-            {games.toReversed().map((game) => {
-              const { elapsed, mistakes, hints } = replay(game);
-              const { text, side } = resultOf(game);
-              return (
-                <li key={game.id}>
-                  <i className={side && styles[side]} aria-hidden="true" />
-                  <strong>{gameName(game)}</strong>
-                  <time dateTime={game.startedAt}>
-                    {dateFormat.format(new Date(game.startedAt))}
-                  </time>
-                  <span className={styles.result}>{text}</span>
-                  <span className={styles.details}>
-                    {[
-                      formatTime(elapsed),
-                      mistakes > 0 ? plural(mistakes, 'mistake') : 'no mistakes',
-                      ...(hints > 0 ? [plural(hints, 'hint')] : []),
-                    ].join(', ')}
-                  </span>
-                </li>
-              );
-            })}
+            {games
+              .slice(all ? 0 : -SHOWN)
+              .reverse()
+              .map((game) => {
+                const { elapsed, mistakes, hints } = replay(game);
+                const { text, side } = resultOf(game);
+                return (
+                  <li key={game.id}>
+                    <i className={side && styles[side]} aria-hidden="true" />
+                    <strong>{gameName(game)}</strong>
+                    <time dateTime={game.startedAt}>
+                      {dateFormat.format(new Date(game.startedAt))}
+                    </time>
+                    <span className={styles.result}>{text}</span>
+                    <span className={styles.details}>
+                      {[
+                        formatTime(elapsed),
+                        mistakes > 0 ? plural(mistakes, 'mistake') : 'no mistakes',
+                        ...(hints > 0 ? [plural(hints, 'hint')] : []),
+                      ].join(', ')}
+                    </span>
+                  </li>
+                );
+              })}
           </ul>
+          {games.length > SHOWN && (
+            <p>
+              <button type="button" className="text" onClick={() => setAll(!all)}>
+                {all ? 'Only the latest games' : `Show all ${plural(games.length, 'game')}`}
+              </button>
+            </p>
+          )}
           <div className="actions">
             <button type="button" onClick={() => download(games)}>
               Download all games

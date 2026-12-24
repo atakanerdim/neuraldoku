@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { generate } from '../engine/generator';
 import type { Technique } from '../engine/techniques';
@@ -49,9 +49,9 @@ test('with no games every card is face down, and the page points to a round', as
 
 test('the example player is marked as made up, and its weak spot is found', async () => {
   render(<ExamplePage />);
-  // The page names twin digits as the weak spot, so the model has to find it.
+  // The page names twin-digit moves as the weak spot, so the model has to find it.
   expect(
-    await screen.findByText('I expected too much of the example player on twin digits.'),
+    await screen.findByText('I expected too much of the example player on twin-digit moves.'),
   ).toBeInTheDocument();
   expect(screen.getByText('Made-up player')).toBeInTheDocument();
   expect(screen.getAllByText(/hint offered, they/)).not.toHaveLength(0);
@@ -73,7 +73,7 @@ test('names the kind of move it was most wrong about', async () => {
   // It starts out expecting 7 in 10 of a new player, and learns more slowly than this one misses.
   const outcomes = Array<boolean>(20).fill(false);
   await open([game('a', '2026-01-01', moves('naked-pair', outcomes))]);
-  expect(screen.getByText('I expected too much of you on twin cells.')).toBeInTheDocument();
+  expect(screen.getByText('I expected too much of you on twin-cell moves.')).toBeInTheDocument();
   expect(row('naked-pair')).toHaveTextContent('I expected too much');
   expect(row('naked-pair')).toHaveTextContent('you got 0% of 20 moves');
 });
@@ -90,6 +90,52 @@ test('a card opens on the tries behind its number', async () => {
   );
   fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('the page opens with what the latest round did to the cards', async () => {
+  const done = (id: string, startedAt: string, events: GameEvent[]) =>
+    game(id, startedAt, [...events, { t: events.at(-1)!.t, type: 'complete' }]);
+  const many = done('a', '2026-01-01', moves('naked-pair', Array<boolean>(12).fill(true)));
+  const misses = moves('naked-pair', [false, false, false, true]);
+  const both = done('b', '2026-01-02', [...misses, ...moves('x-wing', [true], 4)]);
+  await open([many, both]);
+
+  const news = screen.getByRole('heading', { name: /last round/ });
+  expect(news).toHaveTextContent('Your last round turned over 1 card and changed 1');
+  const changed = screen.getByRole('button', { name: /Twin cells/ }).textContent;
+  const [, now, before] = changed.match(/^(\d+)%was (\d+)%/)!;
+  expect(Number(now)).toBeLessThan(Number(before));
+  const reason = `You missed 3 of 4 twin-cell moves, so now I give you ${now}% there, not ${before}%.`;
+  expect(news.nextSibling).toHaveTextContent(reason);
+  expect(screen.getByRole('button', { name: /Rectangle/ })).toHaveTextContent(/^\d+%new/);
+
+  // The sheet marks the tries of that round.
+  fireEvent.click(screen.getByRole('button', { name: /Twin cells/ }));
+  expect(within(screen.getByRole('dialog')).getByText('last round')).toBeInTheDocument();
+});
+
+test('the news speaks of the first round, of an open one, and of one without news', async () => {
+  const first = game('a', '2026-01-01', moves('naked-pair', [true]));
+  await open([first]);
+  expect(screen.getByRole('heading', { name: 'This round turned over 1 card' })).toBeVisible();
+  cleanup();
+
+  const over = (record: GameRecord): GameRecord => ({
+    ...record,
+    events: [...record.events, { t: 900_000, type: 'abandon' }],
+  });
+  await open([over(first)]);
+  const heading = screen.getByRole('heading', { name: 'Your first round turned over 1 card' });
+  expect(heading.nextSibling).toHaveTextContent(/^You got a twin-cell move right, so now I give/);
+  cleanup();
+
+  const sure = moves('hidden-single', Array<boolean>(40).fill(true));
+  const games = ['01', '02', '03', '04', '05', '06'].map((day) =>
+    over(game(day, `2026-01-${day}`, sure)),
+  );
+  await open(games);
+  const still = screen.getByRole('heading', { name: 'Your last round changed no card' });
+  expect(still.nextSibling).toHaveTextContent(/^You played as I expected\./);
 });
 
 test('each round is listed with the guess and the time it took', async () => {
@@ -111,7 +157,7 @@ test('each round is listed with the guess and the time it took', async () => {
     'Round 2 Easy',
     'Round 1 Easy',
   ]);
-  expect(screen.getByText('You beat my time in 2 of 2 rounds')).toBeInTheDocument();
+  expect(screen.getByText('You lead 2 to 0')).toBeInTheDocument();
 });
 
 test('the next round is about the move whose chance is closest to the target', async () => {
@@ -120,6 +166,21 @@ test('the next round is about the move whose chance is closest to the target', a
   expect(screen.getByRole('region', { name: 'So your next round' })).toHaveTextContent(
     'an only digit comes closest',
   );
+});
+
+test('it names the round that already waits on the start page', async () => {
+  const store = memoryStore();
+  await store.save(game('a', '2026-01-01', moves('hidden-single', [true])));
+  const choice = { model: 'vote', target: 0.85, technique: 'hidden-pair', chance: 0.77 } as const;
+  const next = async (more?: { trying: Technique[] }) => {
+    const round = { puzzle, choice: { ...choice, ...more }, forecast: null };
+    const { unmount } = render(<ProfilePage store={store} target={0.85} round={round} />);
+    const text = (await screen.findByRole('region', { name: 'So your next round' })).textContent;
+    unmount();
+    return text;
+  };
+  expect(await next()).toContain('turns on a twin-digit move: I give you 77%.');
+  expect(await next({ trying: ['x-wing'] })).toContain('see you try something new: a rectangle.');
 });
 
 test('the stuck curve is drawn from the last finished game', () => {

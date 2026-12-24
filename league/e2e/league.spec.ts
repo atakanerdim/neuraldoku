@@ -31,13 +31,15 @@ function errorsOf(page: Page): string[] {
   return errors;
 }
 
-/** The page is no wider than the screen. */
-const expectToFit = async (page: Page) =>
-  expect(
-    await page.evaluate(
-      'document.documentElement.scrollWidth - document.documentElement.clientWidth',
-    ),
-  ).toBe(0);
+/** The page is no wider than its place, which is the screen without the scroll bar, once it has loaded. */
+const expectToFit = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate<number>(
+        'document.documentElement.scrollWidth - document.documentElement.offsetWidth',
+      ),
+    )
+    .toBe(0);
 
 async function solve(page: Page) {
   const cells = page.getByRole('gridcell');
@@ -57,6 +59,7 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
   await page.goto('/#league');
   await page.getByRole('button', { name: 'Join the league' }).click();
   const boxes = page.getByRole('group', { name: 'Needed to join' }).getByRole('checkbox');
+  await expect(boxes).toHaveCount(5);
   for (const box of await boxes.all()) await box.check();
   await expectToFit(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
@@ -81,7 +84,15 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
   await expect(phone.getByText(/^Easy ?Solved in/)).toBeVisible();
   await expectToFit(phone);
 
-  await phone.getByRole('link', { name: 'Your data and signing out' }).click();
+  const toData = phone.getByRole('link', { name: 'Your data and signing out' });
+  await toData.scrollIntoViewIfNeeded();
+  const place = await phone.evaluate('window.scrollY');
+  await toData.click();
+  await expect(phone.getByRole('heading', { name: 'Your league data' })).toBeVisible();
+  await phone.goBack();
+  await expect(toData).toBeInViewport();
+  expect(await phone.evaluate('window.scrollY')).toBe(place);
+  await toData.click();
   const saving = phone.waitForEvent('download');
   await phone.getByRole('button', { name: 'Download my data' }).click();
   const file = await readFile(await (await saving).path(), 'utf8');

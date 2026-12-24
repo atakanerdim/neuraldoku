@@ -11,7 +11,11 @@ export function Pips({ from, to }: { from?: number; to: number }) {
   return (
     <span className={styles.pips} aria-hidden="true">
       {Array.from({ length: 10 }, (_, i) => {
-        const share = (chance: number) => `${Math.max(0, Math.min(1, chance * 10 - i)) * 100}%`;
+        // To the nearest percent, like the number beside it: 90.4% has no sliver of a tenth square.
+        const share = (chance: number) => {
+          const part = chance * 10 - i;
+          return `${part < 0.05 ? 0 : part > 0.95 ? 100 : part * 100}%`;
+        };
         const stops = [
           `var(--kept) ${share(kept)}`,
           `${change} ${share(kept)} ${share(most)}`,

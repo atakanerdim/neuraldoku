@@ -12,7 +12,7 @@ export const NAMES: Record<Contestant, string> = {
 export const WAYS: Record<Contestant, string> = {
   search: 'Tries digits one by one and takes them back when stuck.',
   techniques: 'Reasons like a person and never guesses. It writes your hints, too.',
-  network: 'Nobody told it the rules. It learned from solved examples.',
+  network: 'A neural network. Nobody told it the rules; it learned from solved puzzles.',
 };
 
 /** “Extreme” is short for Sudoku-Extreme, a research benchmark; the page says so. */

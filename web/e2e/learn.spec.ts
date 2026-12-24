@@ -27,3 +27,18 @@ for (const viewport of [
     expect(errors).toEqual([]);
   });
 }
+
+test.describe('on a touch screen', () => {
+  test.skip(({ browserName }) => browserName === 'firefox', 'It cannot act as a phone.');
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the button tapped last leaves the taps around it alone', async ({ page }) => {
+    await page.goto('/#learn');
+    for (const name of ['5', 'Next', '9', 'Next', '8', 'Next', 'Row 9, column 7', 'Got it'])
+      await page.getByRole('button', { name, exact: true }).tap();
+    // The same button, which leads on from here.
+    await expect(page.getByRole('button', { name: 'Play an easy one' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to the start page' }).tap({ timeout: 5000 });
+    await expect(page.getByRole('region', { name: 'Round 1' })).toBeVisible();
+  });
+});

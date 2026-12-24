@@ -29,7 +29,7 @@ const frameMs = (shown: number) => (shown === 0 ? 0 : shown < 4 ? 1100 : 700);
 const SAMPLE = '2.7....346...231.7....4.6......7..8....9.4....7..3......4.1....7.968...186....9.3';
 
 type Props = {
-  /** The puzzle the player has just finished; the page opens with it if there is one. */
+  /** The puzzle the player solved last; the page opens with it if there is one. */
   finished: string | null;
 };
 
@@ -129,8 +129,8 @@ export default function SolverPage({ finished }: Props) {
       <header className={lab.lead}>
         <h1>Now it is Doku’s turn</h1>
         <p>
-          Nobody told this neural network the rules of sudoku; it learned from solved examples. It
-          fills every cell at once and then goes over its answer, up to {MAX_STEPS} times.
+          The other half of Doku is a neural network that learned sudoku from solved puzzles. It
+          fills every cell at once, then goes over its answer, up to {MAX_STEPS} times.
         </p>
       </header>
 

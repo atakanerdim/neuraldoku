@@ -6,6 +6,7 @@ import { logLoss, MIN_TO_COMPARE } from '../../profile/analysis';
 import { usePerson } from '../../profile/text';
 import { formatPercent } from '../../ui/labels';
 import { useSize } from '../../ui/motion';
+import { formatCount } from '../../ui/words';
 import { trustPath } from '../playerModels';
 import { MindFace, mindColors, MINDS } from './minds';
 import type { MindId } from './minds';
@@ -19,7 +20,7 @@ const POINTS = 240;
 /** A change of its say this small is not worth telling. */
 const SMALL = 0.02;
 
-/** From the bottom up: its own opinion first. */
+/** From the bottom up: first the one that counts most at the start. */
 const VOTERS = ['elo', 'bkt', 'markov'] as const satisfies readonly MindId[];
 /** Their places in the vote. */
 const ORDER = VOTERS.map((id) =>
@@ -36,10 +37,10 @@ function change(first: readonly number[], last: readonly number[]): string {
   const most = gains.reduce((a, b) => (b.gain > a.gain ? b : a));
   if (most.gain < SMALL) return 'So far nobody has earned more say than they had at the start.';
   if (most.id === 'elo')
-    return 'Doku trusted itself most from the start, and the moves have proved it right.';
+    return 'Doku trusted Scout most from the start, and the moves have proved it right.';
   const { name } = MINDS[most.id];
-  const gained = `${name} has gained the most: it was right in moments when Doku was not.`;
-  return most.now > gains[0]!.now ? `${gained} By now Doku trusts it more than itself.` : gained;
+  const gained = `${name} has gained the most: it was right in moments when Scout was not.`;
+  return most.now > gains[0]!.now ? `${gained} By now Doku trusts it more than Scout.` : gained;
 }
 
 /** The vote behind every guess in the game: how much each opinion counts, move after move. */
@@ -89,8 +90,8 @@ export function Trust({ attempts }: { attempts: readonly Attempt[] }) {
     <section className={styles.trust} aria-labelledby="trust">
       <h2 id="trust">Whom does Doku listen to?</h2>
       <p>
-        In the game, Doku does not decide alone. It also asks Detective and Goldfish, and after
-        every move, whoever was right about {them} gets more say.
+        Every guess about a move is a vote of its three advisers. After every move, whoever was
+        right about {them} gets more say.
       </p>
       <div className={`paper ${styles.sheet}`}>
         <ul className={styles.now}>
@@ -127,28 +128,30 @@ export function Trust({ attempts }: { attempts: readonly Attempt[] }) {
             </div>
             <p className={styles.axis}>
               <span>{their} first move</span>
-              <span aria-live="off">{asked === null ? `move ${last}` : `after move ${at}`}</span>
+              <span aria-live="off">
+                {asked === null ? `move ${formatCount(last)}` : `after move ${formatCount(at)}`}
+              </span>
             </p>
           </>
         )}
         <p className={styles.result}>
           {last > 0
             ? change(path[0]!, path[last]!)
-            : `Everybody starts with Doku’s own opinion counting most. Once ${they} make a move, that can change.`}
+            : `At the start, Scout counts most. Once ${they} make a move, that can change.`}
           {scores &&
-            ` Together they score ${scores.together}; Doku’s own opinion alone would score ${scores.alone}.`}
+            ` Together they score ${scores.together}; Scout alone would score ${scores.alone}.`}
         </p>
         <details>
           <summary>How the vote works</summary>
           <p>
-            Every guess in the game is an average of three chances: P(success) = the sum of weight ·
-            P(success) over the three models. After every move, each weight is multiplied by the
+            Every guess about a move is an average of three chances: P(success) = the sum of weight
+            · P(success) over the three models. After every move, each weight is multiplied by the
             chance its model had given to what then happened, and the weights are scaled to add up
             to 100% again. They start at{' '}
             {VOTERS.map((id, i) => `${formatPercent(path[0]![i]!)} for ${MINDS[id].name}`).join(
               ', ',
             )}
-            . The start was chosen by hand: only Doku can judge kinds of moves that {they} never
+            . The start was chosen by hand: only Scout can judge kinds of moves that {they} never
             tried, so the others have to earn their say.
           </p>
         </details>

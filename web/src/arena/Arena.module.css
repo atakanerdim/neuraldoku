@@ -1,5 +1,6 @@
 .match {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
@@ -11,7 +12,14 @@
 }
 
 .start > button {
-  min-width: 15rem;
+  min-width: min(15rem, 100%);
+}
+
+/* On a phone, as wide as in the other rooms. */
+@media (max-width: 29.99rem) {
+  .start > button {
+    flex-basis: 100%;
+  }
 }
 
 /* The sentence at the end is longer; what stands below does not jump. */
@@ -79,6 +87,30 @@
   font-weight: 600;
 }
 
+@media (max-width: 27rem) {
+  .scores thead th {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (max-width: 22rem) {
+  .scores thead th {
+    font-size: 0.6875rem;
+  }
+}
+
+/* Read from below. */
+@media (max-width: 19.99rem) {
+  .scores thead th {
+    justify-self: center;
+    font-size: 0.8125rem;
+    text-align: left;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+}
+
 /* On a phone the name stands above its row of columns. */
 .scores tr {
   display: grid;
@@ -130,6 +162,12 @@
 .tiles b {
   font-size: 1.0625rem;
   line-height: 1.2;
+}
+
+@media (max-width: 19.99rem) {
+  .tiles b {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Full rows from below, then what is left of the next one; a mask cuts them into tiles. */
@@ -234,7 +272,7 @@
     padding: 1.5rem 1.75rem;
   }
 
-  .scores :is(th, td) {
+  .scores td {
     font-size: 0.9375rem;
   }
 

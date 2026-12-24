@@ -60,18 +60,23 @@ def predict_fold(
 
     With `training_players`, the model learns from only that many of the other players.
     """
-    if not 2 <= folds <= len(histories):
-        raise ValueError("The number of folds must be between 2 and the number of players.")
     if len({history.player for history in histories}) != len(histories):
         raise ValueError("All attempts of a player must be in a single History.")
 
-    order = list(range(len(histories)))
-    random.Random(seed).shuffle(order)
-    held_out = set(order[fold::folds])
+    held_out = players_of_fold(len(histories), folds, seed, fold)
     model = make_model()
     others = [h for i, h in enumerate(histories) if i not in held_out]
     model.fit(others[:training_players])
     return {i: predict_player(model, histories[i]) for i in held_out}
+
+
+def players_of_fold(players: int, folds: int, seed: int, fold: int) -> set[int]:
+    """The players that this fold tests, by position. The others are there to learn from."""
+    if not 2 <= folds <= players:
+        raise ValueError("The number of folds must be between 2 and the number of players.")
+    order = list(range(players))
+    random.Random(seed).shuffle(order)
+    return set(order[fold::folds])
 
 
 def predict_player(model: Predictor, history: History) -> list[float]:

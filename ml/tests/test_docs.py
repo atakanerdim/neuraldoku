@@ -1,15 +1,33 @@
-"""The numbers in README.md and docs/technical-report.md must match the files in reports/."""
+"""The numbers in README.md and the technical report must match the files in reports/."""
 
 import json
+import math
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from sudoku_ml.models.elo import sigmoid
+
 ROOT = Path(__file__).parents[2]
 REPORTS = ROOT / "ml" / "reports"
-TECHNICAL_REPORT = ROOT / "docs" / "technical-report.md"
+
+
+class ReportWithDetails(Path):
+    """The technical report, read together with the full text of its sections 4 and 7."""
+
+    def read_text(
+        self, encoding: str | None = None, errors: str | None = None, newline: str | None = None
+    ) -> str:
+        details = self.with_name("technical-report-details.md")
+        return "\n".join(
+            Path(page).read_text(encoding, errors, newline) for page in (self, details)
+        )
+
+
+TECHNICAL_REPORT = ReportWithDetails(ROOT / "docs" / "technical-report.md")
 
 WORLDS = ("markov", "bkt", "elo")
 SAYS_RIGHT = ("says", "right")
@@ -235,6 +253,76 @@ def fewer_pupils_rows() -> list[str]:
     return rows
 
 
+LEAD_STEPS = {
+    "Elo": "Elo",
+    "Elo, own weights": "Elo's three numbers, each with its own weight",
+    "+ last answer": "+ the last answer",
+    "+ recent form": "+ recent form",
+    "+ counts": "+ how many right and wrong so far",
+    "+ order of the exercises": "+ the order of the exercises",
+    "+ the network itself": "+ the network itself",
+}
+
+
+def lead_rows() -> list[str]:
+    """What Elo gains from each kind of information, and how much of the way to the network."""
+    return [
+        f"| {LEAD_STEPS[row['step']]} | {row['log_loss']:.4f} | {100 * row['share_of_lead']:.0f}% |"
+        for row in load("network-lead.json")["steps"]
+    ]
+
+
+def short_formula_rows() -> list[str]:
+    """The short formula next to Elo and the network, by the number of pupils to learn from."""
+    of_network = {
+        row["training_pupils"]: row["log_loss"]["DKT (GRU)"]
+        for row in load("real-students.json")["by_training_pupils"]
+    }
+    return [
+        f"| {row['training_pupils']:,} | {row['log_loss']['Elo']:.3f} "
+        f"| {row['log_loss']['Short formula']:.3f} | {of_network[row['training_pupils']]:.3f} "
+        f"| {signed(row['short_vs_elo'], 1, '.4f')} |"
+        for row in load("network-lead.json")["by_training_pupils"]
+    ]
+
+
+def formula_rows() -> list[str]:
+    """The short formula on simulated players, with the parameters the game would have."""
+    ways = ("Vote, formula in Elo's place", "Vote, formula as a fourth")
+    rows = []
+    for kind, label in {**VOTED_ON, "moody": "Moody (control)"}.items():
+        result = load("formula.json")["versions"]["game"][kind]
+        gaps = [result["formula_vs_elo"], *(result["vs_vote_of_today"][way] for way in ways)]
+        rows.append(f"| {label} | {' | '.join(signed(gap, 1, '.4f') for gap in gaps)} |")
+    return rows
+
+
+def remedy_rows() -> list[str]:
+    """Ways to keep learning after many games: what they gain after a change, and what they cost."""
+    rows = []
+    for name, round_ in load("long-run.json")["rounds"].items():
+        for remedy, kinds in round_["choosing"].items():
+            if remedy == "today":
+                continue
+            better, rusty = (
+                kinds[kind]["windows"]["first 1,000 after"]["error_vs_today"]["value"]
+                for kind in ("better", "rusty")
+            )
+            changes = " | ".join(
+                f"{100 * change:+.0f}%".replace("-", "\N{MINUS SIGN}") for change in (better, rusty)
+            )
+            costs = [
+                result["loss_vs_today"]["high"]
+                for kind, result in kinds.items()
+                if kind not in ("better", "rusty")
+            ]
+            allowed = "yes" if max(costs) < 0.001 else "no"
+            cost = signed(kinds["elo"]["loss_vs_today"], 1, ".4f")
+            label = remedy[0].upper() + remedy[1:]
+            rows.append(f"| {label} | {name} | {changes} | {cost} | {allowed} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -246,6 +334,36 @@ def interval(estimate: dict[str, float], digits: str) -> str:
 
 def percent(share: float) -> str:
     return f"{100 * share:.1f}%"
+
+
+def parts(page: str) -> dict[str, str]:
+    """The text under each heading of a page in docs/."""
+    text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+    [_, *pieces] = re.split(r"^#+ (.+)$", text, flags=re.MULTILINE)
+    return dict(zip(pieces[::2], pieces[1::2], strict=True))
+
+
+def numbers(text: str) -> set[str]:
+    """Every number with its sign and percent sign, without links and references to sections."""
+    text = re.sub(r"\]\([^)]*\)|sections? \d+", "", text)
+    return set(re.findall(r"[+\N{MINUS SIGN}]?\d+(?:[.,]\d+)*%?", text))
+
+
+def test_short_answers_match_their_details() -> None:
+    """The tests below find a number in either file, so the short answers may add none."""
+    report, details = parts("technical-report.md"), parts("technical-report-details.md")
+    [_, *shared] = details
+    order = list(report)
+    results, solver = order.index("4. Results"), order.index("7. The solver network")
+    after_results = order.index("5. Does the difficulty rating agree with people?")
+    assert shared == order[results:after_results] + order[solver : order.index("8. The lab")]
+    for heading in shared:
+        short, full = report[heading], details[heading]
+        rows = {line for line in short.splitlines() if line.startswith("|")}
+        assert rows <= set(full.splitlines()), heading
+        assert numbers(short) <= numbers(full), heading
+        anchor = re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
+        assert f"](technical-report-details.md#{anchor})" in short, heading
 
 
 @pytest.mark.parametrize("name", ["simulation.json", "simulation-30-players.json"])
@@ -331,6 +449,159 @@ def test_pupil_text_matches_the_report() -> None:
     assert ten["low"] > 0 > forty["high"] > max(gap["high"] for gap in more)
 
 
+def test_lead_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(lead_rows()) in text
+    assert "\n".join(short_formula_rows()) in text
+
+
+def test_lead_text_matches_the_report() -> None:
+    report = load("network-lead.json")
+    steps = {row["step"]: row for row in report["steps"]}
+    known = {row["step"]: row for row in report["with_the_question"]}
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+
+    def share(after: str, before: str) -> float:
+        return float(steps[after]["share_of_lead"] - steps[before]["share_of_lead"])
+
+    def gain(row: dict[str, Any]) -> str:
+        return f"{-row['vs_previous']['value']:.4f}"
+
+    def gain_between(stage: dict[str, Any]) -> str:
+        return f"{stage['log_loss']['Elo'] - stage['log_loss']['Short formula']:.4f}"
+
+    order, network = "+ order of the exercises", "+ the network itself"
+    of_answers = share("+ counts", "Elo, own weights")
+    without_question = steps["Elo, own weights"]["log_loss"] - steps["+ counts"]["log_loss"]
+    start, ability, skill, ease, form, form_t = (
+        row["mean"] for row in report["short_formula"]["weights"]
+    )
+    after_a_mistake = sigmoid(math.log(0.9 / 0.1) - form - form_t)
+    first, second, _ = report["stages"]
+    for phrase in (
+        f"bring {100 * of_answers:.0f}% of the lead",
+        f"brings another {100 * share(order, '+ counts'):.0f}%",
+        f"Elo comes to {known['Elo, own weights, and the question']['log_loss']:.4f}",
+        f"adds only {gain(known['Question, ' + order])} instead of {gain(steps[order])}",
+        f"still add {gain(known['Question, + last answer, form, counts'])} instead of "
+        f"{without_question:.4f}",
+        f"best formula by {gain(steps[network])}, or by {gain(known['Question, ' + network])} if",
+        f"\\sigma({start:.2f} + {ability:.2f}\\,\\text{{ability}} "
+        f"+ {skill:.2f}\\,\\text{{skill}}_t "
+        f"- {ease:.2f}\\,\\text{{difficulty}}_t + {form:.2f}\\,\\text{{form}} "
+        f"+ {form_t:.2f}\\,\\text{{form}}_t)",
+        f"said 90% before, it then says {100 * after_a_mistake:.0f}%",
+        f"it gains {gain_between(first)} over Elo; on answers 51 to 200 it gains "
+        f"{gain_between(second)}",
+    ):
+        assert phrase in text, phrase
+
+    # What the text says in words, and in its summary.
+    ten, *_ = report["by_training_pupils"]
+    assert ten["training_pupils"] == 10 and ten["short_vs_elo"]["high"] < 0
+    # The same pupils and folds as in the comparison of all models, so the same losses.
+    of_all = {
+        r["model"]: r["log_loss"] for r in load("real-students.json")["views"]["areas"]["models"]
+    }
+    assert report["alone"]["Elo"] == pytest.approx(of_all["Elo"])
+    assert report["alone"]["Network"] == pytest.approx(of_all["DKT (GRU)"], abs=1e-4)
+
+
+def test_answers_with_equal_times_match_the_report() -> None:
+    report = load("equal-times.json")
+    by_answer, together = report["log_loss_by_area"].values()
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    vote = report["vote_minus_elo_equal_times_together"]
+    kept = report["vote_minus_elo_with_models_trained_on_the_stored_order"]
+    recent = report["recent_answers_add"]["equal times together"]
+    ten = report["short_formula_minus_elo_with_ten_pupils"]
+    for phrase in (
+        f"{100 * report['setup']['share_with_the_time_of_a_neighbour']:.0f}% of the answers have",
+        f"by area is gone, {signed(vote['by area'], 1, '.4f')}, and by skill "
+        f"{-vote['by skill']['value']:.4f} is left",
+        f"{-kept['by area']['value']:.4f} is left by area and nothing by skill",
+        f"it is {recent['question known']:.4f} instead of {recent['question unknown']:.4f}",
+        f"shrinks from {by_answer['elo'] - by_answer['net']:.4f} to "
+        f"{together['elo'] - together['net']:.4f}",
+        f"{-report['short_formula_minus_elo_equal_times_together']['value']:.4f} instead of 0.0100",
+        f"between {-ten['answer by answer']['worst']:.4f} and "
+        f"{-ten['answer by answer']['best']:.4f}",
+        f"in {ten['equal times together']['draws_where_formula_wins']} of the "
+        f"{ten['draws_of_ten']} draws",
+        "bring 18% of the lead instead of 36%, and the order of the exercises 44% instead of 27%",
+    ):
+        assert phrase in text, phrase
+
+    # The losses are rounded, so the shares follow from them only to a percentage point.
+    lead = together["elo"] - together["net"]
+    assert (together["own weights"] - together["+counts"]) / lead == pytest.approx(0.18, abs=0.01)
+    assert (together["+counts"] - together["+order"]) / lead == pytest.approx(0.44, abs=0.01)
+    assert vote["by area"]["low"] < 0 < vote["by area"]["high"]
+    assert vote["by skill"]["high"] < 0 and kept["by skill"]["high"] > 0
+    assert (
+        kept["by area"]["high"] < 0 and report["network_minus_elo_equal_times_together"]["high"] < 0
+    )
+    # Counted answer by answer, the second reading gives the numbers of this package.
+    ours = {row["step"]: row["log_loss"] for row in load("network-lead.json")["steps"]}
+    for step, theirs in (("Elo", "elo"), ("+ last answer", "+last"), ("+ counts", "+counts")):
+        assert by_answer[theirs] == pytest.approx(ours[step], abs=5e-4)
+
+
+def test_formula_table_matches_the_report() -> None:
+    assert "\n".join(formula_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_formula_text_matches_the_report() -> None:
+    report = load("formula.json")
+    place, fourth = "Vote, formula in Elo's place", "Vote, formula as a fourth"
+    assert report["passes_the_rule"] == {place: False, fourth: False}
+    learned, game = report["versions"]["learned"], report["versions"]["game"]
+    # With weights learned on their own kind, the formula beats Elo everywhere, but not in the vote.
+    assert all(kind["formula_vs_elo"]["high"] < 0 for kind in learned.values())
+    mixed = learned["mixed"]["vs_vote_of_today"]
+    assert mixed[place]["low"] < 0 < mixed[place]["high"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"gains only {-mixed[fourth]['value']:.4f} on mixed players" in text
+    # The control: the fourth member does help players with good and bad spells.
+    assert game["moody"]["vs_vote_of_today"][fourth]["high"] < 0
+    assert all(game[kind]["vs_vote_of_today"][fourth]["value"] > -0.0002 for kind in VOTED_ON)
+    # The vote of today is the one measured in vote.json, on the same players.
+    for kind in VOTED_ON:
+        ours = learned[kind]["log_loss"]["Vote of today"]["all_moves"]
+        theirs = load("vote.json")["worlds"][kind]["log_loss"]["Weighted vote"]["all_moves"]
+        assert ours == pytest.approx(theirs)
+
+
+def test_remedy_table_matches_the_report() -> None:
+    assert "\n".join(remedy_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_long_run_text_matches_the_report() -> None:
+    first, second = load("long-run.json")["rounds"].values()
+    assert (first["chosen"], second["chosen"]) == ("recovery 0.1%", "smallest step 0.02")
+    for round_ in (first, second):
+        assert round_["passes"] == {
+            "1 after the change": False,
+            "2 costs nothing": True,
+            "3 on pupils": True,
+        }
+    final = second["final"]
+    today, ours = (final[name]["better"]["windows"] for name in ("today", second["chosen"]))
+    soon, later = "first 1,000 after", "next 1,000"
+    rusty = final[second["chosen"]]["rusty"]["windows"][soon]["error_vs_today"]["value"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"is {100 * today[soon]['error']:.1f} points off on advanced moves "
+        f"in the next 1,000 moves, up from {100 * today['before']['error']:.1f}",
+        f"and still {100 * today[later]['error']:.1f} in the 1,000 after that",
+        f"by {-100 * ours[soon]['error_vs_today']['value']:.0f}% for better players and by "
+        f"{-100 * rusty:.0f}% for rusty ones",
+        f"costs steady players {final[second['chosen']]['elo']['loss_vs_today']['value']:.4f} per",
+        f"learn slowly gain {-final[second['chosen']]['learning']['loss_vs_today']['value']:.4f}",
+    ):
+        assert phrase in text, phrase
+
+
 def test_solver_table_matches_the_report() -> None:
     assert "\n".join(solver_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
 
@@ -344,18 +615,16 @@ def test_arena_table_matches_the_measurement() -> None:
         rows.append(f"| {PUZZLE_SETS[key]} | {' | '.join(solved)} |")
     assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
     extreme = results["results"]["extreme"]["network"]["solved"]
-    for page in (ROOT / "README.md", TECHNICAL_REPORT):
-        text = " ".join(page.read_text(encoding="utf-8").split())
-        assert f"solves {extreme} of 100" in text
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"solves {extreme} of 100" in text
 
 
 def test_share_of_the_full_extreme_set_matches_the_report() -> None:
     mix = load("solver-training-mix.json")
     assert mix["setup"]["from_step"] == load("solver-early.json")["steps_done"]
     share = mix["share_solved_by_step"]["current"]["1250"]["sudoku_extreme"]
-    for page in (ROOT / "README.md", TECHNICAL_REPORT):
-        text = " ".join(page.read_text(encoding="utf-8").split())
-        assert f"{100 * share:.0f}% of 300" in text
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"{100 * share:.0f}% of 300" in text
 
 
 def test_longer_training_without_rounds_matches_the_report() -> None:
@@ -480,6 +749,7 @@ def test_solver_summary_matches_the_report() -> None:
     for page in (ROOT / "README.md", TECHNICAL_REPORT):
         text = page.read_text(encoding="utf-8")
         assert f"solves {100 * last['last_step']:.0f}% of" in text
+        assert percent(last["first_step"]) in text
         assert minutes in text
 
 
@@ -518,7 +788,7 @@ def test_intervention_numbers_match_the_report() -> None:
 
 
 def test_the_network_does_not_use_its_list() -> None:
-    """The report and the README say so in words; this ties the words to the numbers."""
+    """The report says so in words; this ties the words to the numbers."""
     for aim in ("cross out a wrong digit that is possible", "cross out the right digit"):
         moved = {
             changed: intervention(aim, changed)["chance_moved"]
@@ -588,9 +858,6 @@ def test_limits_of_the_solver_match_the_report() -> None:
     ):
         assert phrase in text
     assert round(new_failure[chain]["value"], 2) == round(new_failure[empty]["value"], 2)
-
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
 
 
 def test_difficulty_numbers_match_the_report() -> None:
@@ -662,21 +929,6 @@ def test_difficulty_numbers_match_the_report() -> None:
     ):
         assert phrase in text
 
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    naked, saves, none = (
-        f"{100 * share:.0f}%"
-        for share in (
-            first["naked single"],
-            solved["clue: saves rounds"]["value"],
-            solved["clue: saves no round"]["value"],
-        )
-    )
-    assert (
-        f"about {seconds['naked single']} seconds to find is one the network gets right" in readme
-    )
-    assert f"right at once, {naked} of the time" in readme
-    assert f"solves {saves} of long puzzles instead of {none}" in readme
-
 
 def test_version_numbers_match_the_report() -> None:
     sets = load("solver-versions.json")["sets"]
@@ -733,13 +985,11 @@ def test_version_numbers_match_the_report() -> None:
     ):
         assert phrase in text, phrase
 
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     versions, one, longer = (
         solved("expert", way, steps)
         for way, steps in (("versions", 128), ("versions", 16), ("longer", 128))
     )
-    for page in (text, readme):
-        assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in page
+    assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in text
     assert f"about that one solves {longer}." in text
 
 
@@ -863,8 +1113,3 @@ def test_ablation_text_matches_the_report() -> None:
     assert f"fell from {percent(first)} to {percent(last)}" in text
     ends = [100 * run[-1] for run in rounds]
     assert f"rose to {max(ends):.0f}%, and another fell to {min(ends):.0f}%" in text
-
-    means = {row["design"]: row["solved"]["mean"] for row in report["comparison"]}
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    share = "{:.0f}% of new puzzles instead of {:.0f}%"
-    assert share.format(100 * means["cycles only"], 100 * means["full"]) in readme

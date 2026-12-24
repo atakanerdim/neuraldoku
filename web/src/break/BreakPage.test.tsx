@@ -86,6 +86,47 @@ test('a wrong answer is a break: it is shown, kept, and can be played', () => {
   expect(screen.getByRole('grid', { name: 'Your puzzle' })).toBeInTheDocument();
 });
 
+test('a break that is too hard to play gets a digit back, until the network fails again', () => {
+  const hard = '4.........76.1...9..3....1.5....2.7..69...8...4....5.2.9.......1...34.5....67..2.';
+  saveBreaks([{ givens: hard, network: NETWORK_ID }]);
+  open();
+  click(/Open it again$/);
+  click('Ask Doku');
+  answer(false);
+  expect(screen.getByRole('heading', { name: 'Too hard to play here' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Play it yourself' })).toBeNull();
+
+  const left = digitsLeft();
+  click('Put one digit back');
+  expect(digitsLeft()).toBe(left + 1);
+  answer(true);
+  // That one was too easy for it. The next one comes by itself.
+  const { requests } = FakeWorker.last;
+  expect(requests).toHaveLength(3);
+  expect(requests[2]!.givens).not.toEqual(requests[1]!.givens);
+  answer(false);
+  expect(screen.getByRole('heading', { name: 'Can you solve it?' })).toBeInTheDocument();
+  click('Play it yourself');
+  expect(onPlay).toHaveBeenLastCalledWith(
+    expect.objectContaining({ givens: requests[2]!.givens }),
+    NETWORK_ID,
+  );
+});
+
+test('a digit back does not help if the network then gets every puzzle right', () => {
+  const hard = '..2..7..3...264.9.4.7...5...6......5..9...61..3..8..4...37........61....8.....2..';
+  saveBreaks([{ givens: hard, network: NETWORK_ID }]);
+  open();
+  click(/Open it again$/);
+  click('Ask Doku');
+  answer(false);
+  click('Put one digit back');
+  for (let i = 0; i < 8; i++) answer(true);
+  expect(FakeWorker.last.requests).toHaveLength(9);
+  expect(status()).toHaveTextContent(/^With a digit back I got it right/);
+  expect(screen.getByRole('button', { name: 'Ask Doku' })).toBeEnabled();
+});
+
 test('while it thinks, the board shows what it thinks and cannot be changed', () => {
   open();
   click('Ask Doku');

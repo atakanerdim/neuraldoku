@@ -8,6 +8,7 @@ import {
   Select,
   StepSlider,
 } from '../controls';
+import { capital, usePerson } from '../../profile/text';
 import { TRAIN_COUNT } from '../ml/data';
 import type { OptimizerId, OptimizerSettings } from '../ml/optimizers';
 import type { TrainingConfig } from '../ml/training';
@@ -19,13 +20,17 @@ const OPTIMIZER_OPTIONS = Object.entries(OPTIMIZER_LABELS) as [OptimizerId, stri
 type Props = {
   config: TrainingConfig;
   source: Source;
+  /** The player has not made enough moves to learn from. */
+  missing: boolean;
   /** How many examples it studies. */
   count: number;
   onChange: (patch: Partial<TrainingConfig>) => void;
+  onSource: (source: Source) => void;
 };
 
 /** Every setting of the network and its training, under their proper names. */
-export function Settings({ config, source, count, onChange }: Props) {
+export function Settings({ config, source, missing, count, onChange, onSource }: Props) {
+  const { their } = usePerson();
   const { optimizer } = config;
   const changeOptimizer = (patch: Partial<OptimizerSettings>) =>
     onChange({ optimizer: { ...optimizer, ...patch } });
@@ -81,6 +86,17 @@ export function Settings({ config, source, count, onChange }: Props) {
       </fieldset>
       <fieldset>
         <legend>How it learns</legend>
+        <Select
+          label="It studies"
+          hint="Made-up ones follow a rule, so there is always something to learn."
+          disabled={missing}
+          value={source}
+          options={[
+            ['game', `${capital(their)} moves`],
+            ['synthetic', 'Made-up ones'],
+          ]}
+          onChange={onSource}
+        />
         <StepSlider
           label="Learning rate"
           hint={LEARNING_RATE_HINT}

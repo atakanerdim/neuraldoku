@@ -25,7 +25,8 @@ export function offline(): Plugin {
           this.error(`The solver's files have new names: ${[...solver, ...gpu].join(', ')}`);
 
         const pages = built.filter((file) => ![...solver, ...gpu, 'index.html'].includes(file));
-        const fixed = await readdir(publicDir);
+        // The picture of a shared link is for other sites; nobody needs it offline.
+        const fixed = (await readdir(publicDir)).filter((file) => file !== 'link.png');
         // "./" is index.html: hosts redirect the longer address, and a redirect cannot be kept.
         const lists = { PAGES: ['./', ...pages, ...fixed], SOLVER: solver, GPU: gpu };
 

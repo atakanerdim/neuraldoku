@@ -13,6 +13,7 @@
 }
 
 .logo {
+  view-transition-name: logo;
   display: flex;
   gap: 0.625rem;
   align-items: center;
@@ -29,6 +30,7 @@
 
 /* On a phone the tabs are a bar at the bottom, under the thumb. */
 .tabs {
+  view-transition-name: tabs;
   position: fixed;
   z-index: 5;
   right: 0;
@@ -60,6 +62,7 @@
 }
 
 .tabs a[aria-current] {
+  view-transition-name: tab;
   border-radius: 0 0 0.875rem 0.875rem;
   background: var(--butter);
   color: var(--dark);

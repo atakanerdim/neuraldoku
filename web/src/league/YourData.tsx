@@ -33,7 +33,7 @@ export function YourData({ store }: { store: GameStore }) {
   const trouble = problem ?? failure ?? (me === null ? 'signed_out' : null);
 
   return (
-    <main className={`page ${styles.text}`}>
+    <main className={`page ${styles.text}`} aria-busy={me === undefined && !failure}>
       <h1>Your league data</h1>
       {trouble && <p role="alert">{sentenceFor(trouble)}</p>}
       {me === null && (

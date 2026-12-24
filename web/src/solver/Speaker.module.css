@@ -29,13 +29,15 @@
 }
 
 @media (min-width: 58rem) {
-  .speaker {
-    grid-template-columns: 7rem minmax(0, 1fr);
-  }
-
   .speech {
     min-height: 7rem;
     padding: 1rem 1.25rem;
+  }
+}
+
+@media (min-width: 68rem) {
+  .speaker {
+    grid-template-columns: 7rem minmax(0, 1fr);
   }
 }
 

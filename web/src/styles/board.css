@@ -4,7 +4,9 @@
   --between-tiles: max(1px, 0.26cqi);
   --around-boxes: max(2.5px, 0.8cqi);
 
+  position: relative;
   display: grid;
+  isolation: isolate;
   grid-template-rows: repeat(9, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
@@ -18,13 +20,19 @@
 }
 
 .cell {
+  --top: var(--between-tiles);
+  --right: var(--between-tiles);
+  --bottom: var(--between-tiles);
+  --left: var(--between-tiles);
+
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   isolation: isolate;
   place-items: center;
   min-width: 0;
   min-height: 0;
-  padding: 0;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
   border: 0;
   border-radius: 0;
   background: none;
@@ -35,29 +43,30 @@
   line-height: 1;
 }
 
+.cell:nth-child(3n + 1) {
+  --left: var(--around-boxes);
+}
+
+.cell:nth-child(3n) {
+  --right: var(--around-boxes);
+}
+
+.board-row:nth-child(3n + 1) .cell {
+  --top: var(--around-boxes);
+}
+
+.board-row:nth-child(3n) .cell {
+  --bottom: var(--around-boxes);
+}
+
+/* The tile. What is on it lies in its middle, too. */
 .cell::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: var(--between-tiles);
+  inset: var(--top) var(--right) var(--bottom) var(--left);
   border-radius: max(5px, 1.3cqi);
   background: var(--tile);
-}
-
-.cell:nth-child(3n + 1)::before {
-  left: var(--around-boxes);
-}
-
-.cell:nth-child(3n)::before {
-  right: var(--around-boxes);
-}
-
-.board-row:nth-child(3n + 1) .cell::before {
-  top: var(--around-boxes);
-}
-
-.board-row:nth-child(3n) .cell::before {
-  bottom: var(--around-boxes);
 }
 
 /* Order matters: a later state covers an earlier one. */
@@ -82,6 +91,22 @@
   background: var(--apricot);
 }
 
+.cell.because {
+  color: var(--dark);
+}
+
+.cell.because::before {
+  background: var(--apricot);
+}
+
+.cell.crossed::after {
+  content: '×';
+  grid-area: 1 / 1;
+  color: var(--ink-soft);
+  font-weight: 500;
+  line-height: 1;
+}
+
 .cell.pattern {
   color: var(--dark);
 }
@@ -98,12 +123,13 @@
   box-shadow: 0 0 0 max(2.5px, 0.6cqi) var(--ink);
 }
 
-.cell.selected:not(.pattern) {
+.cell.target,
+:where(.board:not(.explained)) .cell.selected {
   color: var(--dark);
 }
 
-.cell.selected:not(.pattern)::before,
-.cell.target::before {
+.cell.target::before,
+:where(.board:not(.explained)) .cell.selected::before {
   background: var(--butter);
 }
 
@@ -119,6 +145,10 @@
 
 .cell.conflict.filled::before {
   animation: tile-shake 0.3s linear;
+}
+
+.cell.against::before {
+  box-shadow: inset 0 0 0 max(2px, 0.55cqi) var(--error);
 }
 
 .cell:focus-visible {
@@ -137,32 +167,76 @@
 
 .marks {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   place-items: center;
-  width: 86%;
-  height: 86%;
+  width: 92%;
+  height: 92%;
   color: var(--ink-soft);
-  font-size: 2.75cqi;
+  font-size: 3.1cqi;
 }
 
 .cell:is(.selected, .pattern, .same) .marks {
   color: #4a2136;
 }
 
-.marks .key {
+/* What a hint is about, and what it takes away. */
+.marks .about {
   color: var(--ink);
+  font-size: 3.6cqi;
   font-weight: 800;
 }
 
-.cell.pattern .marks .key {
+.cell.pattern .marks .about {
   color: var(--dark);
 }
 
 .marks .eliminated {
+  position: relative;
   color: var(--error-text);
+  font-size: 3.6cqi;
   font-weight: 700;
-  text-decoration: line-through 2px;
+}
+
+/* This tile is as light by night as by day. */
+.cell.pattern .marks .eliminated {
+  color: #b0152a;
+}
+
+/* At a slant, because a line through the middle of a small 9 makes it an 8. */
+.marks .eliminated::after {
+  content: '';
+  position: absolute;
+  inset: 50% -12% auto;
+  border-top: max(1.25px, 0.36cqi) solid;
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+/* From a digit that is the reason to the cells it blocks: over the tiles, under the digits. */
+.explained .cell {
+  isolation: auto;
+}
+
+.beams {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--rust);
+  stroke-width: 0.13;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  pointer-events: none;
+}
+
+.beams line {
+  animation: beam 0.45s ease-out backwards;
+}
+
+@keyframes beam {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 /* The last digit is in: every tile turns over, row after row. */
@@ -210,8 +284,12 @@
     border: 3px solid Highlight;
   }
 
-  .cell.pattern::before {
+  .cell:is(.pattern, .against)::before {
     border: 3px dashed CanvasText;
+  }
+
+  .cell.because::before {
+    border: 3px solid CanvasText;
   }
 
   .cell.target::before {

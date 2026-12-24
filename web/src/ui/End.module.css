@@ -42,6 +42,30 @@
   line-height: 1.32;
 }
 
+.bubble small,
+.bubble button {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 400;
+}
+
+/* Large enough for a finger, but no taller to the eye than its words. */
+.bubble button {
+  margin: -0.375rem 0 -0.5rem;
+}
+
+.shift {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  align-items: center;
+  margin-top: 0.375rem;
+}
+
+.shift .chances b {
+  font-size: inherit;
+}
+
 .bubble::before {
   content: '';
   position: absolute;
@@ -53,7 +77,16 @@
   border-left: 0;
 }
 
+/* It takes up its room from the start, so that nothing moves when it appears. */
+.hidden {
+  visibility: hidden;
+}
+
 /* What it wrote down */
+
+.notes h2 {
+  scroll-margin-top: 1.25rem;
+}
 
 .notes {
   padding: 1.25rem 1.125rem 0.625rem;
@@ -78,17 +111,27 @@
   justify-content: space-between;
 }
 
-.change span {
+@media (max-width: 22.49rem) {
+  .change {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+
+.chances {
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
   color: var(--soft);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.change b {
+.chances b {
+  min-width: 2.1em;
   color: var(--text);
   font-size: 1.1875rem;
+  text-align: right;
 }
 
 .note > div > p:last-child {
@@ -120,10 +163,6 @@
 }
 
 .next {
-  margin-top: 0.75rem;
-}
-
-.others {
   margin-top: 0.75rem;
 }
 
@@ -205,8 +244,13 @@
 /* The words change while the cards turn over; the board below must not jump. */
 @media (max-width: 22.5rem) {
   .verdict {
-    grid-template-columns: 5rem minmax(0, 1fr);
-    min-height: 8.75rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    min-height: 8.25rem;
+  }
+
+  .bubble {
+    padding: 0.6875rem 0.8125rem;
+    font-size: 1rem;
   }
 }
 

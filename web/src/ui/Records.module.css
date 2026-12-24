@@ -130,3 +130,16 @@
     grid-column: 2 / -1;
   }
 }
+
+/* On the narrowest the date goes last. */
+@media (max-width: 19.99rem) {
+  .list i {
+    grid-row: 1 / 5;
+  }
+
+  .list time {
+    grid-row: 4;
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+}

@@ -1,16 +1,32 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties } from 'react';
-import { conflictsIn, digitsIn, has, PEERS, ROWS, sees, UNITS } from '../engine/grid';
+import type { CSSProperties, RefObject } from 'react';
+import {
+  CELLS,
+  colOf,
+  completeAt,
+  conflictsIn,
+  digitsIn,
+  has,
+  PEERS,
+  rowOf,
+  ROWS,
+  sees,
+  UNITS,
+} from '../engine/grid';
+import type { Grid } from '../engine/grid';
 import type { Step } from '../engine/techniques';
 import type { HintStage } from '../game/events';
 import type { GameState } from '../game/state';
 import { cellName } from './labels';
+import { isStill } from './motion';
+import type { Reasons } from './reasons';
 
 export type Highlight = {
   /** The candidates the engine sees; shown in place of the player's notes. */
   candidates: readonly number[];
   step: Step;
   stage: HintStage;
+  reasons: Reasons;
 };
 
 /** The part of the board a step looks at: its units, or what its cells see if it has none. */
@@ -24,6 +40,7 @@ type Props = {
   state: GameState;
   selected: number;
   onSelect: (cell: number) => void;
+  /** Cells whose digit a hint has shown to be wrong. */
   wrong: readonly number[];
   highlight: Highlight | null;
   /** The last digit was right: the tiles turn over. */
@@ -33,7 +50,10 @@ type Props = {
 export function Board({ state, selected, onSelect, wrong, highlight, solved }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const { values, givens, notes } = state;
-  const conflicts = conflictsIn(values);
+  // What a digit known to be wrong clashes with is not to blame.
+  const known = values.map((digit, cell) => (wrong.includes(cell) ? 0 : digit));
+  const conflicts = conflictsIn(known);
+  useWave(grid, known, !!solved);
   const activeDigit = values[selected]!;
   const area = highlight && areaOf(highlight.step);
 
@@ -63,7 +83,11 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
       related: area ? area.has(cell) : sees(cell, selected),
       area: !!area?.has(cell),
       same: !highlight && activeDigit !== 0 && digit === activeDigit,
-      conflict: conflicts.has(cell) || wrong.includes(cell),
+      conflict: wrong.includes(cell) || (conflicts.has(cell) && givens[cell] === 0),
+      // A given digit is never wrong, but another one gets in its way.
+      against: conflicts.has(cell) && givens[cell] !== 0,
+      because: !!highlight?.reasons.because.includes(cell),
+      crossed: !!highlight?.reasons.crossed.includes(cell),
       pattern: inPattern,
       target: target !== 0,
     };
@@ -72,7 +96,9 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
       digit === 0 ? 'empty' : String(digit),
       flags.given && 'given',
       digit === 0 && marks !== 0 && `notes ${digitsIn(marks).join(', ')}`,
-      flags.conflict && 'wrong',
+      wrong.includes(cell) ? 'wrong' : conflicts.has(cell) && 'breaks a rule',
+      flags.because && 'a reason',
+      flags.crossed && 'crossed out',
       flags.pattern && 'hint pattern',
       flags.target && `hint: ${target}`,
       eliminated.length > 0 && `eliminated ${eliminated.map((e) => e.digit).join(', ')}`,
@@ -98,7 +124,8 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
         ) : target ? (
           <span className="target-digit">{target}</span>
         ) : (
-          marks !== 0 && (
+          marks !== 0 &&
+          !flags.crossed && (
             <span className="marks">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
                 <span
@@ -106,8 +133,8 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
                   className={
                     eliminated.some((e) => e.digit === d)
                       ? 'eliminated'
-                      : showsCandidates && step?.digits.includes(d)
-                        ? 'key'
+                      : showsCandidates && inPattern && step?.digits.includes(d)
+                        ? 'about'
                         : undefined
                   }
                 >
@@ -123,7 +150,7 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
 
   return (
     <div
-      className={solved ? 'board solved' : 'board'}
+      className={solved ? 'board solved' : highlight ? 'board explained' : 'board'}
       role="grid"
       aria-label="Sudoku board"
       ref={grid}
@@ -133,6 +160,62 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
           {cells.map(cellView)}
         </div>
       ))}
+      {highlight && highlight.reasons.beams.length > 0 && <Beams {...highlight.reasons} />}
     </div>
+  );
+}
+
+/**
+ * The last digit completed a box, a row or a column, or is the ninth of its kind: those tiles hop,
+ * the nearest first. It says that they are full, and not that they are right.
+ */
+function useWave(board: RefObject<HTMLElement | null>, values: Grid, solved: boolean) {
+  const before = useRef(values);
+  useEffect(() => {
+    const placed = values.findIndex((digit, cell) => digit !== 0 && digit !== before.current[cell]);
+    before.current = values;
+    if (placed < 0 || solved || isStill() || !('animate' in Element.prototype)) return;
+    const alike = CELLS.filter((cell) => values[cell] === values[placed]);
+    const full = completeAt(values, placed).flatMap(({ cells }) => cells);
+    for (const cell of new Set([...full, ...(alike.length === 9 ? alike : [])])) {
+      const tile = board.current?.querySelector(`[data-cell="${cell}"]`);
+      const steps = Math.max(
+        Math.abs(rowOf(cell) - rowOf(placed)),
+        Math.abs(colOf(cell) - colOf(placed)),
+      );
+      const timing = { duration: 480, delay: 50 * steps };
+      const lit = (look: Keyframe) => [{}, { ...look, offset: 0.12 }, { ...look, offset: 0.7 }, {}];
+      const top = { offset: 0.35, transform: 'translateY(-20%)', easing: 'ease-in' };
+      tile?.animate([{ easing: 'ease-out' }, top, {}], timing);
+      tile?.animate(lit({ color: 'var(--dark)' }), timing);
+      tile?.animate(lit({ background: 'var(--mint)' }), { ...timing, pseudoElement: '::before' });
+    }
+  });
+}
+
+/** Lines from the digits that are the reason to the cells they block. */
+function Beams({ beams }: Reasons) {
+  return (
+    <svg className="beams" viewBox="0 0 9 9" aria-hidden="true">
+      {beams.map(({ from, to }) => {
+        const [right, down] = [colOf(to) - colOf(from), rowOf(to) - rowOf(from)];
+        const length = Math.hypot(right, down);
+        // From the edge of the tile, so that its digit stays easy to read.
+        const [x, y] = [
+          colOf(from) + 0.5 + (right / length) * 0.42,
+          rowOf(from) + 0.5 + (down / length) * 0.42,
+        ];
+        return (
+          <line
+            key={`${from} ${to}`}
+            x1={x}
+            y1={y}
+            x2={colOf(to) + 0.5}
+            y2={rowOf(to) + 0.5}
+            pathLength="1"
+          />
+        );
+      })}
+    </svg>
   );
 }

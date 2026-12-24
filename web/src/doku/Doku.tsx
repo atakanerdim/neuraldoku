@@ -15,10 +15,19 @@ type Props = {
   jumps?: number;
   /** Only the row of tiles with the eyes. */
   brow?: boolean;
+  /** The one that comes along from page to page. There can be only one of it on a page. */
+  lead?: boolean;
   className?: string;
 };
 
-export function Doku({ mood = 'calm', look, jumps = 0, brow = false, className = '' }: Props) {
+export function Doku({
+  mood = 'calm',
+  look,
+  jumps = 0,
+  brow = false,
+  lead = false,
+  className = '',
+}: Props) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const follows = !look;
@@ -80,7 +89,7 @@ export function Doku({ mood = 'calm', look, jumps = 0, brow = false, className =
       <g
         key={i}
         className={styles.tile}
-        style={{ '--dx': column - 1, '--dy': row - 1, '--i': i } as CSSProperties}
+        style={{ '--dx': column - 1, '--dy': brow ? 0 : row - 1, '--i': i } as CSSProperties}
       >
         <rect className={styles.edge} x={at(column)} y={at(row) + 9} {...box} />
         <rect className={styles.top} x={at(column)} y={at(row)} {...box} />
@@ -108,6 +117,7 @@ export function Doku({ mood = 'calm', look, jumps = 0, brow = false, className =
         styles[mood],
         mood === 'sleep' && styles.closed,
         (mood === 'glad' || mood === 'wow') && styles.warm,
+        lead && styles.lead,
         className,
       ]
         .filter(Boolean)

@@ -59,7 +59,7 @@ export function Gauge({ left, attempts, best }: Props) {
       </p>
       <p className={styles.record}>
         {best === null ? (
-          'No break yet. The more digits are left, the better it counts.'
+          'No break yet. The more digits you leave on the board, the better the break.'
         ) : (
           <>
             <Flag /> Your best break: {best} digits left

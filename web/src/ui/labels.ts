@@ -12,10 +12,11 @@ export const LEVEL_NAMES: Record<Level, string> = {
   expert: 'Expert',
 };
 
-export function gameName({ daily, broke, league, puzzle }: GameRecord): string {
+export function gameName({ daily, broke, race, league, puzzle }: GameRecord): string {
   const level = LEVEL_NAMES[puzzle.level];
   if (league) return `League ${level.toLowerCase()}`;
   if (daily) return `Daily ${level.toLowerCase()}`;
+  if (race) return `Race, ${level.toLowerCase()}`;
   return broke ? `Broke the AI, ${level.toLowerCase()}` : level;
 }
 
@@ -43,19 +44,6 @@ export const TECHNIQUE_NAMES: Record<Technique, string> = {
 export const namesOf = (techniques: readonly Technique[]) =>
   techniques.map((technique) => TECHNIQUE_NAMES[technique]).join(', ');
 
-export const TECHNIQUE_NOTES: Record<Technique, string> = {
-  'hidden-single': 'The only spot a digit fits',
-  'naked-single': 'The only digit a cell can take',
-  'locked-candidates': 'A digit confined to where a box and a line meet',
-  'naked-pair': 'Two cells, same two candidates',
-  'hidden-pair': 'Two digits, same two cells',
-  'naked-triple': 'Three cells, three candidates in all',
-  'hidden-triple': 'Three digits, same three cells',
-  'x-wing': 'A digit in the same two columns of two rows',
-  'xy-wing': 'Three linked cells with two candidates each',
-  swordfish: 'An X-wing across three rows',
-};
-
 /** The row and column step of each arrow key. */
 export const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
@@ -67,6 +55,12 @@ export const ARROWS: Record<string, [number, number]> = {
 export const cellName = (cell: number) => `Row ${rowOf(cell) + 1}, column ${colOf(cell) + 1}`;
 
 export const formatPercent = (chance: number) => `${Math.round(chance * 100)}%`;
+
+/** "8 to 23%", or "97%" if whole percents show no difference between the two. */
+export function formatSpan(low: number, high: number): string {
+  const [from, to] = [formatPercent(low), formatPercent(high)];
+  return from === to ? to : `${from.slice(0, -1)} to ${to}`;
+}
 
 /** Whole minutes, in words: "14 min", "1 h 5 min". */
 export function formatMinutes(ms: number): string {

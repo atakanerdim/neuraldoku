@@ -1,3 +1,4 @@
+import { describe } from '../engine/difficulty';
 import { CELLS, conflictsIn, parseGrid } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 import { shuffled } from '../engine/random';
@@ -25,6 +26,20 @@ export function takeSomeAway(givens: Grid, count: number, random: Random): Grid 
   }
   return grid;
 }
+
+/**
+ * The puzzle with one digit put back, in every way that lets the game explain it; the ones with
+ * the fewest advanced moves first.
+ */
+export const playableWithOneMore = (givens: Grid, solution: Grid): Grid[] =>
+  CELLS.filter((cell) => givens[cell] === 0)
+    .map((cell) => givens.with(cell, solution[cell]!))
+    .flatMap((grid) => {
+      const rating = describe(grid);
+      return rating ? [{ grid, moves: rating.advanced }] : [];
+    })
+    .sort((a, b) => a.moves - b.moves)
+    .map(({ grid }) => grid);
 
 export type Checked = { givens: Grid; solution: Grid } | { problem: string };
 

@@ -5,7 +5,7 @@ import { Doku } from '../../doku/Doku';
 import { TECHNIQUES } from '../../engine/techniques';
 import { Glyph } from '../../ui/Glyph';
 import { useSize } from '../../ui/motion';
-import { MOVES } from '../../ui/words';
+import { formatCount, MOVES } from '../../ui/words';
 import { formatChance } from '../format';
 import { scaled, unscaled } from '../ml/data';
 import type { Dataset } from '../ml/data';
@@ -154,7 +154,7 @@ function Plot({
           <text x={exam ? width : width - 31} y={-17} textAnchor="end" className={styles.pile}>
             {exam
               ? result
-              : `${dataset.validation.length} ${dataset.source === 'synthetic' && dataset.task === 'regression' ? 'puzzles' : 'moves'} for the exam`}
+              : `${formatCount(dataset.validation.length)}${width < 210 ? '' : dataset.source === 'synthetic' && dataset.task === 'regression' ? ' puzzles' : ' moves'} for the exam`}
           </text>
         </g>
       </svg>
@@ -327,68 +327,90 @@ function Lines({ run, twin, exam, result, label }: Props) {
               );
             }),
           )}
+        </>
+      )}
+      heads={(frame) => (
+        <>
           {isGame && (
             <Names
               frame={frame}
               kinds={kinds}
+              valueAt={(x) => start + (x / frame.width) * (end - start)}
               guess={(value, tricky) => guess(run.network, value, tricky)}
             />
           )}
+          {networks.flatMap(({ of, isTwin }) =>
+            kinds.map(({ tricky, to }) => {
+              const y = frame.y(guess(of, to, tricky));
+              if (!Number.isFinite(y)) return null;
+              return (
+                <span
+                  key={`${isTwin}-${tricky}`}
+                  className={`${styles.head} ${isTwin ? styles.twinHead : ''}`}
+                  style={{
+                    transform: `translate(${LEFT + frame.x(to)}px, ${TOP + Math.max(-4, Math.min(frame.height + 4, y))}px)`,
+                  }}
+                >
+                  <Doku
+                    mood={isTwin ? 'calm' : run.status === 'diverged' ? 'wow' : 'smug'}
+                    look={{ x: -0.8, y: 0.2 }}
+                  />
+                </span>
+              );
+            }),
+          )}
         </>
       )}
-      heads={(frame) =>
-        networks.flatMap(({ of, isTwin }) =>
-          kinds.map(({ tricky, to }) => {
-            const y = frame.y(guess(of, to, tricky));
-            if (!Number.isFinite(y)) return null;
-            return (
-              <span
-                key={`${isTwin}-${tricky}`}
-                className={`${styles.head} ${isTwin ? styles.twinHead : ''}`}
-                style={{
-                  transform: `translate(${LEFT + frame.x(to)}px, ${TOP + Math.max(-4, Math.min(frame.height + 4, y))}px)`,
-                }}
-              >
-                <Doku
-                  mood={isTwin ? 'calm' : run.status === 'diverged' ? 'wow' : 'smug'}
-                  look={{ x: -0.8, y: 0.2 }}
-                />
-              </span>
-            );
-          }),
-        )
-      }
     />
   );
 }
 
-/** The two lines carry their names; whichever is higher has it above. */
+/** How far a flag on a short pole reaches from its line, and how wide it is (px). */
+const FLAG = 38;
+const FLAG_WIDTH = 96;
+
+/** Each of the two lines starts with a flag that says its name: one flies above, one hangs below. */
 function Names({
   frame,
   kinds,
+  valueAt,
   guess,
 }: {
   frame: Frame;
   kinds: readonly Kind[];
+  /** The value on the horizontal axis at a place in the frame (px). */
+  valueAt: (x: number) => number;
   guess: (value: number, tricky: number | null) => number;
 }) {
-  const names = kinds.map(({ tricky, from }) => {
-    // Next to where the line starts, but not on the axis.
-    const x = Math.max(14, frame.x(from) + 8);
-    return { tricky, x, y: frame.y(guess(from, tricky)) };
-  });
+  const names = kinds.map(({ tricky, from }) => ({
+    tricky,
+    x: frame.x(from),
+    y: frame.y(guess(from, tricky)),
+  }));
   return names.map(({ tricky, x, y }) => {
     if (!Number.isFinite(y)) return null;
     const upper = names.every((other) => y <= other.y);
+    // The pole is as long as it takes to keep the words off both lines.
+    const passing = [0, 0.25, 0.5, 0.75, 1].flatMap((share) =>
+      kinds.map((kind) => frame.y(guess(valueAt(x + share * FLAG_WIDTH), kind.tricky))),
+    );
+    const extra = upper ? y - Math.min(...passing) : Math.max(...passing) - y;
+    const foot = Math.max(FLAG - TOP, Math.min(upper ? frame.height : frame.height - FLAG, y));
+    const room = upper ? foot + TOP - FLAG : frame.height - FLAG - foot;
     return (
-      <text
+      <span
         key={tricky}
-        x={x}
-        y={Math.max(12, Math.min(frame.height - 5, upper ? y - 13 : y + 23))}
-        className={styles.name}
+        aria-hidden="true"
+        className={upper ? styles.name : `${styles.name} ${styles.hanging}`}
+        style={
+          {
+            transform: `translate(${LEFT + x}px, ${TOP + foot}px)`,
+            '--extra': `${Math.max(0, Math.min(extra, room, 2 * FLAG))}px`,
+          } as CSSProperties
+        }
       >
-        {tricky ? 'tricky moves' : 'quick moves'}
-      </text>
+        <b>{tricky ? 'Tricky moves' : 'Quick moves'}</b>
+      </span>
     );
   });
 }
@@ -431,7 +453,7 @@ function Field({ run, exam, result, label }: Props) {
         dataset={dataset}
         axes={axes}
         at={at}
-        {...(!kinds && { ends: ['easy move', 'tricky move'] as const })}
+        {...(!kinds && { ends: ['easy', 'tricky'] as const })}
         exam={exam}
         result={result}
         label={label}

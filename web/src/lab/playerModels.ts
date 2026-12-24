@@ -187,7 +187,7 @@ export const CASES: readonly Case[] = [
     id: 'step',
     title: 'Overreacting',
     question:
-      'Hits and misses take turns, and every surprise moves Doku four times as far as in the game. Does it guess better that way?',
+      'Hits and misses take turns, and every surprise moves Scout four times as far as in the game. Does it guess better that way?',
     model: 'elo',
     results: parseResults('+-+-+-+-+-+-'),
     changes: { step: 1.6 },

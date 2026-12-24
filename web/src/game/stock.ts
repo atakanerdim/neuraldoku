@@ -92,3 +92,17 @@ export function fillStock() {
   };
   ask(first);
 }
+
+/** So long (ms) the search waits after a page has opened. */
+const REST = 8000;
+
+let waiting: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Fills the stock once the page has come to rest. The search keeps a processor busy, and a slow
+ * phone needs it for the motion.
+ */
+export function fillStockSoon() {
+  clearTimeout(waiting);
+  waiting = setTimeout(fillStock, REST);
+}

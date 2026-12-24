@@ -92,6 +92,13 @@
   transform: none;
 }
 
+/* The first one says what the numbers are, and needs more room. */
+@media (max-width: 19.99rem) {
+  .axis span:nth-child(2):nth-last-child(n + 3) {
+    visibility: hidden;
+  }
+}
+
 .chart figcaption {
   margin-top: 0.625rem;
 }

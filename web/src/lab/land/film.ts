@@ -22,6 +22,8 @@ export type Film = {
   beats: Beat[];
   /** So many games are in its head when the film starts. */
   before: number;
+  /** When it is over, in seconds. */
+  end: number;
 };
 
 export function filmOf({ from, games }: Journey): Film {
@@ -43,5 +45,5 @@ export function filmOf({ from, games }: Journey): Film {
     beat.start = start;
     start += beat.seconds;
   }
-  return { beats, before };
+  return { beats, before, end: start };
 }

@@ -15,26 +15,8 @@
   font-weight: 600;
 }
 
-/* Doku looks over the edge of the slip it holds. */
 .table {
-  display: grid;
-  justify-items: center;
   margin-top: 0.625rem;
-}
-
-.face {
-  width: 12.5rem;
-  margin-bottom: -7.375rem;
-  padding: 0;
-  background: none;
-}
-
-.face:hover:enabled {
-  background: none;
-}
-
-.face svg {
-  width: 100%;
 }
 
 .resume {
@@ -139,11 +121,15 @@
   gap: 0.5rem;
 }
 
+/* With the finish line that a race has on the board. */
 .lanes i {
+  overflow: hidden;
   width: 5rem;
   height: 1rem;
   border-radius: 0.3125rem;
-  background: rgb(43 7 24 / 0.16);
+  background:
+    repeating-conic-gradient(var(--dark) 0 25%, #ffffff 0 50%) right / 0.5rem 0.5rem repeat-y,
+    rgb(43 7 24 / 0.16);
 }
 
 .lanes i::before {
@@ -233,6 +219,14 @@ li:has(> .confirm) > button {
     transform: translateY(-3px);
   }
 
+  /* It stays under a pointer at its lower edge. */
+  .way:hover:enabled::after,
+  .level:hover:enabled::after {
+    content: '';
+    position: absolute;
+    inset: -0.375rem -2%;
+  }
+
   .level:hover:enabled {
     background: var(--paper);
   }
@@ -253,6 +247,13 @@ li:has(> .confirm) > button {
   color: var(--soft);
 }
 
+@media (max-width: 19.99rem) {
+  .steps li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+}
+
 .steps h3 {
   margin: 0 0 0.25rem;
   color: var(--text);
@@ -263,8 +264,12 @@ li:has(> .confirm) > button {
 
 .scene {
   position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: start;
   overflow: hidden;
   height: 7.875rem;
+  padding: 0.5rem 0.4375rem 0.375rem;
   border-radius: 0.875rem;
   background: var(--butter);
   box-shadow: var(--lift);
@@ -275,28 +280,84 @@ li:has(> .confirm) > button {
 }
 
 .steps li:nth-child(3) .scene {
-  background: var(--mint);
+  background: #c4f2e2;
 }
 
 .scene svg {
-  position: absolute;
-  bottom: 0.375rem;
-  left: 0.625rem;
+  grid-row: 2;
+  align-self: end;
   width: 4.375rem;
+  margin-left: 0.1875rem;
 }
 
+/* Over the head, where it cannot cover the face. */
 .says {
-  position: absolute;
-  top: 0.5625rem;
-  right: 0.5rem;
-  max-width: 5.5rem;
-  padding: 0.4375rem 0.5625rem;
-  border-radius: 0.625rem;
+  position: relative;
+  grid-row: 1;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.5625rem;
   background: #ffffff;
   color: var(--dark);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
+  transform-origin: 1.75rem 130%;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 0, 0.3, 1.5),
+    opacity 0.1s;
+}
+
+.silent {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.says::before {
+  position: absolute;
+  top: 100%;
+  left: 1.75rem;
+  border: solid transparent;
+  border-width: 0.4375rem 0.375rem 0;
+  border-top-color: #ffffff;
+  content: '';
+}
+
+/* The two lanes of the game, with the player ahead */
+.pace {
+  display: grid;
+  grid-row: 1;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.pace i {
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 0.1875rem;
+  background: var(--well);
+}
+
+.pace i::before {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mint);
+  transform: translateX(-94%);
+  transition: transform 1.4s cubic-bezier(0.4, 0.2, 0.4, 1);
+  content: '';
+}
+
+.pace i + i::before {
+  background: var(--apricot);
+}
+
+.running i::before {
+  transform: translateX(-20%);
+}
+
+.running i + i::before {
+  transform: translateX(-46%);
 }
 
 .pile {
@@ -307,21 +368,88 @@ li:has(> .confirm) > button {
   height: 3.75rem;
 }
 
-.pile i {
+.pile > * {
   position: absolute;
   inset: 0;
   border-radius: 0.4375rem;
+}
+
+.pile i {
+  background: var(--apricot);
+  box-shadow: 0 1px 3px rgb(43 7 24 / 0.45);
+  transform: translateY(calc(var(--i) * -5px)) rotate(calc((var(--i) - 1.5) * 4deg));
+  transition:
+    translate 0.4s calc(var(--i) * 130ms) cubic-bezier(0.2, 0.7, 0.3, 1),
+    rotate 0.4s calc(var(--i) * 130ms) ease-out,
+    opacity 0.1s calc(var(--i) * 130ms);
+}
+
+/* Doku still has them. */
+.held i {
+  opacity: 0;
+  translate: -150% -30%;
+  rotate: -70deg;
+}
+
+/* The back of a card */
+.pile > ::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background:
     radial-gradient(circle, #8e1b4c 0 2.4px, transparent 2.8px) 0 0 / 11px 11px,
     #ffe9a8;
+  content: '';
+}
+
+.turned > ::after {
+  visibility: hidden;
+  transition: visibility 0s 0.22s;
+}
+
+/* As on the board after a game: green, with a ring. */
+.pile b {
+  display: grid;
+  place-items: center;
+  background: var(--mint);
+  color: var(--dark);
+  font-size: 1.5rem;
   box-shadow: 0 1px 3px rgb(43 7 24 / 0.45);
-  transform: translateY(calc(var(--i) * -5px)) rotate(calc((var(--i) - 1.5) * 4deg));
+  transform: translateY(-10px) rotate(2deg);
+}
+
+.turned b {
+  box-shadow: 0 0 0 var(--ring, 2px) var(--dark);
+  transform: translateY(-10px) rotate(7deg);
+  animation: turn 0.5s;
+}
+
+@keyframes turn {
+  from {
+    transform: translateY(-10px) rotate(2deg) perspective(20rem) rotateY(0);
+    animation-timing-function: ease-in;
+  }
+
+  45% {
+    transform: translateY(-16px) rotate(4deg) perspective(20rem) rotateY(90deg);
+    animation-timing-function: step-end;
+  }
+
+  45.1% {
+    transform: translateY(-16px) rotate(4deg) perspective(20rem) rotateY(-90deg);
+    animation-timing-function: ease-out;
+  }
+
+  to {
+    transform: translateY(-10px) rotate(7deg) perspective(20rem) rotateY(0);
+  }
 }
 
 /* The network that solves puzzles */
 
 .solver {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   margin-top: 2.75rem;
   padding: 1.5rem 1.25rem;
@@ -347,7 +475,8 @@ li:has(> .confirm) > button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.375rem;
-  width: 13rem;
+  justify-self: center;
+  width: min(13rem, 100%);
   forced-color-adjust: none;
 }
 
@@ -360,6 +489,21 @@ li:has(> .confirm) > button {
   color: var(--dark);
   font-weight: 700;
   line-height: 1;
+  transition: background-color 0.3s;
+}
+
+.thought b {
+  transition: font-size 0.45s cubic-bezier(0.3, 0, 0.3, 1.4);
+}
+
+.thought .settled {
+  animation: settle 0.45s cubic-bezier(0.3, 0, 0.3, 1.5);
+}
+
+@keyframes settle {
+  35% {
+    transform: scale(1.14);
+  }
 }
 
 .thought .unsure {
@@ -412,12 +556,6 @@ li:has(> .confirm) > button {
     grid-row: 1 / 3;
     grid-column: 2;
     margin-top: 0;
-  }
-
-  .face {
-    width: 23.75rem;
-    max-width: 82%;
-    margin-bottom: -52%;
   }
 
   .section,
@@ -504,33 +642,96 @@ li:has(> .confirm) > button {
 
   .scene {
     height: 13.125rem;
+    padding: 0.875rem 1rem 0.75rem;
   }
 
   .scene svg {
-    bottom: 0.75rem;
-    left: 1.25rem;
+    width: min(62%, 8.625rem);
+    margin-left: 0;
+  }
+
+  .says {
+    padding: 0.4375rem 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .pace {
+    gap: 0.375rem;
+  }
+
+  .pace i {
+    height: 0.875rem;
+    border-radius: 0.3125rem;
+  }
+
+  .says::before {
+    left: 3rem;
+    border-width: 0.5625rem 0.5rem 0;
+  }
+
+  .pile {
+    right: 0.875rem;
+    bottom: 1.625rem;
+    width: min(30%, 4.875rem);
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+
+  .pile b {
+    --ring: 3px;
+    font-size: 2.25rem;
+  }
+
+  .solver {
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    gap: 3rem;
+    align-items: center;
+    padding: 2.25rem 2.5rem;
+  }
+}
+
+/* The scenes are wide enough for the words next to the face. */
+@media (min-width: 73.75rem) {
+  .scene {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding: 0.75rem 1.25rem;
+  }
+
+  .scene svg {
+    grid-row: 1;
     width: 9.875rem;
   }
 
   .says {
-    top: 1.25rem;
-    right: 1.25rem;
-    max-width: 8rem;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 0.75rem;
     padding: 0.625rem 0.875rem;
-    font-size: 1.0625rem;
+    white-space: normal;
+    transform-origin: -0.75rem 1.5rem;
+  }
+
+  .pace {
+    align-self: start;
+    margin-top: 0.75rem;
+  }
+
+  .says::before {
+    top: 1.125rem;
+    left: auto;
+    right: 100%;
+    border-width: 0.5rem 0.625rem 0.5rem 0;
+    border-color: transparent #ffffff transparent transparent;
   }
 
   .pile {
     right: 2.375rem;
-    bottom: 1.625rem;
-    width: 4.875rem;
-    height: 6.5rem;
   }
 
-  .solver {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3rem;
-    align-items: center;
-    padding: 2.25rem 2.5rem;
+  :is(.says, .pace) + .pile {
+    bottom: 1.25rem;
+    width: 3.875rem;
   }
 }

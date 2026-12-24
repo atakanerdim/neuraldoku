@@ -10,12 +10,12 @@ import type { Pace } from '../predict/stuck';
 import { Board } from './Board';
 import type { Highlight } from './Board';
 import styles from './GameScreen.module.css';
-import { HintOffer } from './HintOffer';
 import { HintPanel } from './HintPanel';
 import { hintViews } from './hintText';
 import { ARROWS, gameName } from './labels';
 import { Lanes } from './Lanes';
 import { isStill } from './motion';
+import { reasonsFor } from './reasons';
 import { useHintOffer } from './useHintOffer';
 import { Watcher } from './Watcher';
 
@@ -38,6 +38,8 @@ export function GameScreen({ session, pace, onDone }: Props) {
   const [noteMode, setNoteMode] = useState(false);
   const [help, setHelp] = useState<Help | null>(null);
   const [viewIndex, setViewIndex] = useState(0);
+  /** Digits that a hint has shown to be wrong, by cell. They stay marked while they stand there. */
+  const [caught, setCaught] = useState<ReadonlyMap<number, number>>(new Map());
 
   // Doku's side of the round is settled before the first move.
   const [{ record }] = useState(session);
@@ -49,6 +51,7 @@ export function GameScreen({ session, pace, onDone }: Props) {
   const done = state.status === 'completed';
   const full = playing && filled === total;
   const { league } = record;
+  const wrong = [...caught].flatMap(([c, digit]) => (state.values[c] === digit ? [c] : []));
   // A hint costs a place in the league, so the game does not tempt the player there.
   useHintOffer(session, pace, playing && !full && !help && !league);
 
@@ -106,7 +109,10 @@ export function GameScreen({ session, pace, onDone }: Props) {
       showView(viewIndex + 1);
       return;
     }
-    setHelp(session.help());
+    const next = session.help();
+    if (next?.kind === 'wrong')
+      setCaught(new Map([...caught, ...next.cells.map((c) => [c, state.values[c]!] as const)]));
+    setHelp(next);
     setViewIndex(0);
   };
 
@@ -155,8 +161,10 @@ export function GameScreen({ session, pace, onDone }: Props) {
 
   let highlight: Highlight | null = null;
   if (playing && help?.kind === 'steps' && view) {
-    const before = help.steps.slice(0, view.step).reduce(applyStep, [...help.candidates]);
-    highlight = { candidates: before, step: help.steps[view.step]!, stage: view.stage };
+    const candidates = help.steps.slice(0, view.step).reduce(applyStep, [...help.candidates]);
+    const step = help.steps[view.step]!;
+    const { stage } = view;
+    highlight = { candidates, step, stage, reasons: reasonsFor(step, stage, state.values) };
   }
 
   return (
@@ -181,7 +189,9 @@ export function GameScreen({ session, pace, onDone }: Props) {
           rival={rival}
           filled={filled}
           selected={selected}
-          about={help ? 'hint' : full ? 'full' : offered ? 'offer' : null}
+          wrong={wrong}
+          about={help ? 'hint' : full ? 'full' : null}
+          offer={offered && { onAccept: askHelp, onDecline: () => session.decline() }}
         />
         {!league && (
           <button
@@ -228,7 +238,7 @@ export function GameScreen({ session, pace, onDone }: Props) {
             state={state}
             selected={selected}
             onSelect={setSelected}
-            wrong={help?.kind === 'wrong' ? help.cells : []}
+            wrong={wrong}
             highlight={highlight}
             solved={done}
           />
@@ -302,14 +312,18 @@ export function GameScreen({ session, pace, onDone }: Props) {
             }}
             onClose={() => setHelp(null)}
           />
-        ) : full ? (
-          <p className={`paper ${styles.full}`}>
-            Every cell has a digit, but not every digit is right. Hint shows the wrong ones.
-          </p>
         ) : (
-          offered && <HintOffer onAccept={askHelp} onDecline={() => session.decline()} />
+          full && (
+            <p className={`paper ${styles.full}`}>
+              Every cell has a digit, but not every digit is right. Hint shows the wrong ones.
+            </p>
+          )
         )}
       </div>
+      {/* The offer stands above the board; this tells screen readers that it is there. */}
+      <p className="unseen" role="status">
+        {offered && 'Doku offers a hint.'}
+      </p>
       <p className={styles.keys}>
         Keys: arrows, 1 to 9, N for notes, Backspace to erase, Ctrl+Z to undo.
       </p>

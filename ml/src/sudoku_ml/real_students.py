@@ -71,6 +71,7 @@ class Answer:
     skills: str
     area: str
     success: bool
+    question: str
 
 
 type Pupils = Mapping[str, Sequence[Answer]]
@@ -125,7 +126,9 @@ def read_answers(folder: Path) -> dict[str, list[Answer]]:
                     if question == PADDING or question in answered[pupil]:
                         continue
                     answered[pupil].add(question)
-                    answers[pupil].append(Answer(skills, areas[question], response == "1"))
+                    answers[pupil].append(
+                        Answer(skills, areas[question], response == "1", question)
+                    )
     return answers
 
 

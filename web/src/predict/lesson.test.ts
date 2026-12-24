@@ -42,6 +42,20 @@ test('a lesson starts where the last one ended, and ends where the decision mode
   }
 });
 
+test('between two moves of a kind the chance only moves with what the first one showed', () => {
+  const { calls, kinds } = lessonOf([first], second);
+  for (const { chance, after, success } of calls)
+    expect(Math.sign(after - chance)).toBe(success ? 1 : -1);
+  // The last word about a kind is the chance it ends with, unless another kind moved it since.
+  const last = calls.at(-1)!;
+  expect(last.after).toBeCloseTo(kinds.find((kind) => kind.technique === last.technique)!.to);
+  for (const { technique, expected, luck, moves } of kinds) {
+    const chances = calls.filter((call) => call.technique === technique).map((call) => call.chance);
+    expect(expected).toBeCloseTo(chances.reduce((sum, chance) => sum + chance, 0));
+    expect(luck).toBeLessThanOrEqual(Math.sqrt(moves) / 2);
+  }
+});
+
 test('a surprise is an outcome it had thought the less likely one', () => {
   const { calls, right } = lessonOf([], first);
   for (const { chance, success, surprise } of calls)
@@ -87,4 +101,19 @@ test('the skills hold every move, and a belief before each of them and after the
     expect(beliefs).toHaveLength(outcomes.length + 1);
     expect(beliefs.at(-1)).toBe(chance);
   }
+});
+
+test('the skills tell what the latest game changed, as its lesson does', () => {
+  const { kinds } = lessonOf([first], second);
+  const before = chancesFor([first]);
+  // The order of the records does not matter, only when the games were played.
+  for (const skill of skillsOf([second, first])) {
+    const change = kinds.find(({ technique }) => technique === skill.technique);
+    expect(skill.latest).toBe(change?.moves ?? 0);
+    expect(skill.before).toBe(before[skill.technique]);
+    if (change) expect([skill.before, skill.chance]).toEqual([change.from, change.to]);
+  }
+  // A game without a move is no news.
+  const later = { ...second, id: 'later', startedAt: '2030-01-01T00:00:00.000Z', events: [] };
+  expect(skillsOf([first, second, later])).toEqual(skillsOf([first, second]));
 });

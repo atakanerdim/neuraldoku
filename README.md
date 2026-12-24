@@ -6,7 +6,11 @@
 
 Your rival is an AI called Doku. Before every round it says how long you will take, and it has a
 guess about every move you are going to make. You play. Then its cards are turned over, and it learns
-from each guess it got wrong. Everything runs in your browser: no account, no server, and your games
+from each guess it got wrong.
+
+Doku has two halves. One studies you: three small models, each with an opinion of its own, vote on
+what you will do next. The other solves sudoku: a neural network that learned from solved puzzles and
+was never told the rules. Both run in your browser. There is no account and no server, and your games
 stay on your device.
 
 <p align="center">
@@ -27,7 +31,7 @@ see the moves its opinion comes from. When it is wrong about you, the page says 
 Look at an [example player](https://atakanerdim.github.io/neuraldoku/#example), a made-up one.
 
 <p align="center">
-  <img src="docs/images/profile.png" width="800" alt="The page about a player: Doku, what it was most wrong about, and nine cards. Each has a small drawing of a kind of move and a percentage, from 96% for the easiest to 32% for twin digits.">
+  <img src="docs/images/profile.png" width="800" alt="The page about a player: Doku, what it was most wrong about, what the last round taught it, and ten cards. Nine have a small drawing of a kind of move and a percentage, from 96% for the easiest to 32% for twin digits, and five of these also show the percentage from before that round. The tenth lies face down: not met yet.">
 </p>
 
 <p align="center"><em>A made-up player who is good at everything except twin digits, which sudoku players call hidden pairs.</em></p>
@@ -35,7 +39,8 @@ Look at an [example player](https://atakanerdim.github.io/neuraldoku/#example), 
 ### Get a hint before you give up
 
 A hidden Markov model follows each game second by second and estimates whether you are stuck. Past
-80%, Doku offers a hint. It shows where to look first, then why the step works, and the digit last.
+80%, Doku offers a hint. It says where to look first, then shows on the board why the step works, and
+gives the digit last.
 
 <p align="center">
   <img src="docs/images/hint.gif" width="800" alt="A hard sudoku. The clock runs on, Doku asks whether you want a hint, and the hint shows where an X-wing is, why it works, and the digit that follows.">
@@ -56,17 +61,17 @@ optimizers race on the same map.
   <img src="docs/images/lab.gif" width="800" alt="A map of paper layers, seen from above. Four small walkers start at the edge: SGD, momentum, RMSProp and Adam. They leave different tracks on their way to the lowest spot, where a flag stands.">
 </p>
 
-In the next rooms you meet the four models that have an opinion about you, change what they assume,
-and see how much Doku listens to each of them. You can also raise a small network on your own moves,
-let it take an exam, break its training on purpose and see why it broke.
+In the next room you meet the three advisers who vote on you: Scout, Detective and Goldfish. Change
+what they assume, and see whom Doku has learned to trust. You can also raise a small network on your
+own moves, let it take an exam, break its training on purpose and see why it broke.
 
 ### Watch it solve
 
-Doku also plays itself, with a neural network that nobody told the rules of sudoku. It learned from
-solved puzzles. It fills in the whole board at once, then goes over its own answer up to 16 times. Its
-notes show the digits it still counts as possible in each cell, read from the numbers inside it. You
-can try to break it, too: take digits away from a puzzle until the network gets it wrong, then play
-that puzzle yourself. In the arena it meets two solvers that do know the rules, and you.
+The half of Doku that solves sudoku fills in the whole board at once, then goes over its own answer up
+to 16 times. Its notes show the digits it still counts as possible in each cell, read from the numbers
+inside it. You can try to break it, too: take digits away from a puzzle until the network gets it
+wrong, then play that puzzle yourself. In the arena it meets two solvers that do know the rules, and
+you.
 
 <p align="center">
   <img src="docs/images/solver.gif" width="800" alt="The network's answer to an expert puzzle, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
@@ -111,57 +116,29 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule beats the other two classical models; DKT comes second or ties with it.">
 </p>
 
-- **Player models.** Simulated players play the game's own puzzles, so nine in ten of their moves are
-  hidden singles, the easiest kind. On 300 of them, each classical model beats the other two on
-  players who follow its own rule. That is what a correct implementation should do. DKT, which is
-  told no rule, comes second twice and ties for first once; with only 30 players it falls well
-  behind in two of the three groups. None of this says which model fits real people. Repeated
-  simulated studies suggest how many it takes to find out: 40 people with ten games each, or ten
-  people if they follow the Markov or the Elo rule.
-- **The vote.** Nobody knows yet which model is right about you, so the game lets three of them vote and
-  gives more weight to those that predicted your moves well. On simulated players the vote predicts
-  better than Elo alone when Elo's assumption is wrong. When it is right, the vote loses almost
-  nothing, and there is a proven limit to how much it can lose.
-- **Real people, another subject.** Nobody's games have been collected yet, so the same models were tested
-  on 2,000 school pupils answering maths questions. The network predicts them best, once it has about
-  40 pupils to learn from. Without it, the vote comes first, just ahead of Elo. Maths is not sudoku, so
-  this is a hint and not proof.
-- **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
-  puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
-  going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
-  100 from the hard test file and 16% of 300 from the full test set. The paper its design comes from
-  reports 87.4% on the full set, with a larger network and longer training.
-- **The solver's mind.** The network keeps track of the digits that are still possible in each cell,
-  although nobody told it to. A simple formula that reads its inner state tells a possible digit from
-  an impossible one 99% of the time; from an untrained network it gets 50%, the same as guessing.
-  But it does not use this list the way people use pencil marks: crossing a digit out of it changes the
-  answer no more than a random change does, while the same push to its draft answer does change it.
-- **The solver's limits.** Puzzles in which one digit has to wait for many others are hard for the
-  network and slow for people. The network can tell when it has failed: its least certain cell separates
-  a wrong board from a solved one 99% of the time. It is worse at pointing to the mistake.
-- **Hard for whom?** Long chains are the main trouble that the network and people share. The kind of
-  digit that takes people about 107 seconds to find is one the network gets right at once, 99% of the
-  time. A clue that shortens the chain helps the network more than one that does not: it then
-  solves 62% of long puzzles instead of 44%.
-- **Asking again.** When the network fails on a puzzle, thinking longer hardly helps, but the same puzzle
-  with its digits renamed and its rows and columns reordered often does. Eight such versions solve 94
-  of 100 Expert puzzles; one solves 26. The app shows it each puzzle once.
-- **Thinking again.** Going back to its own answer is what makes the network work. Trained for the same
-  time without those steps, it solves 27% of new puzzles instead of 52%, and almost none that need more
-  than the easiest moves. The extra rounds of thinking inside each step did not pay for their time.
-- **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
-  points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
-  says more than the hardest technique. The measured time per move now sets Doku's pace in a race
-  and the moment of the hint offer.
-- **Getting to know a player.** With 1,000 simulated players, one game removes almost half of the
-  model's error, and the puzzles it picks land almost as close to the target as they could. It
-  rarely tried anything new, so every fifth puzzle now has a technique the player has not met, unless
-  that would be far too hard.
-- **Not measured yet.** The starting numbers of the player models and the 85% target were chosen by
-  hand. They need records of real games.
+- **A network learned sudoku by going over its own answers.** After 25 minutes of training on an
+  ordinary processor, it solves 54% of 400 puzzles it has never seen. Its first answer is right for only
+  12.5% of them; the rest comes from looking again. Nobody told it to keep track of the digits that are
+  still possible in a cell, but it does: a simple formula that reads its inner state tells a possible
+  digit from an impossible one 99% of the time; from an untrained network it gets 50%, the same as
+  guessing.
+- **No model is right about everyone, so three of them vote.** On simulated players, each model beats
+  the others where its own assumption about people holds, as the chart shows. The vote gives more
+  weight to the models that predicted your moves well. It does better than Elo alone where Elo's
+  assumption is wrong, and loses almost nothing where it is right.
+- **Not proven on people yet.** Nobody's sudoku games have been collected. On 2,000 school pupils
+  answering maths questions, a recurrent network predicts best, once it has about 40 pupils to learn
+  from. Without it, the vote and Elo are about equal. Maths is not sudoku, so this is a hint and not
+  proof.
 
-The [technical report](docs/technical-report.md) has the models, the evaluation, the full tables and
-the limits.
+The [technical report](docs/technical-report.md) begins with a summary and has the models, the full
+tables and the limits. It also answers questions like these:
+
+- [Does the network use its list of possible digits?](docs/technical-report.md#does-it-use-that-list)
+- [Is the same puzzle hard for the network and for people?](docs/technical-report.md#is-the-same-hard-for-people)
+- [Does it help to show the network the same puzzle in another version?](docs/technical-report.md#does-it-help-to-show-it-the-same-puzzle-in-another-version)
+- [Why does a network predict pupils better than Elo?](docs/technical-report.md#why-does-the-network-predict-pupils-better)
+- [Does the game's difficulty rating agree with people?](docs/technical-report.md#5-does-the-difficulty-rating-agree-with-people)
 
 ## Running it
 

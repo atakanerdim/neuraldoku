@@ -93,7 +93,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
   const host = hostOf(me ?? null, Boolean(isOver));
 
   return (
-    <main className={`page ${styles.league}`}>
+    <main className={`page ${styles.league}`} aria-busy={!ranking && !failure}>
       <div className={styles.hero}>
         <h1>League</h1>
         <p>

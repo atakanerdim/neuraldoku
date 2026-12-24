@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { Doku } from '../doku/Doku';
 import styles from './Rooms.module.css';
 
 type Room = {
@@ -41,9 +41,19 @@ const guess = (y: number, from: number, to: number, tile: number) => (
   </g>
 );
 
-const GROUPS: readonly { name: string; rooms: readonly Room[] }[] = [
+type Half = {
+  /** Which side of its face goes with it. */
+  side: 'left' | 'right';
+  /** What this half of Doku does. */
+  does: string;
+  rooms: readonly Room[];
+};
+
+/** Doku has two halves, and each has its rooms. Every page that speaks of one uses these words. */
+const HALVES: readonly Half[] = [
   {
-    name: 'How it studies you',
+    side: 'left',
+    does: 'studies you',
     rooms: [
       {
         route: '#lab',
@@ -61,8 +71,7 @@ const GROUPS: readonly { name: string; rooms: readonly Room[] }[] = [
       {
         route: '#models',
         name: 'Four opinions',
-        about:
-          'Four models watch the same moves of yours and disagree. See which one knows you best.',
+        about: 'Four models watch the same moves of yours. See which one knows you best.',
         picture: (
           <>
             {guess(6, 8, 38, 60)}
@@ -111,13 +120,14 @@ const GROUPS: readonly { name: string; rooms: readonly Room[] }[] = [
     ],
   },
   {
-    name: 'How it plays',
+    side: 'right',
+    does: 'solves sudoku',
     rooms: [
       {
         route: '#solver',
         name: 'Watch it solve',
         about:
-          'A network that was never told the rules takes on the puzzle you just played. Watch it change its mind.',
+          'Its network was never told the rules. Give it your last puzzle, or a new one, and watch it change its mind.',
         picture: tiles((i) =>
           i % 4 === 0 ? 'var(--butter)' : i % 3 === 1 ? '#ffd3b0' : '#ffb27a',
         ),
@@ -145,34 +155,52 @@ const GROUPS: readonly { name: string; rooms: readonly Room[] }[] = [
   },
 ];
 
-/** The way around the lab: how it studies the player, and how it plays itself. */
-export function Rooms({ current }: { current: string }) {
-  const strip = useRef<HTMLElement>(null);
-  // On a phone the strip is wider than the screen, so it opens with the current room in sight.
-  useLayoutEffect(() => {
-    const link = strip.current?.querySelector<HTMLElement>('[aria-current]');
-    if (strip.current && link) {
-      strip.current.scrollLeft =
-        link.offsetLeft - (strip.current.clientWidth - link.offsetWidth) / 2;
-    }
-  }, [current]);
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
+/**
+ * The way around the lab. On a small screen the halves are two tabs with one face between them,
+ * and only the rooms of the half that is awake are open.
+ */
+export function Rooms({ current }: { current: string }) {
   return (
-    <nav className={styles.strip} aria-label="Lab" ref={strip}>
-      {GROUPS.map(({ name, rooms }) => (
-        <div key={name} className={styles.group} role="group" aria-label={name}>
-          <span aria-hidden="true">{name}</span>
-          <ul>
-            {rooms.map((room) => (
-              <li key={room.route}>
-                <a href={room.route} aria-current={room.route === current ? 'page' : undefined}>
-                  {room.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <nav className={styles.halves} aria-label="Lab">
+      {HALVES.map(({ side, does, rooms }) => {
+        const awake = rooms.some(({ route }) => route === current);
+        const name = (
+          <>
+            <span className={styles.face}>
+              <Doku mood={awake ? 'calm' : 'sleep'} look={{ x: 0, y: 0.8 }} />
+            </span>
+            {capital(does)}
+          </>
+        );
+        return (
+          <div
+            key={side}
+            role="group"
+            aria-label={`The half that ${does}`}
+            className={[styles.half, styles[side], awake && styles.awake].filter(Boolean).join(' ')}
+          >
+            <span className={styles.name} aria-hidden="true">
+              {name}
+            </span>
+            {!awake && (
+              <a className={styles.name} href={rooms[0]!.route}>
+                {name}
+              </a>
+            )}
+            <ul>
+              {rooms.map((room) => (
+                <li key={room.route}>
+                  <a href={room.route} aria-current={room.route === current ? 'page' : undefined}>
+                    {room.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -183,7 +211,7 @@ export function OtherRooms({ current }: { current: string }) {
     <section className={styles.others} aria-labelledby="others">
       <h2 id="others">More to see in the lab</h2>
       <ul>
-        {GROUPS.flatMap(({ rooms }) => rooms)
+        {HALVES.flatMap(({ rooms }) => rooms)
           .filter(({ route }) => route !== current)
           .map(({ route, name, about, picture }) => (
             <li key={route}>

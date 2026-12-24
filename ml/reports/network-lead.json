@@ -1,0 +1,291 @@
+{
+  "data": "real people, school maths (XES3G5M), by area",
+  "warning": "REAL PEOPLE, BUT SCHOOL MATHS: these numbers say nothing certain about sudoku.",
+  "pupils": 2000,
+  "attempts": 580471,
+  "network_vs_elo": {
+    "value": -0.017884975723987197,
+    "low": -0.018723044993980073,
+    "high": -0.017056000472388592
+  },
+  "alone": {
+    "Elo": 0.4667757293138635,
+    "Order alone": 0.5009011392492713,
+    "Network": 0.44889075358987635
+  },
+  "steps": [
+    {
+      "step": "Elo",
+      "log_loss": 0.4667757293138635,
+      "share_of_lead": 0.0,
+      "vs_previous": null
+    },
+    {
+      "step": "Elo, own weights",
+      "log_loss": 0.4631123902859589,
+      "share_of_lead": 0.20482773275399935,
+      "vs_previous": {
+        "value": -0.0036633390279046697,
+        "low": -0.0038709419166102067,
+        "high": -0.003467877711928496
+      }
+    },
+    {
+      "step": "+ last answer",
+      "log_loss": 0.45810582877096545,
+      "share_of_lead": 0.48475886558068254,
+      "vs_previous": {
+        "value": -0.0050065615149934095,
+        "low": -0.005413758305527831,
+        "high": -0.004606671436235178
+      }
+    },
+    {
+      "step": "+ recent form",
+      "log_loss": 0.45681405317007767,
+      "share_of_lead": 0.556985723521298,
+      "vs_previous": {
+        "value": -0.0012917756008877577,
+        "low": -0.0014651918493463788,
+        "high": -0.0011258570886582167
+      }
+    },
+    {
+      "step": "+ counts",
+      "log_loss": 0.45660331265121673,
+      "share_of_lead": 0.5687688269547737,
+      "vs_previous": {
+        "value": -0.00021074051886100966,
+        "low": -0.00027706422196666124,
+        "high": -0.00014279845468097275
+      }
+    },
+    {
+      "step": "+ order of the exercises",
+      "log_loss": 0.45184223664052237,
+      "share_of_lead": 0.8349741651207546,
+      "vs_previous": {
+        "value": -0.004761076010694329,
+        "low": -0.005062361340577784,
+        "high": -0.004501020323566685
+      }
+    },
+    {
+      "step": "+ the network itself",
+      "log_loss": 0.447630344902045,
+      "share_of_lead": 1.0704730443743846,
+      "vs_previous": {
+        "value": -0.004211891738477378,
+        "low": -0.004498471130657554,
+        "high": -0.003938503191411806
+      }
+    }
+  ],
+  "short_formula": {
+    "step": "Short formula",
+    "log_loss": 0.4568152880568775,
+    "share_of_lead": 0.55691667747847,
+    "vs_previous": {
+      "value": -0.009960441256986067,
+      "low": -0.010518078660859168,
+      "high": -0.009452737703805033
+    },
+    "weights": [
+      {
+        "clue": "start",
+        "mean": -0.09512926407181793,
+        "low": -0.12735750992154046,
+        "high": -0.05607348971243882
+      },
+      {
+        "clue": "ability",
+        "mean": 0.7573641508839756,
+        "low": 0.7544103243280239,
+        "high": 0.7601404018870105
+      },
+      {
+        "clue": "skill",
+        "mean": 0.1203862100619026,
+        "low": 0.11503891917834617,
+        "high": 0.1255117078570164
+      },
+      {
+        "clue": "ease",
+        "mean": 0.8321723189573105,
+        "low": 0.8106313308091644,
+        "high": 0.8518914068419768
+      },
+      {
+        "clue": "recent form",
+        "mean": 0.46844078684815205,
+        "low": 0.46262820419251666,
+        "high": 0.47930918491756536
+      },
+      {
+        "clue": "recent form, same technique",
+        "mean": 0.2088395990032758,
+        "low": 0.20523060850438193,
+        "high": 0.2134152991575456
+      }
+    ]
+  },
+  "with_the_question": [
+    {
+      "step": "Elo, own weights, and the question",
+      "log_loss": 0.40797103495121745,
+      "share_of_lead": 3.2879381705717234,
+      "vs_previous": null
+    },
+    {
+      "step": "Question, + last answer, form, counts",
+      "log_loss": 0.40312699554531045,
+      "share_of_lead": 3.5587822287724964,
+      "vs_previous": {
+        "value": -0.004844039405906986,
+        "low": -0.0052401911179867,
+        "high": -0.004454477461612767
+      }
+    },
+    {
+      "step": "Question, + order of the exercises",
+      "log_loss": 0.40304105741706925,
+      "share_of_lead": 3.5635872746147417,
+      "vs_previous": {
+        "value": -8.593812824119169e-05,
+        "low": -0.0001325331345098238,
+        "high": -3.254824762153251e-05
+      }
+    },
+    {
+      "step": "Question, + the network itself",
+      "log_loss": 0.4018024238493712,
+      "share_of_lead": 3.632842809920658,
+      "vs_previous": {
+        "value": -0.0012386335676980377,
+        "low": -0.0014034044795100116,
+        "high": -0.0010761094671371406
+      }
+    }
+  ],
+  "stages": [
+    {
+      "first_attempt": 1,
+      "last_attempt": 50,
+      "log_loss": {
+        "Elo": 0.5243106564622145,
+        "Short formula": 0.5218708749536324,
+        "Elo, own weights": 0.5225291713108675,
+        "+ last answer": 0.5227580944415828,
+        "+ recent form": 0.5219184278690676,
+        "+ counts": 0.5218600674221002,
+        "+ order of the exercises": 0.5180188636794065,
+        "+ the network itself": 0.5136559978371408,
+        "Network": 0.5147353208984585
+      }
+    },
+    {
+      "first_attempt": 51,
+      "last_attempt": 200,
+      "log_loss": {
+        "Elo": 0.46758019990331173,
+        "Short formula": 0.4568424029810053,
+        "Elo, own weights": 0.46347913820490566,
+        "+ last answer": 0.45794725884394283,
+        "+ recent form": 0.4568240470260668,
+        "+ counts": 0.4564951773975851,
+        "+ order of the exercises": 0.4527658736426481,
+        "+ the network itself": 0.4490956218016191,
+        "Network": 0.450323502738116
+      }
+    },
+    {
+      "first_attempt": 201,
+      "last_attempt": null,
+      "log_loss": {
+        "Elo": 0.4338408738998287,
+        "Short formula": 0.4210228439846864,
+        "Elo, own weights": 0.4298614034487999,
+        "+ last answer": 0.42283956632341774,
+        "+ recent form": 0.42102288193529014,
+        "+ counts": 0.42092216205755123,
+        "+ order of the exercises": 0.4139633223307923,
+        "+ the network itself": 0.40894600232559447,
+        "Network": 0.4103592688117156
+      }
+    }
+  ],
+  "by_training_pupils": [
+    {
+      "training_pupils": 10,
+      "log_loss": {
+        "Elo": 0.4738651784921868,
+        "Short formula": 0.4622448496456347
+      },
+      "short_vs_elo": {
+        "value": -0.011620328846551998,
+        "low": -0.012101434458778346,
+        "high": -0.011148744576477248
+      }
+    },
+    {
+      "training_pupils": 40,
+      "log_loss": {
+        "Elo": 0.46798341667169013,
+        "Short formula": 0.4583349951155155
+      },
+      "short_vs_elo": {
+        "value": -0.009648421556174638,
+        "low": -0.010110797373602208,
+        "high": -0.009225210868280938
+      }
+    },
+    {
+      "training_pupils": 160,
+      "log_loss": {
+        "Elo": 0.466906179833064,
+        "Short formula": 0.4570153969570207
+      },
+      "short_vs_elo": {
+        "value": -0.009890782876043242,
+        "low": -0.010419513641535382,
+        "high": -0.009413989383402625
+      }
+    },
+    {
+      "training_pupils": 640,
+      "log_loss": {
+        "Elo": 0.4668212552825789,
+        "Short formula": 0.45688440116757184
+      },
+      "short_vs_elo": {
+        "value": -0.0099368541150071,
+        "low": -0.010491854561455252,
+        "high": -0.009423909087381674
+      }
+    },
+    {
+      "training_pupils": 1600,
+      "log_loss": {
+        "Elo": 0.4667757293138635,
+        "Short formula": 0.4568152880568775
+      },
+      "short_vs_elo": {
+        "value": -0.009960441256986067,
+        "low": -0.010518078660859168,
+        "high": -0.009452737703805033
+      }
+    }
+  ],
+  "stamp": {
+    "tool": "sudoku_ml.network_lead",
+    "version": "0.0.0",
+    "source_md5": "b5c6a7c242d95b195607193be70bec65",
+    "python": "3.13.18",
+    "torch": "2.16.0",
+    "settings": {
+      "pupils": 2000,
+      "folds": 5,
+      "seed": 0
+    }
+  }
+}

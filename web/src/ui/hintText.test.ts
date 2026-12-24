@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import { LEVELS } from '../engine/difficulty';
 import { generate } from '../engine/generator';
-import { ALL, bit, candidatesOf } from '../engine/grid';
+import { ALL, bit, candidatesOf, parseGrid, sees } from '../engine/grid';
 import { applyStep, deduceNext, findSteps } from '../engine/techniques';
 import type { Step, Technique } from '../engine/techniques';
 import { digitText, hintViews, whereText, whyText } from './hintText';
+import { reasonsFor } from './reasons';
 
 const at = (row: number, column: number) => (row - 1) * 9 + column - 1;
 const mask = (...digits: number[]) => digits.reduce((m, d) => m | bit(d), 0);
@@ -26,17 +27,76 @@ test('singles: the place and the reason, without the digit', () => {
   onlyIn(hidden, 1, 7, [4]);
   expect(explain(hidden, 'hidden-single')).toEqual([
     'It is at row 1, column 4. Look at all of row 1.',
-    'One digit missing from row 1 fits only here. Any other empty cell there already has that digit in its row, column or box.',
+    'Row 1 still needs every digit. One of them fits only here: every crossed-out cell already has it in its column or box.',
   ]);
   expect(explain(hidden, 'hidden-single', false)[1]).toContain('lost it in the steps before');
-  expect(digitText(findSteps(hidden, 'hidden-single')[0]!)).toBe(
-    'Row 1, column 4 is 7: the only place for 7 in row 1.',
-  );
 
   const naked = board({ [at(3, 5)]: mask(6) });
   expect(explain(naked, 'naked-single')[0]).toContain('row 3, column 5');
-  expect(digitText(findSteps(naked, 'naked-single')[0]!)).toBe(
-    'Row 3, column 5 is 6: the only digit it can take.',
+});
+
+/** The 4 of box 3 goes to row 3, column 9: the 4s around the box block its other empty cells. */
+const PUZZLE = parseGrid(`
+  .1.64.5..
+  .4......8
+  6..3.....
+  38..164..
+  .........
+  ..643..15
+  .....9..1
+  7......3.
+  ..2.73.4.
+`);
+
+test('the last screen names the digit and points at what blocks the other cells', () => {
+  const candidates = candidatesOf(PUZZLE);
+  const step = findSteps(candidates, 'hidden-single')[0]!;
+  expect(whyText(step, candidates, true)).toBe(
+    'Box 3 still needs 1, 2, 3, 4, 6, 7 and 9. One of them fits only here: every crossed-out cell already has it in its row or column.',
+  );
+  const crossed = [at(1, 8), at(1, 9), at(2, 7), at(2, 8), at(3, 7), at(3, 8)];
+  expect(reasonsFor(step, 'where', PUZZLE).crossed).toEqual([]);
+  expect(reasonsFor(step, 'why', PUZZLE)).toEqual({ crossed, because: [], beams: [] });
+
+  const reasons = reasonsFor(step, 'digit', PUZZLE);
+  expect(reasons.crossed).toEqual(crossed);
+  expect(reasons.because).toEqual([at(9, 8), at(4, 7), at(1, 5)]);
+  // One line in each direction, as far as the last cell it blocks.
+  expect(reasons.beams).toEqual([
+    { from: at(9, 8), to: at(1, 8) },
+    { from: at(4, 7), to: at(2, 7) },
+    { from: at(1, 5), to: at(1, 9) },
+  ]);
+  expect(digitText(step, reasons, true)).toBe(
+    'Row 3, column 9 is 4. The orange 4s block every other empty cell of box 3.',
+  );
+  expect(digitText(step, reasons, false)).toContain('The orange 4s and the steps before rule out');
+  const none = { ...reasons, because: [] };
+  expect(digitText(step, none, false)).toContain('4. The steps before rule out every other');
+});
+
+test('the last empty cell of a box and a cell with one digit left', () => {
+  const full = parseGrid('123......456......78.......'.padEnd(81, '.'));
+  const last = findSteps(candidatesOf(full), 'hidden-single')[0]!;
+  expect(whyText(last, candidatesOf(full), true)).toBe(
+    'Every other cell of box 1 has a digit. The one that is missing goes here.',
+  );
+  expect(digitText(last, reasonsFor(last, 'digit', full), true)).toBe(
+    'Row 3, column 3 is 9: the only digit missing from box 1.',
+  );
+
+  // Row, column and box of the first cell hold 1 to 8, the 1 even twice.
+  const seen = parseGrid(
+    '.123...... 1....... 4........ 5........ 6........ 7........ 8........'
+      .replaceAll(' ', '')
+      .padEnd(81, '.'),
+  );
+  const single = findSteps(candidatesOf(seen), 'naked-single').find(({ cells }) => cells[0] === 0)!;
+  const { because, crossed } = reasonsFor(single, 'why', seen);
+  expect(because.map((cell) => seen[cell]).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(crossed).toEqual([]);
+  expect(digitText(single, reasonsFor(single, 'digit', seen), true)).toBe(
+    'Row 1, column 1 is 9. The orange cells hold every other digit.',
   );
 });
 
@@ -95,6 +155,13 @@ test('on generated puzzles the digit comes only in the last view and the text ne
         return whereText(step) + whyText(step, before, steps.length === 1);
       });
       expect(new Set(texts).size).toBe(1);
+      // Neither do the marks on the board: they never include the digit itself.
+      const { because } = reasonsFor(last, 'why', values);
+      expect(because.map((cell) => values[cell])).not.toContain(last.placement!.digit);
+      const all = reasonsFor(last, 'digit', values);
+      if (steps.length === 1 && last.technique === 'hidden-single')
+        for (const cell of all.crossed)
+          expect(all.because.some((from) => sees(from, cell))).toBe(true);
       values[last.placement!.cell] = last.placement!.digit;
     }
   }

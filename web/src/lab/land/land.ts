@@ -86,8 +86,12 @@ export function landOf(attempts: readonly Attempt[]): Land {
   return { ...land, floor: lossAt(land, best) };
 }
 
-export const lossAt = ({ axes, attempts }: Land, spot: Spot): number =>
-  (along(axes[0], spot[0]).loss + along(axes[1], spot[1]).loss) / countOf(attempts);
+/** What one axis adds to the loss. */
+export const lossAlong = ({ axes, attempts }: Land, axis: 0 | 1, at: number): number =>
+  along(axes[axis], at).loss / countOf(attempts);
+
+export const lossAt = (land: Land, [quick, tricky]: Spot): number =>
+  lossAlong(land, 0, quick) + lossAlong(land, 1, tricky);
 
 /** The gradient of the loss. */
 export const slopeAt = ({ axes, attempts }: Land, spot: Spot): Spot => {

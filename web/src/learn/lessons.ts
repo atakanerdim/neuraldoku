@@ -1,5 +1,5 @@
 /** Four little tasks on one board, from the first rule to finding a digit. */
-import { BOXES, CELLS, colOf, COLUMNS, parseGrid, ROWS, rowOf } from '../engine/grid';
+import { BOXES, CELLS, COLUMNS, parseGrid, ROWS } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 
 /** The whole board, as Doku fills it in at the end. */
@@ -82,17 +82,3 @@ export const boardAfter = (solved: number): Grid =>
     const shown = lesson < 0 ? GIVEN.has(cell) : lesson < solved;
     return shown ? SOLUTION[cell]! : 0;
   });
-
-/** Why a digit cannot go there: a cell that has it already, and the line or box they share. */
-export function clash(grid: Grid, cell: number, digit: number) {
-  const units = [
-    { name: 'box', cells: BOXES.find((cells) => cells.includes(cell))! },
-    { name: 'row', cells: ROWS[rowOf(cell)]! },
-    { name: 'column', cells: COLUMNS[colOf(cell)]! },
-  ];
-  for (const { name, cells } of units) {
-    const other = cells.find((c) => c !== cell && grid[c] === digit);
-    if (other !== undefined) return { name, cells, cell: other };
-  }
-  return null;
-}

@@ -23,7 +23,8 @@ function Card({ record, games }: { record: DailyGame; games: readonly GameRecord
   const canvas = useRef<HTMLCanvasElement>(null);
   const [image, setImage] = useState<File | null>(null);
   const [copy, setCopy] = useState<'copied' | 'by-hand' | null>(null);
-  const text = shareText(summarize(record, games), HOME);
+  // The link leads to the same puzzle, as long as the day lasts.
+  const text = shareText(summarize(record, games), HOME && `${HOME}#daily`);
 
   useEffect(() => {
     let current = true;

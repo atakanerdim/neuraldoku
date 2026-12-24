@@ -4,7 +4,7 @@
  * of a round and keeps the score.
  */
 import type { GameRecord } from '../game/events';
-import { finishTime, progressOf } from '../game/race';
+import { filledAt, finishTime, progressOf } from '../game/race';
 import type { Progress } from '../game/race';
 import { practicedMoments } from './forecast';
 
@@ -27,6 +27,20 @@ export function rivalProgress(record: GameRecord): Progress[] | null {
     { t: 0, filled: 0 },
     ...moments.map((moment, i) => ({ t: moment * stretch, filled: i + 1 })),
   ];
+}
+
+/**
+ * How many digits a player with `filled` of them is ahead at time `t`; negative if Doku is. Null
+ * without a time to beat, and once that time is up: from then on nobody runs beside the player.
+ */
+export function leadAt(
+  record: GameRecord,
+  rival: readonly Progress[] | null,
+  filled: number,
+  t: number,
+): number | null {
+  const time = rivalTime(record);
+  return rival && time !== null && t < time ? filled - filledAt(rival, t) : null;
 }
 
 /** One finished game against the time to beat. */

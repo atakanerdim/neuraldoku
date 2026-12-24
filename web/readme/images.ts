@@ -1,4 +1,7 @@
-/** Draws the pictures of the README and docs/, from the running app. `npm run readme:images`. */
+/**
+ * Draws the pictures of the README and docs/, and the one that a shared link shows, from the running
+ * app. `npm run readme:images`.
+ */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +11,7 @@ import { saveGames } from '../e2e/helpers';
 import type { GameRecord } from '../src/game/events';
 import { comparisonChart } from './comparison';
 import type { Report } from './comparison';
+import { LINK_SIZE, linkPicture } from './link';
 import { exampleGames } from '../src/profile/examplePlayer';
 import { gameBeforeXWing, movesFor } from './player';
 
@@ -16,6 +20,12 @@ const image = (name: string) => join(ROOT, 'docs/images', name);
 
 /** Opens a page of the app with these games already in the browser's storage. */
 async function open(page: Page, address: string, games: GameRecord[] = []) {
+  // The pictures show no scroll bar, so there is no need for its room at the right edge.
+  await page.addInitScript(() =>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.scrollbarGutter = 'auto';
+    }),
+  );
   await page.goto('/');
   await expect(page.getByRole('main')).toBeVisible();
   await saveGames(page, games);
@@ -73,7 +83,7 @@ test.describe('in motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
   test('round: it guesses, you play, it learns', async ({ page }) => {
-    await page.setViewportSize({ width: 1000, height: 770 });
+    await page.setViewportSize({ width: 1000, height: 832 });
     await page.clock.install();
     // The same puzzle every time: the same dice, and none made in advance while the page was open.
     await page.addInitScript(() => {
@@ -117,18 +127,27 @@ test.describe('in motion', () => {
       await page.clock.runFor(100);
     }
 
-    const words = page.getByRole('status');
+    // The board has lines of its own for screen readers; they are empty and go away with it.
+    const words = page.getByRole('status').last();
     while (!/^I said/.test((await words.textContent())!)) await page.clock.runFor(100);
     await settle(page);
     await animation.frame(3200);
-    const missed = async () => /missed it/.test((await words.textContent())!);
+    // Its words about a slip stay until those about the next one.
+    let said = '';
     for (let slip = 0; slip < slips.length; slip++) {
-      while (!(await missed())) await page.clock.runFor(45);
+      const before = said;
+      while (said === before || !/missed it/.test(said)) {
+        await page.clock.runFor(45);
+        said = (await words.textContent())!;
+      }
       await settle(page);
-      await animation.frame(2300);
-      while (await missed()) await page.clock.runFor(45);
+      await animation.frame(900);
+      // It changes its mind.
+      await page.clock.runFor(1000);
+      await animation.frame(1700);
     }
     while (!/^I was right/.test((await words.textContent())!)) await page.clock.runFor(45);
+    await page.clock.runFor(1500);
     await settle(page);
     await animation.frame(4500);
     animation.save();
@@ -160,14 +179,14 @@ test.describe('in motion', () => {
 });
 
 test('hint: the game notices a stuck player and explains the next step', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1000, height: 832 });
   await page.clock.install();
   await open(page, '', [gameBeforeXWing()]);
   await page.getByRole('button', { name: 'Go on' }).click();
 
   const animation = new Animation(page, 'hint');
   await animation.frame(1500);
-  const offer = page.getByRole('button', { name: 'Show a hint' });
+  const offer = page.getByRole('button', { name: 'Yes, show a hint' });
   while (!(await offer.isVisible())) await page.clock.runFor(10_000);
   await animation.frame(2500);
 
@@ -187,7 +206,7 @@ test('hint: the game notices a stuck player and explains the next step', async (
 });
 
 test('solver: the network revises its answer', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1000, height: 832 });
   await open(page, '#solver');
   await page.getByRole('button', { name: 'Watch it think' }).click();
   const words = page.getByRole('status');
@@ -208,10 +227,10 @@ test('profile: how the model sees a simulated player', async ({ page }) => {
   await open(page, '#example');
   // The README's captions rest on these two.
   await expect(page.getByText(/^I expected too much of the example player on/)).toContainText(
-    'twin digits',
+    'twin-digit moves',
     { timeout: 15_000 },
   );
-  const cards = page.getByRole('list', { name: 'Kinds of moves', exact: true });
+  const cards = page.getByRole('region', { name: /^Their last round/ });
   const { y, height } = (await cards.boundingBox())!;
   await page.screenshot({
     path: image('profile.png'),
@@ -232,4 +251,15 @@ test('comparison: the prediction models on simulated players', async ({ page }) 
   await open(page, '');
   await page.evaluate((svg) => (document.body.innerHTML = svg), comparisonChart(report));
   await page.locator('body > svg').screenshot({ path: image('model-comparison.png') });
+});
+
+test('link: what a shared link shows', async ({ page }) => {
+  await page.setViewportSize(LINK_SIZE);
+  await open(page, '', exampleGames().slice(0, 1));
+  // Until it has a guess, Doku has another face.
+  await expect(page.getByText('is my guess for you.')).toBeVisible();
+  const face = page.getByRole('button', { name: 'Poke Doku' }).locator('svg');
+  const picture = linkPicture(await face.evaluate((drawing) => drawing.outerHTML));
+  await page.evaluate((html) => (document.body.innerHTML = html), picture);
+  await page.screenshot({ path: join(ROOT, 'web/public/link.png'), scale: 'css' });
 });

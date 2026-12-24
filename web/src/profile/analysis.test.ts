@@ -27,11 +27,25 @@ test('the expected range is the 95% range of a known binomial', () => {
   expect(expectedRange([1, 1, 0, 0])).toEqual({ low: 0.5, high: 0.5 });
 });
 
+test('the expected range is right and quick after years of play', () => {
+  // The exact quantiles of Binomial(50000, 0.5), from whole-number arithmetic. Counted without
+  // leaving out what is as good as impossible, this takes longer than a test may.
+  const range = expectedRange(Array(50_000).fill(0.5));
+  expect(range).toEqual({ low: 24_781 / 50_000, high: 25_219 / 50_000 });
+});
+
 test('below the band is overrated, above is underrated, inside matches; few attempts give no verdict', () => {
   expect(compare(constant(0.5, 5, 20)).verdict).toBe('overrated');
   expect(compare(constant(0.5, 6, 20)).verdict).toBe('match');
   expect(compare(constant(0.5, 15, 20)).verdict).toBe('underrated');
   expect(compare(constant(0.9, 0, 9)).verdict).toBe('few');
+});
+
+test('a miss that whole percents do not show is none', () => {
+  const { high, verdict } = compare(constant(0.95, 964, 1000));
+  expect(high).toBeLessThan(0.964);
+  expect(verdict).toBe('match');
+  expect(compare(constant(0.95, 966, 1000)).verdict).toBe('underrated');
 });
 
 test('rows run from easy to hard and the biggest miss is picked', () => {

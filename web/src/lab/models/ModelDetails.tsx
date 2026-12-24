@@ -68,7 +68,9 @@ function viewOf(modelId: MindId, games: readonly GameRecord[], { they, their }: 
           <>
             P(success) = sigmoid(overall skill + technique skill − difficulty). {capital(their)}{' '}
             overall skill is now {formatNumber(tracker.ability)}; a new player starts at 0. A
-            surprising result moves the ratings a lot, an expected one only a little.
+            surprising result moves the ratings a lot, an expected one only a little.{' '}
+            <a href="#lab">Its map of you</a> shows these ratings, averaged over quick and over
+            tricky moves.
           </>
         ),
         columns: ['Technique skill', 'Difficulty'],

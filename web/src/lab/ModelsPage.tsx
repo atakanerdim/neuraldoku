@@ -12,7 +12,7 @@ import { type LabGames, useGames } from './useGames';
 export default function ModelsPage({ store }: { store: GameStore }) {
   const lab = useGames(store);
   return (
-    <main className={`page ${styles.lab}`}>
+    <main className={`page ${styles.lab}`} aria-busy={!lab?.games}>
       <Rooms current="#models" />
       {lab && <Room {...lab} />}
     </main>
@@ -20,6 +20,7 @@ export default function ModelsPage({ store }: { store: GameStore }) {
 }
 
 function Room({ games, example, failed }: LabGames) {
+  const { they, them } = example ? EXAMPLE : YOU;
   return (
     <>
       {failed && (
@@ -34,10 +35,10 @@ function Room({ games, example, failed }: LabGames) {
         </p>
       )}
       <header className={styles.lead}>
-        <h1>Four opinions about you</h1>
+        <h1>Who knows {them} best?</h1>
         <p>
-          Doku is not the only way to size up a player. Four models watch the same moves, and each
-          comes to a conclusion of its own.
+          Before every move, four models say how likely {they} are to get it right. Three of them
+          advise Doku. Sleeper never looks at {them}, so the others should beat it.
         </p>
       </header>
       {games && (

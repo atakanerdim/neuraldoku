@@ -1,26 +1,20 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { saveBreaks } from './break/breaks';
-import { dailyRequest } from './daily/daily';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
+import { puzzleOf } from './daily/useToday';
 import type { Puzzle } from './engine/generator';
 import { formatGrid } from './engine/grid';
 import { randomSeed } from './engine/random';
 import type { GameRecord } from './game/events';
-import { freshPuzzle, newPuzzle, takeFromStock } from './game/newPuzzle';
+import { freshPuzzle, takeFromStock } from './game/newPuzzle';
+import { finishTime } from './game/race';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
-import { fillStock } from './game/stock';
+import { fillStockSoon } from './game/stock';
 import type { GameStore } from './game/storage';
 import { beginLeagueGame, handIn, isTooLate } from './league/game';
+import type { LeagueProps } from './league/LeaguePage';
 import { hasLeague } from './league/server';
 import { chancesFor, loadTarget, saveTarget } from './predict/decision';
 import type { GameChoice } from './predict/decision';
@@ -30,29 +24,46 @@ import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
 import type { Pace } from './predict/stuck';
 import { ExamplePage, ProfilePage } from './profile/ProfilePage';
+import { lazyPage } from './shell/lazyPage';
 import { Shell } from './shell/Shell';
+import { swap } from './shell/swap';
+import { usePlace } from './shell/usePlace';
+import { useRoute } from './shell/useRoute';
 import { End } from './ui/End';
 import { GameScreen } from './ui/GameScreen';
 import { Home } from './ui/Home';
 import { Records } from './ui/Records';
 import { NextSlip } from './ui/Slip';
 import { pickRound, useNextRound } from './ui/useNextRound';
+import type { Offer } from './ui/useNextRound';
 
 // Separate chunks: the code of these pages is downloaded only when one of them is opened.
-const LabPage = lazy(() => import('./lab/LabPage'));
-const ModelsPage = lazy(() => import('./lab/ModelsPage'));
-const TrainingPage = lazy(() => import('./lab/TrainingPage'));
-const SolverPage = lazy(() => import('./solver/SolverPage'));
-const ArenaPage = lazy(() => import('./arena/ArenaPage'));
-const BreakPage = lazy(() => import('./break/BreakPage'));
-const LearnPage = lazy(() => import('./learn/LearnPage'));
+const LabPage = lazyPage(() => import('./lab/LabPage'));
+const ModelsPage = lazyPage(() => import('./lab/ModelsPage'));
+const TrainingPage = lazyPage(() => import('./lab/TrainingPage'));
+const SolverPage = lazyPage(() => import('./solver/SolverPage'));
+const ArenaPage = lazyPage(() => import('./arena/ArenaPage'));
+const BreakPage = lazyPage(() => import('./break/BreakPage'));
+const LearnPage = lazyPage(() => import('./learn/LearnPage'));
 
 // The condition leaves the page out of a build that has no league.
-const LeaguePage = lazy(() =>
+const LeaguePage = lazyPage<LeagueProps>(() =>
   import.meta.env.VITE_LEAGUE_URL
     ? import('./league/LeaguePage')
     : Promise.reject(new Error('This build has no league')),
 );
+
+const LAZY = {
+  '#lab': LabPage,
+  '#pick': LabPage,
+  '#models': ModelsPage,
+  '#training': TrainingPage,
+  '#solver': SolverPage,
+  '#arena': ArenaPage,
+  '#break': BreakPage,
+  '#learn': LearnPage,
+  ...(hasLeague() && { '#league': LeaguePage }),
+};
 
 const TITLES: Record<string, string> = {
   '#game': 'Game',
@@ -62,17 +73,13 @@ const TITLES: Record<string, string> = {
   '#example': 'Example player',
   '#records': 'Your games',
   '#lab': 'Inside Doku’s head',
+  '#pick': 'How Doku picks your next round',
   '#models': 'Four opinions',
   '#training': 'Train your own',
   '#solver': 'Watch it solve',
   '#break': 'Break the AI',
   '#arena': 'Arena',
   '#league': 'League',
-};
-
-const subscribeHash = (listener: () => void) => {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
 };
 
 /** Filled in when the app is built (vite.config.ts). */
@@ -89,7 +96,7 @@ type Deal = { puzzle: Puzzle; choice?: GameRecord['choice']; forecast?: Forecast
 const never = () => () => undefined;
 
 export function App({ store, games }: Props) {
-  const route = useSyncExternalStore(subscribeHash, () => window.location.hash);
+  const [route, go] = useRoute(LAZY);
   const player = useRef(games.at(-1)?.player);
   const [saveFailed, setSaveFailed] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -140,7 +147,7 @@ export function App({ store, games }: Props) {
   /** Uses the round shown on the slip, if there is one. */
   const deal = async (wanted: GameChoice | OwnPuzzle, records: GameRecord[]): Promise<Deal> => {
     if (typeof wanted === 'object') return { puzzle: wanted.puzzle };
-    if (wanted === 'daily') return { puzzle: await newPuzzle(dailyRequest(daily.day)) };
+    if (wanted === 'daily') return { puzzle: await puzzleOf(daily.day) };
     if (wanted !== 'personal' && wanted !== 'race')
       return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
     const round = await (wanted === 'race' ? pickRound(records, target, true) : next.pick());
@@ -156,8 +163,6 @@ export function App({ store, games }: Props) {
   };
 
   const play = (game: GameRecord, newPace: Pace) => {
-    // The address first, so that the new game is not paused for being off the game screen.
-    window.location.hash = '#game';
     setPace(newPace);
     setSession(new GameSession(game, save));
   };
@@ -167,18 +172,19 @@ export function App({ store, games }: Props) {
     const records = await store.all().catch(() => past);
     const record = await beginLeagueGame(slot, records, player.current);
     if (record.id === active?.record.id) {
-      window.location.hash = '#game';
+      go('#game');
       return;
     }
-    leave();
-    play(record, learnPace(records.filter(isFinished)));
+    go('#game', () => {
+      leave();
+      play(record, learnPace(records.filter(isFinished)));
+    });
   };
 
   const start = async (wanted: GameChoice | OwnPuzzle) => {
     setStarting(true);
     const records = await store.all().catch(() => past);
     const { puzzle, choice, forecast } = await deal(wanted, records);
-    leave();
     player.current ??= crypto.randomUUID();
     const givens = formatGrid(puzzle.givens);
     const record = newRecord(puzzle, {
@@ -197,19 +203,17 @@ export function App({ store, games }: Props) {
       wanted === 'race'
         ? withGhost(record, { pace: newPace, chances: chancesFor(records) }, randomSeed())
         : record;
-    play(game, newPace);
-    setStarting(false);
+    go('#game', () => {
+      leave();
+      play(game, newPace);
+      setStarting(false);
+    });
   };
 
-  useEffect(fillStock, []);
+  useEffect(fillStockSoon, []);
 
-  // A new screen opens at its top. One reached with the Back button has been marked before, and the
-  // browser returns it to where it was.
-  useLayoutEffect(() => {
-    if (window.history.state) return;
-    window.history.replaceState({ seen: true }, '');
-    window.scrollTo(0, 0);
-  }, [route]);
+  // The end of a game takes the place of its board, at the same address.
+  usePlace(atEnd ? `#end-${ended}` : route);
 
   useEffect(() => {
     const page = TITLES[route.split('/')[0]!];
@@ -239,7 +243,7 @@ export function App({ store, games }: Props) {
           key={session.record.id}
           session={session}
           pace={pace}
-          onDone={() => setEnded(session.record.id)}
+          onDone={() => swap(() => setEnded(session.record.id))}
         />
       </>
     );
@@ -247,7 +251,7 @@ export function App({ store, games }: Props) {
 
   const goOn = () => {
     active?.resume();
-    window.location.hash = '#game';
+    go('#game');
   };
 
   if (route === '#learn') {
@@ -262,16 +266,17 @@ export function App({ store, games }: Props) {
     );
   }
 
-  const slip = (
-    <NextSlip
-      past={past}
-      round={next.round}
-      starting={starting}
-      target={target}
-      onTarget={changeTarget}
-      onPlay={() => void start('personal')}
-    />
-  );
+  const offer: Offer = {
+    round: next.round,
+    target,
+    onTarget: changeTarget,
+    starting,
+    onPlay: () => void start('personal'),
+  };
+  const slip = <NextSlip past={past} {...offer} />;
+  const last = solved ? session!.record : past.findLast((g) => finishTime(g.events) !== null);
+  /** The puzzle the player solved last. In the lab, Doku and other programs try it, too. */
+  const played = last ? { givens: last.puzzle.givens, elapsed: finishTime(last.events)! } : null;
   const page = () => {
     if (hasLeague() && /^#league(\/|$)/.test(route)) {
       return (
@@ -319,7 +324,7 @@ export function App({ store, games }: Props) {
           />
         );
       case '#profile':
-        return <ProfilePage store={store} target={target} />;
+        return <ProfilePage store={store} target={target} round={next.round} />;
       case '#example':
         return <ExamplePage />;
       case '#records':
@@ -335,27 +340,16 @@ export function App({ store, games }: Props) {
           />
         );
       case '#lab':
-        return <LabPage store={store} />;
+      case '#pick':
+        return <LabPage store={store} offer={offer} onBack={active && goOn} />;
       case '#models':
         return <ModelsPage store={store} />;
       case '#training':
         return <TrainingPage store={store} />;
       case '#solver':
-        return (
-          <SolverPage
-            finished={session && isFinished(session.record) ? session.record.puzzle.givens : null}
-          />
-        );
+        return <SolverPage finished={played?.givens ?? null} />;
       case '#arena':
-        return (
-          <ArenaPage
-            played={
-              session && solved
-                ? { givens: session.record.puzzle.givens, elapsed: session.state.elapsed }
-                : null
-            }
-          />
-        );
+        return <ArenaPage played={played} />;
       case '#break':
         return (
           <BreakPage inGame={!!active} onPlay={(puzzle, broke) => void start({ puzzle, broke })} />

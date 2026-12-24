@@ -11,7 +11,7 @@ import { type LabGames, useGames } from './useGames';
 export default function TrainingPage({ store }: { store: GameStore }) {
   const lab = useGames(store);
   return (
-    <main className={`page ${styles.lab}`}>
+    <main className={`page ${styles.lab}`} aria-busy={!lab?.games}>
       <Rooms current="#training" />
       {lab && <Room {...lab} />}
     </main>
@@ -20,7 +20,7 @@ export default function TrainingPage({ store }: { store: GameStore }) {
 
 function Room({ games, example, failed }: LabGames) {
   const moves = useMemo(() => games && latestMoves(games), [games]);
-  const { them, their } = example ? EXAMPLE : YOU;
+  const { their } = example ? EXAMPLE : YOU;
   return (
     <>
       {failed && (
@@ -37,8 +37,8 @@ function Room({ games, example, failed }: LabGames) {
       <header className={styles.lead}>
         <h1>Train your own rookie</h1>
         <p>
-          Doku started like this too: knowing nothing about {them}. This small network studies{' '}
-          {their} moves, and then it takes an exam on some it has never seen.
+          A small network of your own. It studies {their} moves, then takes an exam on some it has
+          never seen.
         </p>
       </header>
       {moves && (

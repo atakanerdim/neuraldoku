@@ -5,6 +5,10 @@
   forced-color-adjust: none;
 }
 
+.lead {
+  view-transition-name: doku;
+}
+
 /* `--face` and `--chin` give it another color. */
 .top {
   fill: var(--face, var(--apricot));
