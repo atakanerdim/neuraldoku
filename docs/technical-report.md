@@ -871,8 +871,14 @@ What the table shows:
    52% of the 400 test puzzles; the one in the app solves 54%. So a gap of ten points between two
    single trainings says little.
 
-These are small networks after about half an hour of training, and more training may change the
-second point. In the paper [6], more repetition inside a step raised the share of Sudoku-Extreme solved
+A longer training did not change the second point. In the time of 5,000 updates of the full design, four
+times as long, both designs came out about level: with rounds the network solves 83 of 100 Expert
+puzzles, without them 78; on 300 puzzles of Sudoku-Extreme it is 30% and 31%. This is one training
+each, and the two did not follow the same schedule
+([`solver-rounds-longer.json`](../ml/reports/solver-rounds-longer.json)).
+
+These are small networks after a few hours of training at most, and far more training may still change
+that point. In the paper [6], more repetition inside a step raised the share of Sudoku-Extreme solved
 from 63.2% to 87.4%, in a larger network trained for much longer, and without holding the time equal.
 That the steps matter most was also found for a related network on puzzles of another kind [14]. Not
 tested: a network that spends as much computing in one pass, with more layers instead of repetition.
