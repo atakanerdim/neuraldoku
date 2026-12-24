@@ -1,5 +1,7 @@
 /** What the tests of the game and of the league measure on a page. */
-import type { Page } from '@playwright/test';
+
+/** A page of Playwright's. The league has a Playwright of its own, so this file imports neither. */
+type Page = { evaluate<Result>(measure: () => Result): Promise<Result> };
 
 /** From a phone with large letters over phones, tablets and small laptops to a large screen. */
 export const WIDTHS = [240, 280, 320, 360, 390, 430, 600, 762, 930, 1024, 1180, 1366, 1920];
