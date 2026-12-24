@@ -27,6 +27,7 @@ To continue an earlier run, first add its output with **Add Input**, so that `st
 RUN = """\
 HOURS = 5  # at most 11; keep it below the GPU quota you have left
 STEPS = 60_000  # where training ends; the learning rate falls towards it
+NETWORK = "--h-cycles 3 --l-cycles 6"  # rounds inside a step; the same when continuing a run
 
 import sys
 from pathlib import Path
@@ -36,7 +37,7 @@ import torch
 assert torch.cuda.is_available(), "No GPU selected: Settings > Accelerator > GPU T4 x2"
 earlier = sorted(Path("/kaggle/input").rglob("state.pt"))
 resume = f"--resume {earlier[-1].parent}" if earlier else ""
-limits = f"--hours {HOURS} --steps {STEPS}"
+limits = f"--hours {HOURS} --steps {STEPS} {NETWORK}"
 !{sys.executable} -m sudoku_ml.solver.train --output /kaggle/working {limits} {resume}
 """
 
