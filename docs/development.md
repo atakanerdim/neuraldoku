@@ -23,5 +23,6 @@
 - The solver network asked in several versions of a puzzle: `ml/reports/solver-versions.json` belongs to one `network.onnx` too, and a test fails until the same command with `solver.versions` has run (about 11 minutes); then update section 7 of the technical report.
 - README pictures (`docs/images`) and the one that a shared link shows (`web/public/link.png`) are drawn from the running app: `cd web && npm run readme:images` (needs uv). Redraw them when a page they show changes.
 - Numbers in `README.md` and `docs/technical-report.md` are tested against `ml/reports` (`ml/tests/test_docs.py`).
+- Sections 4 and 7 of the technical report give short answers; `docs/technical-report-details.md` has their full text under the same headings. A new result goes into the details first. A test fails if a short answer has a number or a table row that its details do not have.
 - Installing the site, offline use and the Android app: `docs/android.md`. The site is tested in `web/e2e/offline.spec.ts`, the app on an emulator by `.github/workflows/android.yml`.
 - CI (`.github/workflows/ci.yml`) runs the same checks and the browser test on `main` and on pull requests.

@@ -1,7 +1,8 @@
-"""The numbers in README.md and docs/technical-report.md must match the files in reports/."""
+"""The numbers in README.md and the technical report must match the files in reports/."""
 
 import json
 import math
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,21 @@ from sudoku_ml.models.elo import sigmoid
 
 ROOT = Path(__file__).parents[2]
 REPORTS = ROOT / "ml" / "reports"
-TECHNICAL_REPORT = ROOT / "docs" / "technical-report.md"
+
+
+class ReportWithDetails(Path):
+    """The technical report, read together with the full text of its sections 4 and 7."""
+
+    def read_text(
+        self, encoding: str | None = None, errors: str | None = None, newline: str | None = None
+    ) -> str:
+        details = self.with_name("technical-report-details.md")
+        return "\n".join(
+            Path(page).read_text(encoding, errors, newline) for page in (self, details)
+        )
+
+
+TECHNICAL_REPORT = ReportWithDetails(ROOT / "docs" / "technical-report.md")
 
 WORLDS = ("markov", "bkt", "elo")
 SAYS_RIGHT = ("says", "right")
@@ -319,6 +334,36 @@ def interval(estimate: dict[str, float], digits: str) -> str:
 
 def percent(share: float) -> str:
     return f"{100 * share:.1f}%"
+
+
+def parts(page: str) -> dict[str, str]:
+    """The text under each heading of a page in docs/."""
+    text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+    [_, *pieces] = re.split(r"^#+ (.+)$", text, flags=re.MULTILINE)
+    return dict(zip(pieces[::2], pieces[1::2], strict=True))
+
+
+def numbers(text: str) -> set[str]:
+    """Every number with its sign and percent sign, without links and references to sections."""
+    text = re.sub(r"\]\([^)]*\)|sections? \d+", "", text)
+    return set(re.findall(r"[+\N{MINUS SIGN}]?\d+(?:[.,]\d+)*%?", text))
+
+
+def test_short_answers_match_their_details() -> None:
+    """The tests below find a number in either file, so the short answers may add none."""
+    report, details = parts("technical-report.md"), parts("technical-report-details.md")
+    [_, *shared] = details
+    order = list(report)
+    results, solver = order.index("4. Results"), order.index("7. The solver network")
+    after_results = order.index("5. Does the difficulty rating agree with people?")
+    assert shared == order[results:after_results] + order[solver : order.index("8. The lab")]
+    for heading in shared:
+        short, full = report[heading], details[heading]
+        rows = {line for line in short.splitlines() if line.startswith("|")}
+        assert rows <= set(full.splitlines()), heading
+        assert numbers(short) <= numbers(full), heading
+        anchor = re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
+        assert f"](technical-report-details.md#{anchor})" in short, heading
 
 
 @pytest.mark.parametrize("name", ["simulation.json", "simulation-30-players.json"])
