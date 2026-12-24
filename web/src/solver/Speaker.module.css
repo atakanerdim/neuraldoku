@@ -38,3 +38,9 @@
     padding: 1rem 1.25rem;
   }
 }
+
+@media (forced-colors: active) {
+  .speech::before {
+    display: none;
+  }
+}

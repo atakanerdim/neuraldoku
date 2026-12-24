@@ -52,7 +52,7 @@
 }
 
 /* Over the game, a hint needs an edge of its own. */
-@media (max-width: 57.99rem), (max-height: 30rem) {
+@media (max-width: 57.99rem), (max-height: 30rem), (max-aspect-ratio: 1/1) {
   .hint {
     box-shadow:
       0 0 0 4px var(--table),

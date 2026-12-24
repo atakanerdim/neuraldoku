@@ -6,14 +6,22 @@ import { Opinions } from './models/Opinions';
 import { Playground } from './models/Playground';
 import { Trust } from './models/Trust';
 import { OtherRooms, Rooms } from './Rooms';
-import { useGames } from './useGames';
+import { type LabGames, useGames } from './useGames';
 
 /** The second room: the four models that judge the same moves, and what makes them differ. */
 export default function ModelsPage({ store }: { store: GameStore }) {
-  const { games, example, failed } = useGames(store);
+  const lab = useGames(store);
   return (
     <main className={`page ${styles.lab}`}>
       <Rooms current="#models" />
+      {lab && <Room {...lab} />}
+    </main>
+  );
+}
+
+function Room({ games, example, failed }: LabGames) {
+  return (
+    <>
       {failed && (
         <p role="alert" className="notice">
           Your games could not be read, so this is about a made-up player.
@@ -33,13 +41,15 @@ export default function ModelsPage({ store }: { store: GameStore }) {
         </p>
       </header>
       {games && (
-        <PersonContext value={example ? EXAMPLE : YOU}>
-          <Opinions games={games} />
-          <Trust attempts={attemptsOf(games)} />
-          <Playground attempts={attemptsOf(games)} />
-        </PersonContext>
+        <>
+          <PersonContext value={example ? EXAMPLE : YOU}>
+            <Opinions games={games} />
+            <Trust attempts={attemptsOf(games)} />
+            <Playground attempts={attemptsOf(games)} />
+          </PersonContext>
+          <OtherRooms current="#models" />
+        </>
       )}
-      <OtherRooms current="#models" />
-    </main>
+    </>
   );
 }

@@ -151,3 +151,10 @@
     grid-row: 2 / 4;
   }
 }
+
+/* The row has its color; on the smallest phones there is no room for the word. */
+@media (max-width: 22.5rem) {
+  .today {
+    display: none;
+  }
+}

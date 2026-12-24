@@ -88,7 +88,7 @@
 
 .lane {
   display: grid;
-  grid-template-columns: 2.875rem minmax(0, 1fr) 3.25rem;
+  grid-template-columns: 2.875rem minmax(0, 1fr) 3.875rem;
   align-items: center;
   font-size: 0.875rem;
   font-weight: 600;
@@ -249,7 +249,22 @@
   pointer-events: none;
 }
 
-@media (min-width: 58rem) and (min-height: 30.01rem) {
+/* A tablet held upright: larger, and in the middle of the screen once a hint stands below. */
+@media (min-width: 40rem) and (min-height: 62rem) and (max-aspect-ratio: 1/1) {
+  .game {
+    --board: min(100vw - 6rem, 100dvh - 30rem, 46rem);
+
+    gap: 0.875rem;
+    padding-top: max(1rem, (100dvh - var(--board) - 28rem) / 2);
+  }
+
+  .digit {
+    min-height: 4rem;
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 58rem) and (min-height: 30.01rem) and (min-aspect-ratio: 1/1) {
   .game {
     --board: min(100dvh - 5rem, 41.25rem, 100vw - 30rem);
 
@@ -359,7 +374,7 @@
   }
 }
 
-@media (min-width: 58rem) and (min-height: 44rem) {
+@media (min-width: 58rem) and (min-height: 44rem) and (min-aspect-ratio: 1/1) {
   .pad {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -461,5 +476,11 @@
     grid-column: 2;
     align-self: end;
     bottom: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .bubble::before {
+    display: none;
   }
 }

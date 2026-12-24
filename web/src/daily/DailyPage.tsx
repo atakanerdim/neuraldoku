@@ -93,7 +93,7 @@ function Week({ day, games }: { day: string; games: readonly GameRecord[] }) {
                   <i className={round.won ? styles.you : undefined} aria-hidden="true" />
                 </>
               ) : (
-                date === day && 'today'
+                date === day && <span className={styles.today}>today</span>
               )}
             </span>
           </li>

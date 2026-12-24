@@ -209,3 +209,9 @@
     min-height: 8.75rem;
   }
 }
+
+@media (forced-colors: active) {
+  .bubble::before {
+    display: none;
+  }
+}

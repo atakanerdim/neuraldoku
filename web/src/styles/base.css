@@ -525,4 +525,21 @@ td:last-child {
   .key i {
     forced-color-adjust: none;
   }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    border: 1px solid;
+  }
+
+  input[type='range']::-moz-range-track {
+    border: 1px solid;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    margin-top: -0.625rem;
+    background: Highlight;
+  }
+
+  input[type='range']::-moz-range-thumb {
+    background: Highlight;
+  }
 }
