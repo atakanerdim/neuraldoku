@@ -28,6 +28,8 @@ export function useRoute(pages: Partial<Record<string, Page>>) {
     };
     const listener = () => void follow();
     window.addEventListener('hashchange', listener);
+    // Drawing the first page takes a while, and the address may have changed in the meantime.
+    listener();
     return () => window.removeEventListener('hashchange', listener);
   }, [pages]);
 
