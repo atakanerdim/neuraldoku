@@ -20,6 +20,8 @@ The browser keeps the sign-in in `localStorage`. All pages with the same origin 
 
 `npm ci`, then `npm run check`. The tests run the real server in Cloudflare's runtime on this computer, with simulated players and a simulated Google. Nothing is sent anywhere.
 
+`npm run test:e2e` tries the pages in Chromium with that server behind them: joining, playing, coming back on another device, downloading and deleting. It needs `npm ci` in `web/` too. The workflow "Other browsers" does the same in the engines of Firefox and Safari.
+
 ## Putting it online
 
 This costs nothing on Cloudflare's free plan. When a limit of the plan is reached, the league stops until midnight UTC and the game goes on. The first limit is what the database may read in a day (5 million rows). Working out the rankings reads about 3,500 rows a day for each player who solves everything, so a season has room for about 1,400 of them.

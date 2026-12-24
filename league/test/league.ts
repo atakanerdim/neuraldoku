@@ -19,7 +19,6 @@ const SITE = 'https://game.example/neuraldoku/';
 const SERVER = 'https://league.example';
 const CLIENT = 'client-1';
 const SETTINGS = {
-  SITE_URL: SITE,
   FINGERPRINT_KEY: 'test key',
   GOOGLE_CLIENT_ID: CLIENT,
   GOOGLE_CLIENT_SECRET: 'secret',
@@ -100,8 +99,9 @@ export class League {
   readonly google = new Google();
   private readonly server: Miniflare;
 
-  private constructor(code: string) {
+  private constructor(code: string, site: string, port?: number) {
     this.server = new Miniflare({
+      port,
       workers: [
         {
           config: {
@@ -114,7 +114,10 @@ export class League {
             env: {
               DB: { type: 'd1', id: 'league' },
               ...Object.fromEntries(
-                Object.entries(SETTINGS).map(([name, value]) => [name, { type: 'text', value }]),
+                Object.entries({ ...SETTINGS, SITE_URL: site }).map(([name, value]) => [
+                  name,
+                  { type: 'text', value },
+                ]),
               ),
             },
           },
@@ -126,11 +129,14 @@ export class League {
     });
   }
 
-  /** Starting the runtime takes a while, so the tests of a file share it and reset it. */
-  static async open(): Promise<League> {
+  /**
+   * Starting the runtime takes a while, so the tests of a file share it and reset it. `port`: where
+   * a browser reaches the server.
+   */
+  static async open(site = SITE, port?: number): Promise<League> {
     const entry = fileURLToPath(new URL('worker.ts', import.meta.url));
     const built = await build({ entryPoints: [entry], bundle: true, format: 'esm', write: false });
-    const league = new League(built.outputFiles[0]!.text);
+    const league = new League(built.outputFiles[0]!.text, site, port);
     const schema = readFileSync(new URL('../migrations/0001_start.sql', import.meta.url), 'utf8');
     const db = await league.db();
     const statements = schema.replace(/--.*$/gm, '').split(';');

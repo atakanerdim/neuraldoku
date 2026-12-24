@@ -73,9 +73,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: league/package-lock.json
+          cache-dependency-path: |
+            league/package-lock.json
+            web/package-lock.json
       - run: npm ci
       - run: npm run check
+      # The pages in a browser, with this server behind them.
+      - run: npm ci
+        working-directory: web
+      - run: npm run test:e2e
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
 
   site:
     if: github.ref == 'refs/heads/main'

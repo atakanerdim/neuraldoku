@@ -8,7 +8,7 @@ node_modules/
 web/dist/
 web/dist-android/
 web/coverage/
-web/test-results/
+test-results/
 web/playwright-report/
 *.tsbuildinfo
 

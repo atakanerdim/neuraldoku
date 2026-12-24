@@ -3,7 +3,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', '.wrangler', 'private']),
+  globalIgnores(['dist', '.wrangler', 'private', 'test-results']),
   js.configs.recommended,
   {
     files: ['**/*.ts'],
