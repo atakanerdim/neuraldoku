@@ -6,7 +6,7 @@ import { Glyph } from '../ui/Glyph';
 import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
 import { isStill, useGlide, useQueue, useSeen, useSize } from '../ui/motion';
 import { Pips } from '../ui/Pips';
-import { inTen, MOVES, plural, properName } from '../ui/words';
+import { formatCount, inTen, MOVES, plural, properName } from '../ui/words';
 import styles from './Deck.module.css';
 import { newsOf } from './News';
 import { usePerson, YOU } from './text';
@@ -275,7 +275,7 @@ function Tries({ skill, round }: TriesProps) {
           </span>
           {from > 0 && (
             <span>
-              the last {tries.length} of {outcomes.length}
+              the last {tries.length} of {formatCount(outcomes.length)}
             </span>
           )}
         </p>

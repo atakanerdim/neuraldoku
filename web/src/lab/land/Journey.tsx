@@ -4,7 +4,7 @@ import { Doku } from '../../doku/Doku';
 import type { GameRecord } from '../../game/events';
 import { formatPercent } from '../../ui/labels';
 import { isStill, useFrames, useSeen } from '../../ui/motion';
-import { MOVES } from '../../ui/words';
+import { formatCount, MOVES } from '../../ui/words';
 import { DOKU_SIZE, paintDoku } from './figures';
 import { filmOf } from './film';
 import type { Beat } from './film';
@@ -63,7 +63,7 @@ type Props = {
 
 const Count = ({ of, one, many = `${one}s` }: { of: number; one: string; many?: string }) => (
   <>
-    <b>{of}</b> {of === 1 ? one : many}
+    <b>{formatCount(of)}</b> {of === 1 ? one : many}
   </>
 );
 

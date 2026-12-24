@@ -6,6 +6,7 @@ import { logLoss, MIN_TO_COMPARE } from '../../profile/analysis';
 import { usePerson } from '../../profile/text';
 import { formatPercent } from '../../ui/labels';
 import { useSize } from '../../ui/motion';
+import { formatCount } from '../../ui/words';
 import { trustPath } from '../playerModels';
 import { MindFace, mindColors, MINDS } from './minds';
 import type { MindId } from './minds';
@@ -127,7 +128,9 @@ export function Trust({ attempts }: { attempts: readonly Attempt[] }) {
             </div>
             <p className={styles.axis}>
               <span>{their} first move</span>
-              <span aria-live="off">{asked === null ? `move ${last}` : `after move ${at}`}</span>
+              <span aria-live="off">
+                {asked === null ? `move ${formatCount(last)}` : `after move ${formatCount(at)}`}
+              </span>
             </p>
           </>
         )}

@@ -1,5 +1,5 @@
 import { Glyph } from '../ui/Glyph';
-import { formatPercent } from '../ui/labels';
+import { formatPercent, formatSpan } from '../ui/labels';
 import { Track } from '../ui/Track';
 import { MOVES, plural } from '../ui/words';
 import type { SkillRow, Verdict } from './analysis';
@@ -82,8 +82,7 @@ function Rows({ rows, voice }: Required<Props>) {
           />
           <span className={styles.numbers}>
             <span>
-              {voice === 'I' ? 'I' : 'It'} expected {Math.round(low * 100)} to {formatPercent(high)}
-              ,
+              {voice === 'I' ? 'I' : 'It'} expected {formatSpan(low, high)},
             </span>{' '}
             <span>
               {they} got {formatPercent(actual)} of {plural(attempts, 'move')}

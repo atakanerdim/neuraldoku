@@ -68,6 +68,12 @@ export const cellName = (cell: number) => `Row ${rowOf(cell) + 1}, column ${colO
 
 export const formatPercent = (chance: number) => `${Math.round(chance * 100)}%`;
 
+/** "8 to 23%", or "97%" if whole percents show no difference between the two. */
+export function formatSpan(low: number, high: number): string {
+  const [from, to] = [formatPercent(low), formatPercent(high)];
+  return from === to ? to : `${from.slice(0, -1)} to ${to}`;
+}
+
 /** Whole minutes, in words: "14 min", "1 h 5 min". */
 export function formatMinutes(ms: number): string {
   const total = Math.round(ms / 60_000);

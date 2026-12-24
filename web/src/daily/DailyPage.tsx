@@ -39,7 +39,7 @@ export function DailyPage({ solved, store, ...props }: Props) {
       <header className={styles.lead}>
         <Leaf day={day} />
         <div>
-          <h1>{solved ? 'Today’s puzzle is solved' : 'Today’s puzzle'}</h1>
+          <h1>{solved ? 'Solved for today' : 'Today’s puzzle'}</h1>
           <p>
             {solved
               ? 'The next one comes at midnight.'

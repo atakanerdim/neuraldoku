@@ -5,7 +5,7 @@ import { Doku } from '../../doku/Doku';
 import { TECHNIQUES } from '../../engine/techniques';
 import { Glyph } from '../../ui/Glyph';
 import { useSize } from '../../ui/motion';
-import { MOVES } from '../../ui/words';
+import { formatCount, MOVES } from '../../ui/words';
 import { formatChance } from '../format';
 import { scaled, unscaled } from '../ml/data';
 import type { Dataset } from '../ml/data';
@@ -154,7 +154,7 @@ function Plot({
           <text x={exam ? width : width - 31} y={-17} textAnchor="end" className={styles.pile}>
             {exam
               ? result
-              : `${dataset.validation.length}${width < 210 ? '' : dataset.source === 'synthetic' && dataset.task === 'regression' ? ' puzzles' : ' moves'} for the exam`}
+              : `${formatCount(dataset.validation.length)}${width < 210 ? '' : dataset.source === 'synthetic' && dataset.task === 'regression' ? ' puzzles' : ' moves'} for the exam`}
           </text>
         </g>
       </svg>

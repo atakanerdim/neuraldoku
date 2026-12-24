@@ -5,7 +5,7 @@ import { TECHNIQUES } from '../../engine/techniques';
 import { usePerson } from '../../profile/text';
 import type { Person } from '../../profile/text';
 import { isStill } from '../../ui/motion';
-import { MOVES, plural, timesInTen } from '../../ui/words';
+import { formatCount, MOVES, plural, timesInTen } from '../../ui/words';
 import { DEFAULT_CONFIG, EXPERIMENTS } from '../experiments';
 import type { Experiment } from '../experiments';
 import { formatNumber, formatPercent } from '../format';
@@ -162,7 +162,7 @@ function report(
       text:
         completedEpochs(run) < 4
           ? `Step ${steps}. Each one ${isTime ? 'bends my line' : 'shifts my colors'} a little.`
-          : `I have been through all ${dataset.train.length} of them ${pass - 1} times.`,
+          : `I have been through all ${formatCount(dataset.train.length)} of them ${pass - 1} times.`,
     };
   }
   if (config.init === 'zero' && config.hiddenLayers > 0) {
@@ -468,7 +468,7 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
             <p>
               {run.status === 'diverged'
                 ? `Nothing to grade: its answers went off the paper.${twin ? ` Its twin gets ${points(twin.run)} of 100 points.` : ''}`
-                : `${dataset.validation.length} ${examplesOf(dataset)} lie face down. It gets to see them only in the exam.`}
+                : `${formatCount(dataset.validation.length)} ${examplesOf(dataset)} lie face down. It gets to see them only in the exam.`}
             </p>
           )}
         </section>

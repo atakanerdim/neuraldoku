@@ -90,8 +90,11 @@ export function properName(name: string): string {
 export const list = (items: readonly (string | number)[]): string =>
   items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
+/** "14,480": a large count is easier to read in groups. */
+export const formatCount = (count: number) => count.toLocaleString('en-US');
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
+  `${formatCount(count)} ${count === 1 ? one : many}`;
 
 /** "7 in 10", or "19 in 20" where tens would round a small difference away. */
 export function inTen(chance: number): string {

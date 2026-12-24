@@ -12,6 +12,8 @@ export const MIN_ATTEMPTS = 10;
 export const MIN_TO_COMPARE = 50;
 /** Probability the band should cover. */
 const COVERAGE = 0.95;
+/** So small a chance that leaving it out of the sums changes no number that is shown. */
+const IMPOSSIBLE = 1e-18;
 
 /**
  * Expected range of the success rate: if the given chances were right, the rate would land here
@@ -22,16 +24,22 @@ const COVERAGE = 0.95;
  */
 export function expectedRange(chances: readonly number[]): { low: number; high: number } {
   // distribution[k]: chance of exactly k successes in the attempts so far. One array is updated in
-  // place, from the top down, because a long history makes this loop run millions of times.
+  // place, from the top down. Only the counts between `from` and `to` are: after thousands of
+  // moves all others are as good as impossible, and they would take almost all of the time.
   const n = chances.length;
   const distribution = new Float64Array(n + 1);
   distribution[0] = 1;
-  chances.forEach((chance, attempts) => {
-    for (let k = attempts + 1; k > 0; k--) {
+  let from = 0;
+  let to = 0;
+  for (const chance of chances) {
+    to++;
+    for (let k = to; k > from; k--) {
       distribution[k] = distribution[k]! * (1 - chance) + distribution[k - 1]! * chance;
     }
-    distribution[0]! *= 1 - chance;
-  });
+    distribution[from]! *= 1 - chance;
+    while (distribution[from]! < IMPOSSIBLE) distribution[from++] = 0;
+    while (distribution[to]! < IMPOSSIBLE) distribution[to--] = 0;
+  }
   const tail = (1 - COVERAGE) / 2;
   const firstBeyondTail = (probabilities: Float64Array) => {
     let sum = 0;

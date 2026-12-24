@@ -408,6 +408,24 @@ test('games are listed, and deleted after confirmation', async () => {
   expect(await store.all()).toEqual([]);
 });
 
+test('of many games the latest are listed, and the others on request', async () => {
+  const puzzle = generate('easy', 7);
+  for (let day = 1; day <= 12; day++) {
+    const startedAt = new Date(2026, 0, day, 12);
+    await store.save(newRecord(puzzle, { id: `day ${day}`, player: 'me', startedAt }));
+  }
+  window.location.hash = '#records';
+  await open();
+  const dates = () =>
+    screen.getAllByRole('listitem').map((row) => /Jan \d+/.exec(row.textContent)![0]);
+  await screen.findByRole('list');
+  expect(dates()).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((day) => `Jan ${day}`));
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 12 games' }));
+  expect(dates().slice(-3)).toEqual(['Jan 3', 'Jan 2', 'Jan 1']);
+  fireEvent.click(screen.getByRole('button', { name: 'Only the latest games' }));
+  expect(dates()).toHaveLength(10);
+});
+
 /** Saves a game that ended after one right digit. */
 async function playOneMove() {
   const puzzle = generate('easy', 7);
@@ -536,9 +554,7 @@ test('the daily puzzle is logged with its date, ends in a card and is played onc
 
   window.location.hash = '';
   fireEvent.click(await screen.findByRole('button', { name: /^Daily.*Solved/ }));
-  expect(
-    await screen.findByRole('heading', { name: 'Today’s puzzle is solved' }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Solved for today' })).toBeInTheDocument();
   // jsdom has no clipboard, so the text is offered for copying by hand.
   fireEvent.click(await screen.findByRole('button', { name: 'Copy as text' }));
   expect(await screen.findByRole<HTMLTextAreaElement>('textbox')).toHaveTextContent(
