@@ -351,25 +351,24 @@ export function App({ store, games }: Props) {
     }
     switch (route) {
       case '#game':
-        return (
-          atEnd && (
-            <End
-              key={session.record.id}
-              record={session.record}
-              state={session.state}
-              past={past}
-              store={store}
-            >
-              {session.record.league ? (
-                <a href="#league" className="button primary big">
-                  Back to the league
-                </a>
-              ) : (
-                slip
-              )}
-            </End>
-          )
-        );
+        // Without a game to show, null leads to the start page.
+        return atEnd ? (
+          <End
+            key={session.record.id}
+            record={session.record}
+            state={session.state}
+            past={past}
+            store={store}
+          >
+            {session.record.league ? (
+              <a href="#league" className="button primary big">
+                Back to the league
+              </a>
+            ) : (
+              slip
+            )}
+          </End>
+        ) : null;
       case '#daily':
         return (
           <DailyPage
