@@ -120,6 +120,13 @@ test('a game opens with the board on screen, wherever the level list was scrolle
   await expect(page.getByRole('gridcell').first()).toBeInViewport(WHOLE);
 });
 
+/** Like a finger, this leaves the browser the time to draw the page before anything else happens. */
+const scrollTo = (page: Page, top: number) =>
+  page.evaluate(async (y) => {
+    window.scrollTo(0, y);
+    await new Promise(requestAnimationFrame);
+  }, top);
+
 test('a screen opens at its top when the one before was scrolled down', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 568 });
   await page.goto('/#lab');
@@ -134,7 +141,7 @@ test('a screen opens at its top when the one before was scrolled down', async ({
 
   // The menu has a link to the page that is open, too. It leads to its top.
   await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
-  await page.evaluate(() => window.scrollTo(0, 1500));
+  await scrollTo(page, 1500);
   await expect(lab).not.toBeInViewport();
   await page.getByRole('link', { name: 'Lab', exact: true }).click();
   await expect(lab).toBeInViewport();
@@ -146,11 +153,11 @@ test('Back and a reload return to the old place on the page', async ({ page }) =
   const round = page.getByRole('region', { name: 'Round 1' });
   await page.goto('/#lab');
   await expect(page.getByRole('heading', { name: 'More to see in the lab' })).toBeAttached();
-  await page.evaluate(() => window.scrollTo(0, 1500));
+  await scrollTo(page, 1500);
   await page.getByRole('link', { name: 'Play', exact: true }).click();
   await expect(round).toContainText('is my guess for');
   expect(await place()).toBe(0);
-  await page.evaluate(() => window.scrollTo(0, 400));
+  await scrollTo(page, 400);
 
   // From a page that is shorter than the place is far down.
   await page.evaluate(() => (window.location.hash = '#learn'));
