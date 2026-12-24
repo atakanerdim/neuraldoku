@@ -4,7 +4,7 @@ import type { Rating } from '../src/engine/difficulty';
 import { parseGrid } from '../src/engine/grid';
 import { solveUnique } from '../src/engine/solver';
 import { newRecord } from '../src/game/state';
-import { saveGames } from './helpers';
+import { saveGames, WHOLE } from './helpers';
 
 /** Reads a hint to its end and places its digit. No screen of it may hide a cell it talks about. */
 async function readHint(page: Page) {
@@ -95,9 +95,9 @@ for (const { game, viewport } of [
 
     // The player turns the phone in the middle of the game.
     await page.setViewportSize(viewport);
-    await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('grid')).toBeInViewport(WHOLE);
     for (const button of await page.getByRole('main').getByRole('button').all())
-      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeInViewport(WHOLE);
   });
 }
 
@@ -107,7 +107,7 @@ test('on its side, a phone shows everyone in the arena at once', async ({ page }
   const boards = page.getByRole('img', { name: /^Board of/ });
   await expect(boards).toHaveCount(3);
   await boards.first().scrollIntoViewIfNeeded();
-  for (const board of await boards.all()) await expect(board).toBeInViewport({ ratio: 1 });
+  for (const board of await boards.all()) await expect(board).toBeInViewport(WHOLE);
 });
 
 test('a game opens with the board on screen, wherever the level list was scrolled', async ({
@@ -117,7 +117,7 @@ test('a game opens with the board on screen, wherever the level list was scrolle
   await page.goto('/');
   await page.getByRole('button', { name: /^Expert/ }).click();
   await expect(page.getByRole('grid')).toBeVisible();
-  await expect(page.getByRole('gridcell').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('gridcell').first()).toBeInViewport(WHOLE);
 });
 
 test('a screen opens at its top when the one before was scrolled down', async ({ page }) => {

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { LogExport } from '../src/game/events';
-import { errorsOf, fillByKeyboard, overflow, placeWithHint } from './helpers';
+import { errorsOf, fillByKeyboard, overflow, placeWithHint, WHOLE } from './helpers';
 
 let errors: string[];
 /** How many times a puzzle was prepared in a worker. */
@@ -111,8 +111,8 @@ for (const viewport of [
     ]) {
       const choice = page.getByRole('button', { name });
       await choice.click();
-      await expect(leave).toBeInViewport({ ratio: 1 });
-      await expect(cancel).toBeInViewport({ ratio: 1 });
+      await expect(leave).toBeInViewport(WHOLE);
+      await expect(cancel).toBeInViewport(WHOLE);
       await cancel.click();
       await expect(leave).toBeHidden();
       await expect(choice).toBeFocused();

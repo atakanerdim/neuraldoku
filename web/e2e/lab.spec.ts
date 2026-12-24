@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { errorsOf, overflow } from './helpers';
+import { errorsOf, overflow, WHOLE } from './helpers';
 
 test('the lab opens from the menu, and four walkers race down the map', async ({ page }) => {
   const errors = errorsOf(page);
@@ -26,7 +26,7 @@ test('on a phone, what a setting changes stays in view while its slider moves', 
     const slider = inside.getByRole('slider', { name });
     await slider.focus();
     await page.keyboard.press('ArrowLeft');
-    await expect(chance).toBeInViewport({ ratio: 1 });
+    await expect(chance).toBeInViewport(WHOLE);
     // Neither under that strip nor under the menu at the bottom.
     const covered = await slider.evaluate((input) => {
       const { x, y, width, height } = input.getBoundingClientRect();

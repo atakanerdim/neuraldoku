@@ -117,7 +117,8 @@ test.describe('in motion', () => {
       await page.clock.runFor(100);
     }
 
-    const words = page.getByRole('status');
+    // The board has lines of its own for screen readers; they are empty and go away with it.
+    const words = page.getByRole('status').last();
     while (!/^I said/.test((await words.textContent())!)) await page.clock.runFor(100);
     await settle(page);
     await animation.frame(3200);

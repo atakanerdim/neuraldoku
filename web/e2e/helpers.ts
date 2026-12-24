@@ -15,6 +15,9 @@ export function errorsOf(page: Page): string[] {
   return errors;
 }
 
+/** For `toBeInViewport`: all of it. Measured shares end in rounding errors, such as 0.999997. */
+export const WHOLE = { ratio: 0.999 };
+
 /** By how many pixels the page is wider than the screen. */
 export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

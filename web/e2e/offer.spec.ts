@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { WHOLE } from './helpers';
 
 test('a stuck player is offered a hint', async ({ page }) => {
   await page.clock.install();
@@ -27,7 +28,7 @@ for (const height of [667, 568]) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.clock.runFor(150_000);
     for (const name of ['Yes, show a hint', 'No, thanks'])
-      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name })).toBeInViewport(WHOLE);
     // Nothing lies over the digits: a player who goes on without a hint can.
     for (const digit of await page.getByRole('group', { name: 'Digits' }).getByRole('button').all())
       await digit.click({ trial: true });
