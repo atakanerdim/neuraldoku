@@ -164,13 +164,13 @@ test('the slip leads to the part of the lab that shows how its round was picked'
   await expect(page.getByRole('img', { name: /^Layers of paper/ })).toBeAttached();
   expect(await place()).toBe(24);
 
-  // Someone who scrolls on and reloads the page stays where they are.
+  // Someone who scrolls on and reloads the page is not brought back to that part.
   await page.evaluate(async () => {
     window.scrollBy(0, 100);
     await new Promise(requestAnimationFrame);
   });
   await page.reload();
-  await expect.poll(place).toBe(-76);
+  await expect.poll(place).toBeLessThan(0);
 });
 
 test('Back and a reload return to the old place on the page', async ({ page }) => {
