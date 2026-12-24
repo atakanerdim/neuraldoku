@@ -74,6 +74,7 @@
 
 .section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
   align-content: start;
 }
@@ -107,12 +108,17 @@
   padding: 0.875rem 1.125rem;
 }
 
+/* The buttons go below the text where they have no room beside it. */
 .game {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  gap: 0.125rem 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.875rem;
   align-items: center;
   min-height: 3.25rem;
+}
+
+.game > span:not(:global(.actions)) {
+  flex: 1 1 6.5rem;
 }
 
 .game strong {
@@ -126,7 +132,9 @@
 /* A cell of the board with the puzzle's number, in the player's color once it is solved. */
 .tile {
   display: grid;
+  flex: none;
   place-items: center;
+  width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.5rem;
   background: var(--tile);

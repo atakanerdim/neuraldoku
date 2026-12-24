@@ -13,7 +13,7 @@ export const overflow = (page: Page) =>
     return scrollWidth - offsetWidth;
   });
 
-/** Texts that run into each other, or out of the paper or the button on which they stand. */
+/** Texts that run into each other or a button, or out of the paper or the button they stand on. */
 export const collisions = (page: Page) =>
   page.evaluate(() => {
     /** What only a screen reader finds, and the bar of a phone, which lies over the page on purpose. */
@@ -38,21 +38,29 @@ export const collisions = (page: Page) =>
       );
       texts.push({ text: text.slice(0, 30), part, lines });
     }
+    // One without a text of its own lies over what it is about, on purpose.
+    const buttons = [...document.querySelectorAll('button, .button')]
+      .filter((button) => button.checkVisibility({ visibilityProperty: true }) && !apart(button))
+      .filter((button) => button.textContent.trim())
+      .map((button) => ({ button, box: button.getBoundingClientRect() }));
+    const meet = (a: DOMRect, b: DOMRect) => {
+      const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return wide > 1 && high > 0.4 * Math.min(a.height, b.height);
+    };
     const found = texts.flatMap(({ text, part, lines }, i) => {
       const box = part.closest('.paper, button')?.getBoundingClientRect();
       const out = box && lines.some((a) => a.left < box.left - 1 || a.right > box.right + 1);
-      const over = texts.slice(i + 1).filter((other) =>
-        lines.some((a) =>
-          other.lines.some((b) => {
-            const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-            const high = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-            return wide > 1 && high > 0.4 * Math.min(a.height, b.height);
-          }),
-        ),
+      const over = texts
+        .slice(i + 1)
+        .filter((other) => lines.some((a) => other.lines.some((b) => meet(a, b))));
+      const under = buttons.filter(
+        ({ button, box }) => !button.contains(part) && lines.some((a) => meet(a, box)),
       );
       return [
         ...(out ? [`"${text}" sticks out`] : []),
         ...over.map((o) => `"${text}" on "${o.text}"`),
+        ...under.map(({ button }) => `"${text}" under the button "${button.textContent}"`),
       ];
     });
     return [...new Set(found)];
