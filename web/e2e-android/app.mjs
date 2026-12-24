@@ -22,20 +22,30 @@ const picture = async (name) => {
   await device.screenshot({ path: `${PICTURES}/${name}.png` });
 };
 
+/** The app or system window that is in front. */
+const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
+
+const start = () => shell(`am start -W -n ${PACKAGE}/app.neuraldoku.MainActivity`);
+
 async function open() {
-  await shell(`am start -W -n ${PACKAGE}/app.neuraldoku.MainActivity`);
+  await start();
   const page = await (await device.webView({ pkg: PACKAGE })).page();
   // Playwright shows every page in the light theme unless told not to.
   await page.emulateMedia({ colorScheme: null });
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 60_000 });
+  // Right after its own start the phone may leave the app without a place on the screen.
+  await expect(async () => {
+    const seen = `${await inFront()} ${await page.evaluate(() => `height ${globalThis.innerHeight}`)}`;
+    if (seen.includes(PACKAGE) && !seen.endsWith('height 0')) return;
+    console.log('not on the screen yet:', seen);
+    await start();
+    throw new Error(`The app is not on the screen: ${seen}`);
+  }).toPass({ timeout: 60_000 });
   return page;
 }
 
 /** The page of the app since it was last opened. */
 let page;
-
-/** The app or system window that is in front. */
-const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
 
 /** Everything the app has recorded. */
 const records = () =>
@@ -143,6 +153,7 @@ try {
 } catch (error) {
   await picture('failure');
   console.error(await shell('logcat -d -t 200 *:W'));
+  console.error('In front:', await inFront());
   console.error('On the page:', await page?.locator('body').innerText());
   throw error;
 } finally {
