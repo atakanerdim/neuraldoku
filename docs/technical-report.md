@@ -32,7 +32,7 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - Long chains, in which one digit has to wait for many others, are hard for the network and slow for
   people. Beyond that the two find different puzzles hard.
 - When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
-  versions solve 94 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
+  versions solve about 87 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
   one solves 27.
 
 ## 1. The question
@@ -665,6 +665,9 @@ solved out of 100:
 | Expert | 26 | 27 | 43 | 94 |
 | Sudoku-Extreme | 9 | 9 | 15 | 30 |
 
+The versions are drawn at random, and the 94 on Expert puzzles was a lucky draw. Ten other draws solved
+83 to 91 of them, 86.6 on average, and new drafts 43.9. The order of the ways stayed the same.
+
 - **The versions help, not the extra computing.** The network settles on a wrong answer, and each version
   has its own.
 - **The network alone did not do this.** Someone who knows sudoku has to say which changes keep a puzzle
@@ -735,7 +738,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - The solver in the app was trained once. How many puzzles its design solves was measured on three more
   trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
   hard for it, how that compares with people, and how much it gains from other versions of a puzzle
-  were measured on that network too, the last two with one random draw of versions.
+  were measured on that network too. How it compares with people was measured with one random draw of
+  versions.
 
 ## 10. Reproducing the numbers
 
@@ -757,6 +761,7 @@ uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
 uv run python -m sudoku_ml.solver.confidence
 uv run python -m sudoku_ml.solver.difficulty
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json
+uv run python -m sudoku_ml.solver.version_draws reports/solver-early.json
 cd ../web
 npm run measure-loop
 ```
@@ -771,13 +776,14 @@ uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
 uv run python -m sudoku_ml.solver.ablation report out
 ```
 
-The `human_times`, `solver.difficulty`, `solver.versions` and `measure-loop` commands need the web dependencies
+The `human_times`, `solver.difficulty`, `solver.versions`, `solver.version_draws` and `measure-loop` commands need the web dependencies
 (`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes
 [`solver-probe.json`](../ml/reports/solver-probe.json), `solver.intervene` writes
 [`solver-intervention.json`](../ml/reports/solver-intervention.json), `solver.confidence` writes
 [`solver-confidence.json`](../ml/reports/solver-confidence.json), `solver.difficulty` writes
-[`solver-difficulty.json`](../ml/reports/solver-difficulty.json), and `solver.versions` writes
-[`solver-versions.json`](../ml/reports/solver-versions.json). The training log of the solver is
+[`solver-difficulty.json`](../ml/reports/solver-difficulty.json), `solver.versions` writes
+[`solver-versions.json`](../ml/reports/solver-versions.json), and `solver.version_draws` writes
+[`solver-version-draws.json`](../ml/reports/solver-version-draws.json). The training log of the solver is
 [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
 report is stamped with the version of the tool, its settings and a checksum of the source.

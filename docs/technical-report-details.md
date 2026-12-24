@@ -530,7 +530,9 @@ average chance of the changed digit on 500 new puzzles:
 What the table shows:
 
 1. **The answer is no, not this list.** Crossing out a digit does no more than a random change. For
-   wrong digits the chance moves by less than 0.3 points either way (95% interval).
+   wrong digits the chance moves by less than 0.3 points either way (95% interval). In a second run on 500
+   other puzzles, with separate code that is not in the repository, it rose by 0.4 points (0.2 to 0.6), so
+   there, too, crossing out did not lower it.
 2. **The change did arrive.** After it, only 1.0% of the wrong digits still read as possible; before,
    89.5% did. And a change of this size is large enough to matter: made to the draft, it takes more
    than half of the chance from a wrong digit and about a third from the right one.
@@ -680,10 +682,27 @@ every 16 steps on a new random version. Puzzles solved out of 100 in each set of
 | Expert | 26 | 27 | 43 | 94 |
 | Sudoku-Extreme | 9 | 9 | 15 | 30 |
 
-What the table shows:
+The versions and the new drafts are drawn at random, and this table shows a single draw. So both were drawn
+ten more times, for the same puzzles and with the same number of steps:
+
+| Puzzles | New drafts, mean | Lowest to highest | New versions, mean | Lowest to highest |
+|---|---|---|---|---|
+| Easy | 100.0 | 100 | 100.0 | 100 |
+| Easy+ | 60.5 | 59 to 63 | 97.5 | 96 to 99 |
+| Medium | 60.1 | 57 to 63 | 95.2 | 93 to 99 |
+| Hard | 37.2 | 35 to 39 | 93.4 | 91 to 96 |
+| Expert | 43.9 | 42 to 47 | 86.6 | 83 to 91 |
+| Sudoku-Extreme | 15.4 | 14 to 16 | 29.4 | 27 to 34 |
+
+On Expert puzzles the 94 of the first table was a lucky draw: ten others solved 83 to 91, 86.6 on
+average. The points below are about the first table unless they say otherwise.
+
+What the tables show:
 
 1. **The versions help, not the extra computing.** They are ahead of both other ways on every set but
    Easy. Their smallest lead, over new drafts on Sudoku-Extreme, is 15 puzzles (95% interval 7 to 24).
+   In the ten other draws, too, the worst draw of versions beat the best draw of new drafts on each of
+   those sets.
 2. **The network settles on a wrong answer, and each version has its own.** If the first 16 steps end in
    a wrong answer, the network still gives exactly that answer 81% of the time when it is asked again
    after 16 to 112 more steps. From a new draft it comes back to it 65% of the time, from another
