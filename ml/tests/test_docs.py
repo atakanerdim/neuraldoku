@@ -815,8 +815,10 @@ def test_solver_summary_matches_the_report() -> None:
         assert minutes in text
 
 
-def intervention(aim: str, changed: str) -> dict[str, Any]:
-    changes = load("solver-intervention.json")["changes"]
+def intervention(
+    aim: str, changed: str, report: str = "solver-intervention.json"
+) -> dict[str, Any]:
+    changes = load(report)["changes"]
     [row] = [row for row in changes if (row["aim"], row["changed"]) == (aim, changed)]
     found: dict[str, Any] = row
     return found
@@ -863,6 +865,100 @@ def test_the_network_does_not_use_its_list() -> None:
     for changed in ("list", "draft"):
         written_in = intervention("write in an impossible digit", changed)
         assert percent(written_in["chance_before"]) == percent(written_in["chance"]) == "0.2%"
+
+
+def test_intervention_on_the_trained_network_matches_the_report() -> None:
+    name = "solver-intervention-trained.json"
+    settings = load(name)["stamp"]["settings"]
+    assert (settings["puzzles"], settings["draws"], settings["steps"]) == (100, 5, 4)
+    aims = ("cross out a wrong digit that is possible", "cross out the right digit")
+    names = {
+        "list": "The digit is crossed out on the list",
+        "neither": "Neither the list nor the draft, by the same amount",
+        "draft": "The digit's score in the draft, by the same amount",
+        "list, draft not held": "The digit is crossed out, and the draft may move along",
+    }
+    before = [percent(intervention(aim, "list", name)["chance_before"]) for aim in aims]
+    rows = [f"| Nothing | {' | '.join(before)} |"]
+    for changed, label in names.items():
+        after = [percent(intervention(aim, changed, name)["chance"]) for aim in aims]
+        rows.append(f"| {label} | {' | '.join(after)} |")
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    def points(change: float) -> str:
+        return f"{100 * change:+.1f}".replace("-", "\N{MINUS SIGN}")
+
+    text = " ".join(text.split())
+    listed, drafted = (intervention(aims[0], changed, name) for changed in ("list", "draft"))
+    moved = listed["chance_moved"]
+    for phrase in (
+        f"{100 * load(name)['untouched']['solved']:.0f}% of which it solves within four steps",
+        f"by {points(moved['value'])} points, with a 95% interval from {points(moved['low'])} to "
+        f"{points(moved['high'])}.",
+        f"as large as the draft's ({points(drafted['chance_moved']['value'])} points)",
+        f"from {percent(listed['chance_before'])} to {percent(listed['chance'])}, a difference "
+        f"that may be luck; the same change to the draft takes it to {percent(drafted['chance'])}",
+    ):
+        assert phrase in text
+    for aim in aims:  # "only the changes that reach the draft have a clear effect"
+        for changed in names:
+            reached = intervention(aim, changed, name)["chance_moved"]
+            assert (reached["high"] < 0) == ("draft" in changed)
+            assert reached["low"] < 0
+    new = load("solver-confidence-trained.json")["sets"]["generated"]["knows"]["by_step"][2]
+    assert new["step"] == 4  # "after four steps it is almost always 100% sure"
+    assert new["says"] > 0.999
+
+
+def test_limits_of_the_trained_network_match_the_report() -> None:
+    trained = load("solver-confidence-trained.json")["sets"]
+    for part in ("timed on people", "generated"):
+        assert trained[part]["hard"]["solved"]["value"] == 1
+    sets = [load("solver-confidence.json")["sets"]["extreme"], trained["extreme"]]
+    knows = [part["knows"] for part in sets]
+    apart = "lowest_confidence_points_to_wrong_boards"
+    spots = "confidence_points_to_right_cells_of_a_wrong_board"
+    solved = [round(part["puzzles"] * part["hard"]["solved"]["value"]) for part in sets]
+    table = {
+        "Boards solved": [
+            f"{n} of {part['puzzles']}" for n, part in zip(solved, sets, strict=True)
+        ],
+        "All empty cells: says": [percent(k["by_step"][-1]["says"]) for k in knows],
+        "All empty cells: is right": [percent(k["by_step"][-1]["right"]) for k in knows],
+        "Boards it gets wrong: says": [percent(k["on_wrong_boards"]["says"]) for k in knows],
+        "Boards it gets wrong: is right": [percent(k["on_wrong_boards"]["right"]) for k in knows],
+        "The less confident weakest cell is on the wrong board": [
+            percent(k[apart]["value"]) for k in knows
+        ],
+        "A right cell gets more confidence than a wrong one on the same board": [
+            percent(k[spots]["value"]) for k in knows
+        ],
+    }
+    rows = [f"| {label} | {' | '.join(cells)} |" for label, cells in table.items()]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    # Every solved board is above 90% in every cell, and no wrong one is even above 50%.
+    share = sets[1]["hard"]["solved"]["value"]
+    above = {row["above"]: (row["boards"], row["wrong"]) for row in knows[1]["every_cell_above"]}
+    assert above[0.5] == above[0.9] == (share, 0)
+    wrong = sets[1]["puzzles"] - solved[1]
+    unseen = 1 - 0.05 ** (1 / wrong)
+    possible = sets[1]["hard"]["points_to_failure"]["possible digits per empty cell"]
+    needs_more = sets[1]["hard"]["by_rounds"][-1]
+    assert needs_more["rounds"] == "singles are not enough"
+    text = " ".join(text.split())
+    for phrase in (
+        f"it gets {wrong} wrong",
+        f"each of the {solved[1]} boards it solves",
+        f"each of the {wrong} it gets wrong",
+        f"With only {wrong} such boards, up to {100 * unseen:.0f}% of its failures",
+        f"For {needs_more['puzzles']} of the {sets[1]['puzzles']} puzzles singles are not enough",
+        f"{100 * possible['value']:.0f}% of the time (95% interval {100 * possible['low']:.0f}% to "
+        f"{100 * possible['high']:.0f}%)",
+    ):
+        assert phrase in text
 
 
 def test_limits_of_the_solver_match_the_report() -> None:
