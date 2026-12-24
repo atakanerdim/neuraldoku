@@ -65,14 +65,15 @@ export function JoinPage({ problem }: { problem?: string }) {
       <h2 lang={language}>{text.title}</h2>
       <NoticeText language={language} heading="h3" />
       <div className={`paper ${styles.card} ${styles.boxes}`} lang={language}>
-        <fieldset>
-          <legend>{text.needed}</legend>
+        {/* Not a fieldset: Safari does not break the lines of a legend here. */}
+        <div role="group" aria-labelledby="needed">
+          <strong id="needed">{text.needed}</strong>
           {NEEDED.map(box)}
-        </fieldset>
-        <fieldset>
-          <legend>{text.optional}</legend>
+        </div>
+        <div role="group" aria-labelledby="optional">
+          <strong id="optional">{text.optional}</strong>
           {box('models')}
-        </fieldset>
+        </div>
         {asked && missing && <p role="alert">{text.missing}</p>}
         <div className="actions">
           <button type="button" className="primary big" disabled={busy} onClick={() => void go()}>

@@ -8,6 +8,9 @@ import { PORT } from './port';
 
 const LONGEST = 'Wochenendwombat9';
 
+/** Goes on after a finding, so that one run names them all. */
+const note = expect.configure({ soft: true });
+
 let league: League;
 test.beforeAll(async ({ baseURL }) => {
   league = await League.open(`${baseURL}/`, PORT);
@@ -49,7 +52,7 @@ for (const colorScheme of ['light', 'dark'] as const)
       await expect(main).not.toHaveAttribute('aria-busy', 'true');
       for (const width of colorScheme === 'light' ? WIDTHS : [390, 1280]) {
         await page.setViewportSize({ width, height: 800 });
-        await expect
+        await note
           .poll(
             async () => [
               await overflow(page),
@@ -68,7 +71,7 @@ for (const colorScheme of ['light', 'dark'] as const)
       const found = violations.flatMap(({ id, nodes }) =>
         nodes.map(({ html }) => `${id}: ${html}`),
       );
-      expect(found, state).toEqual([]);
+      note(found, state).toEqual([]);
     };
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
 

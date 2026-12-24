@@ -312,15 +312,14 @@
   list-style: disc;
 }
 
-.boxes fieldset {
+.boxes [role='group'] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
 }
 
-.boxes legend {
-  margin-bottom: 0.75rem;
+.boxes strong {
   font-size: 1.125rem;
-  font-weight: 700;
 }
 
 .box {
