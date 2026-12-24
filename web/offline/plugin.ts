@@ -21,7 +21,7 @@ export function offline(): Plugin {
         const built = Object.keys(bundle);
         const solver = built.filter(isSolver);
         const gpu = built.filter(isGpuRuntime);
-        if (solver.length !== 2 || gpu.length !== 1)
+        if (solver.length !== 3 || gpu.length !== 1)
           this.error(`The solver's files have new names: ${[...solver, ...gpu].join(', ')}`);
 
         const pages = built.filter((file) => ![...solver, ...gpu, 'index.html'].includes(file));

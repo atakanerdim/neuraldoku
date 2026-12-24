@@ -69,15 +69,16 @@
   bottom: 0;
   left: -1.5px;
   width: 3px;
-  height: 3.5rem;
+  height: calc(var(--up) + 0.75rem);
   background: var(--dark);
+  transition: height 0.45s;
 }
 
 /* The pole stands behind the figures, but no track may cross the words. */
 .flag b {
   position: absolute;
   z-index: 1;
-  bottom: 2.75rem;
+  bottom: var(--up);
   left: -1.5px;
   padding: 0.375rem 0.5625rem 0.4375rem;
   border-radius: 0 0.4375rem 0.4375rem 0;
@@ -85,20 +86,13 @@
   color: #ffffff;
   font-size: 0.9375rem;
   line-height: 1;
+  transition: bottom 0.45s;
 }
 
 .left b {
   right: -1.5px;
   left: auto;
   border-radius: 0.4375rem 0 0 0.4375rem;
-}
-
-.high::before {
-  height: 6rem;
-}
-
-.high b {
-  bottom: 5.25rem;
 }
 
 .across,

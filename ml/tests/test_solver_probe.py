@@ -115,10 +115,17 @@ def test_unused_examples_do_not_count() -> None:
         )
 
 
-def test_the_probe_belongs_to_the_network_in_the_app() -> None:
-    again = "uv run python -m sudoku_ml.solver.probe reports/<log of the network>.json"
-    network = hashlib.sha256(NETWORK.read_bytes()).hexdigest()
-    weights = json.loads(NETWORK.with_name("probe.json").read_text(encoding="utf-8"))
-    report = json.loads(REPORT.read_text(encoding="utf-8"))
+@pytest.mark.parametrize(
+    ("model", "probe", "saved"),
+    [
+        ("network.onnx", "probe.json", "solver-probe.json"),
+        ("trained.onnx", "probe-trained.json", "solver-probe-trained.json"),
+    ],
+)
+def test_each_probe_belongs_to_its_network(model: str, probe: str, saved: str) -> None:
+    again = "fit the probe again, see src/sudoku_ml/solver/README.md"
+    network = hashlib.sha256(NETWORK.with_name(model).read_bytes()).hexdigest()
+    weights = json.loads(NETWORK.with_name(probe).read_text(encoding="utf-8"))
+    report = json.loads(REPORT.with_name(saved).read_text(encoding="utf-8"))
     assert weights["networkSha256"] == network, again
     assert report["stamp"]["network_sha256"] == network, again

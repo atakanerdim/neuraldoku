@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { parseGrid } from '../engine/grid';
 import { solveUnique } from '../engine/solver';
 import type { Network } from '../solver/network';
-import networkUrl from '../solver/network.onnx?inline';
+import networkUrl from '../solver/trained.onnx?inline';
 import { attempt } from './contestants';
 import { checkJudge, fingerprint, measure, puzzleFingerprint } from './measure';
 import { EXTREME, puzzlesOf } from './puzzleSets';

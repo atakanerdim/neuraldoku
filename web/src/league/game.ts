@@ -54,6 +54,10 @@ export function handIn(record: GameRecord): Promise<LeagueGame> {
   return answer;
 }
 
+/** For a game that is left here. If it was solved in another window meanwhile, that copy goes. */
+export const handInLeft = async (store: GameStore, record: GameRecord) =>
+  handIn(await store.save(record).catch(() => record));
+
 /**
  * Hands in what could not be sent when it ended. Says whether there was anything. `games`: what
  * the server says about this week; a game may also have begun just before the week did.

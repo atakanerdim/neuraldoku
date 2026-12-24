@@ -4,7 +4,7 @@
 
 /** The pages: kept from the first visit on. */
 const PAGES = self.__PAGES__;
-/** The solver network and its CPU runtime: large, so kept when used or when the app is installed. */
+/** The two solver networks and their CPU runtime: large, so kept when used or when the app is installed. */
 const SOLVER = self.__SOLVER__;
 /** Kept only when used: the runtime for a GPU. Offline, the solver falls back to the CPU. */
 const GPU = self.__GPU__;
@@ -14,6 +14,7 @@ const CACHE = `neuraldoku ${self.registration.scope}`;
 
 const absolute = (path) => new URL(path, self.registration.scope).href;
 const LARGE = new Set([...SOLVER, ...GPU].map(absolute));
+/** The files of this version. */
 const CURRENT = new Set([...PAGES, ...SOLVER, ...GPU].map(absolute));
 
 self.addEventListener('install', (event) => {
@@ -36,7 +37,9 @@ self.addEventListener('fetch', (event) => {
   const url = request.url.split(/[?#]/)[0];
   if (request.mode === 'navigate' && url === absolute('index.html')) {
     event.respondWith(answer(absolute('./'), request));
-  } else if (CURRENT.has(url)) {
+  } else if (url.startsWith(self.registration.scope)) {
+    // Not only the files of this version: a newer one that waits for its turn has already put its
+    // start page here, so a reload shows that one, and it asks for its own files.
     event.respondWith(answer(url, request));
   }
 });

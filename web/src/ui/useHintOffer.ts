@@ -8,6 +8,7 @@ export function useHintOffer(session: GameSession, pace: Pace, allowed: boolean)
   const [tracker] = useState(() => new StuckTracker(session.record, pace));
   useEffect(() => {
     const timer = setInterval(() => {
+      session.tick();
       const { events } = session.record;
       tracker.update(events, session.elapsed());
       const stuck = tracker.settled && tracker.stuck >= OFFER_THRESHOLD;

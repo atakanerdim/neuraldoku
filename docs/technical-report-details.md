@@ -383,10 +383,24 @@ the same rule, was planned after seeing the first.
 - **No remedy passes, so the game stays as it is.** The remedies that cut the error by a third are too
   restless about players who do not change. That is a real trade-off: the same surprise can be a
   change or bad luck.
-- **A smallest step of 0.02 comes close, and is the one to look at again.** On new players it cut the
-  error by 25% for better players and by 26% for rusty ones. It costs steady players 0.0004 per move,
+- **A smallest step of 0.02 comes close.** On new players it cut the error by 25% for better players and
+  by 26% for rusty ones. It costs steady players 0.0004 per move,
   and those who learn slowly gain 0.0051. On the answers of the 2,000 pupils it changes
   nothing. The bar of a third was a guess, not a measured need.
+- **In the game's own loop the same step does harm.** The last part of the rule: for no kind of player may
+  the picks land clearly further from the target, by more than half a point. For players who improve little
+  by little they land 1.1 points further. The change in games 21 to 30, in points:
+
+  | Players | Off target, change (95% interval) | Error, named technique, change (95% interval) |
+  |---|---|---|
+  | Steady | +0.01 (−0.05 to +0.07) | +0.39 (+0.31 to +0.47) |
+  | Learning | +1.08 (+0.84 to +1.32) | +1.29 (+1.07 to +1.50) |
+  | Know it or not | +0.04 (−0.01 to +0.09) | +0.04 (−0.04 to +0.12) |
+
+  Players who learn get better only at what they practice, and that is mostly easy moves. Every
+  success there also raises the ability that all techniques share. With steps that stop shrinking, it
+  goes on rising, and the model expects too much of them with rare techniques. After a change in all
+  techniques at once, the same effect is what helps. So the remedy suits one kind of change and not the other.
 - **The weights of the vote are not the problem.** Letting them recover helps better players a little and
   rusty ones not at all.
 - How often and how much real players change is not known. Records over some weeks can show it.
@@ -406,9 +420,10 @@ The solver is a simplified version of the Tiny Recursive Model [6]. It carries a
 scratchpad. In every step a small network updates the scratchpad several times while looking at the
 puzzle and the draft, then updates the draft once. After each step the digits of all 81 cells are
 read from the draft. The rules of sudoku appear nowhere in the network or its loss; it learns from
-generated puzzles and their solutions, drawn from a pool of 300,000.
+generated puzzles and their solutions, drawn from a pool of 300,000 for the first network and
+1,000,000 for the trained one.
 
-The version in the app is an early one: 421,760 parameters, trained on a CPU for 25 minutes. It was
+The first network has 421,760 parameters and trained on a CPU for 25 minutes. It was
 stopped after 1,250 updates of 128 boards each, so it saw only part of the pool. A puzzle counts as
 solved only if all 81 cells are right. Share of 400 unseen puzzles solved, from the same generator
 as the training puzzles:
@@ -424,33 +439,54 @@ as the training puzzles:
 The gap between the two columns shows that the network learned to correct its own answer. The app
 shows this step by step.
 
-The arena in the app compares the network with two solvers that were given the rules: a search that
+The trained network has 1,210,624 parameters. It carries twice as many numbers per cell and takes more
+rounds inside a step (3 × 6 instead of 2 × 3). It trained for 11 hours on one Tesla T4, with 768 boards per update, and
+was stopped after 27,652 of 60,000 planned updates, while its learning rate was still high. Share of
+2,000 unseen puzzles solved, from the same generator ([`solver-trained.json`](../ml/reports/solver-trained.json)):
+
+| Training step | After the first answer | After 16 steps |
+|---|---|---|
+| 2,000 | 38.9% | 65.0% |
+| 4,000 | 83.5% | 99.1% |
+| 6,000 | 87.6% | 100.0% |
+| 10,000 | 91.3% | 100.0% |
+| 14,000 | 92.4% | 100.0% |
+| 20,000 | 93.2% | 100.0% |
+| 27,652 | 91.5% | 100.0% |
+
+From step 6,000 to 12,000 one puzzle was still wrong, and from 14,000 on none, so only harder puzzles can tell whether more
+training helps.
+
+The arena in the app compares the trained network with two solvers that were given the rules: a search that
 tries digits and takes wrong ones back, and the technique engine that explains the game's hints.
 Puzzles solved out of 100 in each set:
 
-| Puzzles | Search | Techniques | Network |
-|---|---|---|---|
-| Easy | 100 | 100 | 100 |
-| Easy+ | 100 | 100 | 50 |
-| Medium | 100 | 100 | 43 |
-| Hard | 100 | 100 | 27 |
-| Expert | 100 | 100 | 26 |
-| Sudoku-Extreme | 100 | 8 | 9 |
+| Puzzles | Search | Techniques | Trained network | First network |
+|---|---|---|---|---|
+| Easy | 100 | 100 | 100 | 100 |
+| Easy+ | 100 | 100 | 100 | 50 |
+| Medium | 100 | 100 | 100 | 43 |
+| Hard | 100 | 100 | 100 | 27 |
+| Expert | 100 | 100 | 100 | 26 |
+| Sudoku-Extreme | 100 | 8 | 80 | 9 |
 
-A puzzle counts as solved by the network if its answer is right after any of the 16 steps. The game
+A puzzle counts as solved by a network if its answer is right after any of the 16 steps. The game
 keeps only puzzles that the technique engine can solve, so that engine's full marks on the game's
 own levels are no surprise.
 
 Sudoku-Extreme is a public benchmark of hard puzzles. The arena uses the first 100 puzzles of the
 hard test file in its [small version](https://huggingface.co/datasets/sapientinc/sudoku-extreme-1k),
-and the early network solves 9 of 100. From the full test set it solves 16% of 300
-([`solver-training-mix.json`](../ml/reports/solver-training-mix.json), step 1,250). On the full test
+and the trained network solves 80 of 100, the first 9. From the full test set the trained network solves
+84% of 300 ([`solver-trained-extreme.json`](../ml/reports/solver-trained-extreme.json)) and the first 16%
+([`solver-training-mix.json`](../ml/reports/solver-training-mix.json), step 1,250). On the hardest
+puzzles tiny rounding differences matter: of the arena's 100, PyTorch solves 82 with the same weights and
+ONNX Runtime outside the browser 79, and those two disagree on 13 puzzles. So read the 80 as “about 80”. On the full test
 set the paper reports 87.4%, with a larger network and far longer training. A later paper [7]
 measured 79.5% for that network's released weights, and more than 99.9% for its own network of
 800,000 parameters.
 
 Few of the training puzzles need several advanced moves, so would harder ones teach more? Two runs
-continued the same early network, one with the usual puzzles and one in which half of them were made
+continued the first network, one with the usual puzzles and one in which half of them were made
 harder. At step 5,000 the usual puzzles had taught it to solve 83 of 100 Expert puzzles and the
 harder ones 72; on 300 of Sudoku-Extreme both reached 30%. The harder puzzles were not ahead at any
 measurement after the start. It was one run each, on a small network
@@ -498,6 +534,9 @@ What the table shows:
 4. **Some of the mistakes may be insight.** When the probe leaves out a digit that the clues allow, it
    is more often one that falls away as soon as the singles on the board are filled in: 14.1% of
    those digits are left out, against 3.9% of the others.
+5. **The trained network keeps better notes.** Measured in the same way, its inner state scores 0.991
+   after step 1 and 0.999 after step 16
+   ([`solver-probe-trained.json`](../ml/reports/solver-probe-trained.json)).
 
 Lists of possible digits have been found before in transformers trained on solutions written out move
 by move, in their answer scores [9] and with linear probes [10]. This network never saw a single move.
@@ -530,7 +569,9 @@ average chance of the changed digit on 500 new puzzles:
 What the table shows:
 
 1. **The answer is no, not this list.** Crossing out a digit does no more than a random change. For
-   wrong digits the chance moves by less than 0.3 points either way (95% interval).
+   wrong digits the chance moves by less than 0.3 points either way (95% interval). In a second run on 500
+   other puzzles, with separate code that is not in the repository, it rose by 0.4 points (0.2 to 0.6), so
+   there, too, crossing out did not lower it.
 2. **The change did arrive.** After it, only 1.0% of the wrong digits still read as possible; before,
    89.5% did. And a change of this size is large enough to matter: made to the draft, it takes more
    than half of the chance from a wrong digit and about a third from the right one.
@@ -548,6 +589,23 @@ the possible digits in a form that this probe does not read, and it may work the
 within a single update, where nothing was changed. The result agrees with a study of a larger network
 of a related design, where removing what such probes found changed the answers no more than removing
 random directions did [8].
+
+**The trained network.** On new puzzles this experiment says little about it: after four steps it is
+almost always 100% sure, so there is hardly any chance left to move. So it was tested on the 100 puzzles
+from Sudoku-Extreme that the arena uses, 51% of which it solves within four steps. To get more out of so
+few puzzles, the experiment ran five times, each time with other digits crossed out:
+
+| What is changed in the trained network | A wrong digit that is possible | The right digit |
+|---|---|---|
+| Nothing | 11.2% | 69.5% |
+| The digit is crossed out on the list | 10.3% | 68.0% |
+| Neither the list nor the draft, by the same amount | 11.4% | 69.0% |
+| The digit's score in the draft, by the same amount | 8.8% | 58.9% |
+| The digit is crossed out, and the draft may move along | 8.0% | 57.5% |
+
+The pattern is the same: only the changes that reach the draft have a clear effect. But the answer is less
+firm. Crossing out a wrong digit moves its chance by −0.8 points, with a 95% interval from −2.4 to +0.7. That
+includes no effect, and also one as large as the draft's (−2.4 points).
 
 ### What is hard for it, and does it know?
 
@@ -592,6 +650,29 @@ confidence in its answer. A network that knows itself is right as often as it sa
    a wrong one 77% of the time on the timed puzzles and 74% on the new ones.
 3. **It is too sure when it is wrong.** The good match in the second row for the timed puzzles is an
    average of two errors: too little confidence on the boards it solves, too much on the others.
+
+**The trained network** solves all 1,533 timed puzzles and all 1,000 new ones, so they no longer show what is
+hard for it. The 100 puzzles from Sudoku-Extreme that the arena uses do:
+
+| Sudoku-Extreme, after 16 steps | First network | Trained network |
+|---|---|---|
+| Boards solved | 9 of 100 | 79 of 100 |
+| All empty cells: says | 79.4% | 90.2% |
+| All empty cells: is right | 47.7% | 86.8% |
+| Boards it gets wrong: says | 78.1% | 54.0% |
+| Boards it gets wrong: is right | 42.7% | 38.4% |
+| The less confident weakest cell is on the wrong board | 95.5% | 100.0% |
+| A right cell gets more confidence than a wrong one on the same board | 65.2% | 64.7% |
+
+1. **It knows when it has failed.** On each of the 79 boards it solves, every cell is above 90%. On each of
+   the 21 it gets wrong, at least one cell is below 50%. With only 21 such boards, up to 13% of its
+   failures could still look sure without one showing up here (95% bound).
+2. **It is much less sure of its wrong boards than the first network**, but still surer than it should be.
+3. **Where the mistake is, it knows no better.** A larger network and more training did not help with
+   that.
+4. **What makes a puzzle hard for it is less clear.** For 95 of the 100 puzzles singles are not enough, so
+   the length of the chain cannot tell them apart. The more digits are possible per empty cell, the harder:
+   of a failed and a solved puzzle, the failed one has more of them 77% of the time (95% interval 65% to 88%).
 
 The app does not need any of this to catch a mistake. A puzzle has one solution, so a check of the
 rules finds every wrong board.
@@ -680,10 +761,27 @@ every 16 steps on a new random version. Puzzles solved out of 100 in each set of
 | Expert | 26 | 27 | 43 | 94 |
 | Sudoku-Extreme | 9 | 9 | 15 | 30 |
 
-What the table shows:
+The versions and the new drafts are drawn at random, and this table shows a single draw. So both were drawn
+ten more times, for the same puzzles and with the same number of steps:
+
+| Puzzles | New drafts, mean | Lowest to highest | New versions, mean | Lowest to highest |
+|---|---|---|---|---|
+| Easy | 100.0 | 100 | 100.0 | 100 |
+| Easy+ | 60.5 | 59 to 63 | 97.5 | 96 to 99 |
+| Medium | 60.1 | 57 to 63 | 95.2 | 93 to 99 |
+| Hard | 37.2 | 35 to 39 | 93.4 | 91 to 96 |
+| Expert | 43.9 | 42 to 47 | 86.6 | 83 to 91 |
+| Sudoku-Extreme | 15.4 | 14 to 16 | 29.4 | 27 to 34 |
+
+On Expert puzzles the 94 of the first table was a lucky draw: ten others solved 83 to 91, 86.6 on
+average. The points below are about the first table unless they say otherwise.
+
+What the tables show:
 
 1. **The versions help, not the extra computing.** They are ahead of both other ways on every set but
    Easy. Their smallest lead, over new drafts on Sudoku-Extreme, is 15 puzzles (95% interval 7 to 24).
+   In the ten other draws, too, the worst draw of versions beat the best draw of new drafts on each of
+   those sets.
 2. **The network settles on a wrong answer, and each version has its own.** If the first 16 steps end in
    a wrong answer, the network still gives exactly that answer 81% of the time when it is asked again
    after 16 to 112 more steps. From a new draft it comes back to it 65% of the time, from another
@@ -700,14 +798,22 @@ The network alone did not do this. Someone who knows sudoku has to say which cha
 same, and checking the answers uses the rules themselves. In a larger network of a related design,
 nine renamed copies and a majority vote raised the share of Sudoku-Extreme solved from 55.0% to 73.2%
 [12]. In a network of the kind used here, but larger and trained for much longer, new drafts recovered
-most failures on Sudoku-Extreme, and so did thinking on [13]. In this early network they recover few,
-so the picture may change with more training. The app still shows the network each puzzle once.
+most failures on Sudoku-Extreme, and so did thinking on [13]. In the first network they recover few.
+
+**With more training that changes.** The trained network was measured in the same way, with ten draws. It
+solves every puzzle of the game's levels in its first 16 steps, so only Sudoku-Extreme is left to improve.
+There it solves 79 of 100 at first. With up to seven new drafts it solves 94.9 on average (94 to 96), with up
+to seven new versions 95.7 (94 to 98). A wrong answer is then mostly bad luck with the draft that it started
+from, and nobody has to say which changes keep a puzzle the same; the rules are still used to check the answers.
+Thinking on was not measured for this network
+([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The arena gives the
+network one try per puzzle; on the solver page a visitor can ask for more, each from a new draft.
 
 ### Does it gain by thinking again and again?
 
 The network repeats itself in two ways. Inside a step it goes over its scratchpad and its draft in
 rounds, eight passes through the same small network in all. And it takes up to 16 steps, each starting
-from the draft that the last one left. To see what each kind brings, the network of the app was
+from the draft that the last one left. To see what each kind brings, the first network was
 trained again without the rounds, without the steps, and without both. The number of weights stays the
 same; only how often they are used changes.
 
@@ -719,7 +825,7 @@ as the mean of the three with the lowest and the highest:
 
 | Design | Passes per puzzle | Updates | All puzzles | Singles are enough | Singles are not enough |
 |---|---|---|---|---|---|
-| Steps and rounds, as in the app | 128 | 1,250 | 51.6% (45.4 to 56.4) | 67.5% | 23.3% |
+| Steps and rounds, the full design | 128 | 1,250 | 51.6% (45.4 to 56.4) | 67.5% | 23.3% |
 | Steps only | 32 | 3,300 | 60.7% (51.0 to 67.0) | 77.2% | 31.1% |
 | Rounds only | 8 | 1,250 | 27.2% (25.1 to 28.5) | 42.2% | 0.3% |
 | Neither: a single pass | 2 | 3,300 | 12.5% (11.8 to 12.8) | 19.5% | 0.0% |
@@ -736,8 +842,8 @@ What the table shows:
 3. **Going on does not help by itself.** The networks trained for one step were also asked for 16. The
    single pass fell from 12.5% to 0.0%. With rounds, one of the three networks rose to 41%, and
    another fell to 22%.
-4. **The network in the app is an ordinary one.** Three more trainings of its design solve 45%, 58% and
-   52% of the 400 test puzzles; the one in the app solves 54%. So a gap of ten points between two
+4. **The first network is an ordinary one.** Three more trainings of its design solve 45%, 58% and
+   52% of the 400 test puzzles; the first network solves 54%. So a gap of ten points between two
    single trainings says little.
 
 A longer training did not change the second point. In the time of 5,000 updates of the full design, four

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App';
 import { generate } from '../engine/generator';
-import { formatGrid } from '../engine/grid';
+import { CELLS, formatGrid } from '../engine/grid';
 import { memoryStore } from '../game/storage';
 import type { GameStore } from '../game/storage';
 import { NOTICE } from './notice';
@@ -56,8 +56,9 @@ class FakeServer {
   private answer(route: string, body: Record<string, unknown>): object {
     const id = /^POST \/games\/(.+)/.exec(route)?.[1];
     if (id) {
-      const state = body.left ? 'left' : 'solved';
-      const game = { ...this.me.games.find((g) => g.id === id)!, state, ms: 754_000, hints: 1 };
+      const known = this.me.games.find((g) => g.id === id)!;
+      if (known.state !== 'playing') return known;
+      const game = { ...known, state: body.left ? 'left' : 'solved', ms: 754_000, hints: 1 };
       this.me.games = this.me.games.map((g) => (g.id === id ? (game as LeagueGame) : g));
       return game;
     }
@@ -119,13 +120,15 @@ beforeEach(() => {
   vi.stubEnv('VITE_LEAGUE_IN_MENU', '1');
 });
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 const open = async (hash = '#league') => {
   window.location.hash = hash;
-  render(<App store={store} games={await store.all()} />);
+  await act(async () => render(<App store={store} games={await store.all()} />));
 };
 const press = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole('button', { name }));
@@ -336,6 +339,56 @@ test('starting another game gives a league game up, after a warning', async () =
     expect(server.bodies(`POST /games/${server.game}`)).toEqual([{ moves: [], left: true }]),
   );
   await screen.findByRole('heading', { name: 'Easy' });
+});
+
+test('a game solved in another window is handed in as solved when it is left here', async () => {
+  await openSignedIn();
+  await startGame();
+  act(() => void (window.location.hash = '#'));
+  const easy = await screen.findByRole('button', { name: /^Easy(?!\+)/ });
+  const [mine] = await store.all();
+  const moves = CELLS.filter((cell) => PUZZLE.givens[cell] === 0).map((cell, i) => {
+    const digit = PUZZLE.solution[cell]!;
+    return { t: i * 1000, type: 'place', cell, digit, correct: true, technique: null } as const;
+  });
+  const end = { t: moves.length * 1000, type: 'complete' } as const;
+  await store.save({ ...mine!, events: [...moves, end] });
+
+  fireEvent.click(easy);
+  await press('Leave it and start');
+  await waitFor(() => expect(server.bodies(`POST /games/${server.game}`)).toHaveLength(1));
+  const [sent] = server.bodies(`POST /games/${server.game}`);
+  expect(sent!.left).toBe(false);
+  expect(sent!.moves).toHaveLength(moves.length);
+});
+
+test('a game given up on another device does not count when it is solved here', async () => {
+  await openSignedIn();
+  await startGame();
+  server.me.games = server.me.games.map((game) => ({ ...game, state: 'left', ms: 5000, hints: 0 }));
+  solve();
+  expect(await screen.findByText(/had been given up/)).toHaveTextContent('it does not count');
+  expect(screen.queryByText(/It counts for the ranking/)).not.toBeInTheDocument();
+});
+
+test('a league game goes on by itself after the device has slept', async () => {
+  await openSignedIn();
+  await startGame();
+  // Remount the screen so that its clock runs on fake time.
+  act(() => void (window.location.hash = '#records'));
+  await screen.findByRole('heading', { name: 'Your games' });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+  act(() => void (window.location.hash = '#game'));
+  await screen.findByRole('grid');
+  act(() => void vi.advanceTimersByTime(1000));
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + 3_600_000);
+  act(() => void vi.advanceTimersByTime(1000));
+
+  expect(screen.getByRole('grid')).toBeInTheDocument();
+  const { events } = (await store.all())[0]!;
+  expect(events.slice(-2).map(({ type }) => type)).toEqual(['pause', 'resume']);
+  expect(events.at(-1)!.t).toBeLessThan(60_000);
 });
 
 test('a game can be given up on the league’s page', async () => {

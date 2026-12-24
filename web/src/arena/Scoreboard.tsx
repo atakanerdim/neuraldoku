@@ -179,7 +179,7 @@ export function LanguageModels() {
             single one.
           </li>
           <li>
-            Small networks can do much better than ours. The{' '}
+            Small networks can do better than ours. The{' '}
             <a href="https://arxiv.org/abs/2510.04871">5-million-parameter network</a> that ours is
             modeled on reports 87.4% on the full test set. The paper above measured 79.5% for it,
             and more than 99.9% for its own network of 800,000 parameters.

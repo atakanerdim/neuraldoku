@@ -1,0 +1,17 @@
+{
+ "stamp": {
+  "tool": "sudoku_ml.solver.measure",
+  "version": "0.0.0",
+  "torch": "2.16.0",
+  "weights_sha256": "f5b88d6cc30234a1e79194b0d6d651919c4d912cd97d7b22d24ccd8dd2df824f",
+  "training_steps": 27652,
+  "puzzle_file": "test.csv",
+  "puzzles_sha256": "4b600e3e56d4a1d8ffeb1c227a310c85db07ab0934b62ad94d70218bad424f17"
+ },
+ "puzzles": 300,
+ "solved": {
+  "first_step": 0.34,
+  "last_step": 0.84,
+  "any_step": 0.84
+ }
+}

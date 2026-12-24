@@ -15,12 +15,21 @@ export type Help =
 export const isFinished = (record: GameRecord) =>
   record.events.some((e) => e.type === 'complete' || e.type === 'abandon');
 
+let sessions = 0;
+
+/** The screen calls `tick` every second. After a gap this long (ms), the device must have slept. */
+const SLEPT = 30_000;
+
 /** The game in progress: runs the clock, logs every move and notifies the screen. */
 export class GameSession {
+  /** Tells the sessions of one game apart. */
+  readonly key = ++sessions;
   record: GameRecord;
   state: GameState;
   /** For measuring the time since the last event while the clock is running. */
   private since: number | null;
+  /** When the device was last known to be awake; null while no screen calls `tick`. */
+  private awake: number | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly save: (record: GameRecord) => void;
   private readonly now: () => number;
@@ -30,17 +39,21 @@ export class GameSession {
     save: (record: GameRecord) => void,
     now: () => number = () => performance.now(),
   ) {
-    this.record = record;
-    this.state = replay(record);
+    const state = replay(record);
+    // The tab closed before it could pause; time spent closed does not count. Saved only with the
+    // next move: the game may be going on in another window.
+    const events: GameEvent[] =
+      record.events.length > 0 && state.status === 'playing'
+        ? [{ t: state.elapsed, type: 'pause' }]
+        : [];
+    this.record = { ...record, events: [...record.events, ...events] };
+    this.state = events.reduce(apply, state);
     this.save = save;
     this.now = now;
     this.since = null;
     if (record.events.length === 0) {
       this.since = now();
       save(record);
-    } else if (this.state.status === 'playing') {
-      // The tab closed before it could pause; time spent closed does not count.
-      this.push([{ t: this.state.elapsed, type: 'pause' }]);
     }
   }
 
@@ -50,8 +63,20 @@ export class GameSession {
   };
   getState = () => this.state;
 
-  elapsed = () =>
-    this.state.elapsed + (this.since === null ? 0 : Math.round(this.now() - this.since));
+  private hasSlept = () => this.awake !== null && this.now() - this.awake > SLEPT;
+
+  /** Time asleep does not count. */
+  elapsed = () => {
+    if (this.since === null) return this.state.elapsed;
+    const until = this.hasSlept() ? this.awake! : this.now();
+    return this.state.elapsed + Math.round(until - this.since);
+  };
+
+  /** Pauses a game that a sleeping device left running: the page need not hear of the sleep. */
+  tick() {
+    if (this.hasSlept()) this.pause();
+    this.awake = this.now();
+  }
 
   act(action: Action) {
     this.push(eventsFor(this.state, action, this.elapsed()));
@@ -110,6 +135,7 @@ export class GameSession {
     this.state = events.reduce(apply, this.state);
     this.record = { ...this.record, events: [...this.record.events, ...events] };
     this.since = this.state.status === 'playing' ? this.now() : null;
+    if (this.awake !== null) this.awake = this.now();
     this.save(this.record);
     for (const listener of this.listeners) listener();
   }

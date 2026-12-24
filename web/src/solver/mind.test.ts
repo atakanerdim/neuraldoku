@@ -2,19 +2,24 @@ import { expect, test } from 'vitest';
 import { bit, candidatesOf, digitsIn, parseGrid } from '../engine/grid';
 import { checkMind, readMind } from './mind';
 import { openNetwork } from './network';
-import networkUrl from './network.onnx?inline';
-import { example } from './probe.json';
+import firstUrl from './network.onnx?inline';
+import first from './probe.json';
+import trained from './probe-trained.json';
+import trainedUrl from './trained.onnx?inline';
 
 const GIVENS = parseGrid(
   '.9...12...3..284.6.6.....8..7....14..2..5.7....3.....2.1.9........7.5....872.6..4',
 );
 
-// Runs the real network. Both sides must agree on the order of the state's numbers.
-test('the browser reads the same digits as the tool that fitted the probe', async () => {
-  const file = Uint8Array.from(atob(networkUrl.split(',')[1]!), (char) => char.charCodeAt(0));
+// Runs the real networks. Both sides must agree on the order of the state's numbers.
+test.each([
+  ['first', firstUrl, first.example],
+  ['trained', trainedUrl, trained.example],
+] as const)('the browser reads the same digits as the probe: %s', async (name, url, example) => {
+  const file = Uint8Array.from(atob(url.split(',')[1]!), (char) => char.charCodeAt(0));
   const givens = parseGrid(example.puzzle);
   const network = await openNetwork({ file });
-  const mind = readMind(givens, await network.start(givens)());
+  const mind = readMind(givens, await network.start(givens)(), name);
   expect(mind.map((mask) => digitsIn(mask).join(''))).toEqual(example.possible);
 });
 

@@ -1,3 +1,5 @@
+import { cp, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { preview } from 'vite';
 
@@ -26,7 +28,7 @@ test('once installed, the whole site works without a server', async ({ page }) =
       }
       return files;
     });
-  await expect.poll(kept, { timeout: 30_000 }).toBe(2);
+  await expect.poll(kept, { timeout: 30_000 }).toBe(3);
   await server.close();
 
   await page.reload();
@@ -42,6 +44,44 @@ test('once installed, the whole site works without a server', async ({ page }) =
     .click();
   await page.getByRole('button', { name: 'Watch it think' }).click();
   await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 60_000 });
+});
+
+test('a page that got a new version by a reload works without a server, too', async ({
+  page,
+}, testInfo) => {
+  const site = testInfo.outputPath('site');
+  await cp('dist', site, { recursive: true });
+  const server = await preview({
+    base: '/neuraldoku/',
+    build: { outDir: site },
+    preview: { port: 4175, strictPort: true },
+  });
+  await page.goto(server.resolvedUrls!.local[0]!);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toBeVisible();
+  const state = () =>
+    page.evaluate(async () => {
+      const { active, waiting } = (await navigator.serviceWorker.getRegistration()) ?? {};
+      return waiting ? 'waiting' : active?.state;
+    });
+  await expect.poll(state).toBe('activated');
+
+  // The new version: the main script has another name, as after any change to it.
+  const old = (await readdir(join(site, 'assets'))).find((file) => /^index-.*\.js$/.test(file))!;
+  await rename(join(site, 'assets', old), join(site, 'assets', 'index-new.js'));
+  for (const file of ['index.html', 'sw.js']) {
+    const text = await readFile(join(site, file), 'utf8');
+    await writeFile(join(site, file), text.replaceAll(old, 'index-new.js'));
+  }
+  await page.reload();
+  await expect.poll(state).toBe('waiting');
+  await page.reload();
+  await expect(page.locator('script[src$="index-new.js"]')).toBeAttached();
+  await expect(title).toBeVisible();
+
+  await server.close();
+  await page.reload();
+  await expect(title).toBeVisible();
 });
 
 test('Chrome finds nothing that keeps the site from being installed', async ({

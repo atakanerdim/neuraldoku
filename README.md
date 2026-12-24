@@ -19,8 +19,7 @@ stay on your device.
 
 <p align="center"><em>It guesses, you play, it learns. The green cards are the moves that surprised it.</em></p>
 
-> **Early stage.** The player models have been compared on simulated players only, and the neural
-> solver is a small first version.
+> **Early stage.** The player models have been compared on simulated players only.
 
 ## What you can do in it
 
@@ -69,12 +68,12 @@ own moves, let it take an exam, break its training on purpose and see why it bro
 
 The half of Doku that solves sudoku fills in the whole board at once, then goes over its own answer up
 to 16 times. Its notes show the digits it still counts as possible in each cell, read from the numbers
-inside it. You can try to break it, too: take digits away from a puzzle until the network gets it
-wrong, then play that puzzle yourself. In the arena it meets two solvers that do know the rules, and
+inside it. You can try to break it, too: take digits away from a puzzle until the network's
+first version gets it wrong, then play that puzzle yourself. In the arena it meets two solvers that do know the rules, and
 you.
 
 <p align="center">
-  <img src="docs/images/solver.gif" width="800" alt="The network's answer to an expert puzzle, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
+  <img src="docs/images/solver.gif" width="800" alt="The network's answer to a puzzle from Sudoku-Extreme, step by step. The first answer breaks many rules; each step fixes some of them until the board is solved.">
 </p>
 
 <p align="center"><em>Red cells break a rule. Where it is not sure, a cell shows several digits, and the largest is its favorite.</em></p>
@@ -116,12 +115,15 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   <img src="docs/images/model-comparison.png" width="900" alt="Log loss saved by four player models on three kinds of simulated players. In each kind, the model built on the players' own rule beats the other two classical models; DKT comes second or ties with it.">
 </p>
 
-- **A network learned sudoku by going over its own answers.** After 25 minutes of training on an
-  ordinary processor, it solves 54% of 400 puzzles it has never seen. Its first answer is right for only
+- **A network learned sudoku by going over its own answers.** After 11 hours of training on one graphics
+  card, it solves all of 100 puzzles at every level of the game, and 84% of 300 from Sudoku-Extreme, a
+  benchmark of much harder ones. The first version, trained for 25 minutes on an ordinary processor,
+  shows how it learns: it solves 54% of 400 puzzles it has never seen. Its first answer is right for only
   12.5% of them; the rest comes from looking again. Nobody told it to keep track of the digits that are
   still possible in a cell, but it does: a simple formula that reads its inner state tells a possible
   digit from an impossible one 99% of the time; from an untrained network it gets 50%, the same as
-  guessing.
+  guessing. The trained network also knows when it has failed: on 100 puzzles from Sudoku-Extreme, it was
+  more than 90% sure of every cell on all the boards it solved and on none of those it got wrong.
 - **No model is right about everyone, so three of them vote.** On simulated players, each model beats
   the others where its own assumption about people holds, as the chart shows. The vote gives more
   weight to the models that predicted your moves well. It does better than Elo alone where Elo's

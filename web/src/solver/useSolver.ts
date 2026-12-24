@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { Candidates, Grid } from '../engine/grid';
+import type { NetworkName } from './network';
 import type { SolverMessage, SolverRequest } from './solver.worker';
 import type { Thought } from './thought';
 
@@ -36,7 +37,7 @@ function reduce(state: SolverState, action: SolverMessage | { type: 'start' | 'r
 }
 
 /** Runs the network in a worker; it is not downloaded until the first `start`. */
-export function useSolver() {
+export function useSolver(name: NetworkName = 'trained') {
   const [state, dispatch] = useReducer(reduce, IDLE);
   const worker = useRef<Worker | null>(null);
   const run = useRef(0);
@@ -51,32 +52,37 @@ export function useSolver() {
     [],
   );
 
-  /** `onEnd` is called once, unless the run is cut short by `reset`, a new `start` or an error. */
-  const start = useCallback((givens: Grid, onEnd?: (end: SolverEnd) => void) => {
-    if (!worker.current) {
-      const created = new Worker(new URL('./solver.worker.ts', import.meta.url), {
-        type: 'module',
-      });
-      created.onmessage = ({ data }: MessageEvent<SolverMessage>) => {
-        if (data.type === 'thought' && data.run !== run.current) return;
-        dispatch(data);
-        if (data.type !== 'thought') return;
-        steps.current++;
-        if (data.last) ended.current?.({ ...data, steps: steps.current });
-      };
-      created.onerror = () => {
-        created.terminate();
-        worker.current = null;
-        dispatch({ type: 'error' });
-      };
-      worker.current = created;
-    }
-    run.current++;
-    steps.current = 0;
-    ended.current = onEnd;
-    dispatch({ type: 'start' });
-    worker.current.postMessage({ run: run.current, givens } satisfies SolverRequest);
-  }, []);
+  /** `draft`: see SolverRequest. `onEnd` is called once, unless the run is cut short by `reset`, a new `start` or an error. */
+  const start = useCallback(
+    (givens: Grid, onEnd?: (end: SolverEnd) => void, draft?: number) => {
+      if (!worker.current) {
+        const created = new Worker(new URL('./solver.worker.ts', import.meta.url), {
+          type: 'module',
+        });
+        created.onmessage = ({ data }: MessageEvent<SolverMessage>) => {
+          if (data.type === 'thought' && data.run !== run.current) return;
+          dispatch(data);
+          if (data.type !== 'thought') return;
+          steps.current++;
+          if (data.last) ended.current?.({ ...data, steps: steps.current });
+        };
+        created.onerror = () => {
+          created.terminate();
+          worker.current = null;
+          dispatch({ type: 'error' });
+        };
+        worker.current = created;
+      }
+      run.current++;
+      steps.current = 0;
+      ended.current = onEnd;
+      dispatch({ type: 'start' });
+      const request: SolverRequest = { run: run.current, givens, name };
+      if (draft !== undefined) request.draft = draft;
+      worker.current.postMessage(request);
+    },
+    [name],
+  );
 
   /** The puzzle changed: drops old thoughts and ignores the remaining steps of the current run. */
   const reset = useCallback(() => {

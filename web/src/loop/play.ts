@@ -21,6 +21,7 @@ import { NEW_PLAYER } from '../predict/stuck';
 import { InformedTracker } from './informed';
 import { perTechnique, PLAYER_KINDS } from './players';
 import type { PlayerKind } from './players';
+import { SMALLEST_STEP_VOTE } from './smallestStep';
 
 /** Puzzles per level that the candidates are drawn from: seeds 1 to this. */
 export const PUZZLES_PER_LEVEL = 40;
@@ -45,6 +46,7 @@ const candidate = (level: Level, seed: number) =>
  * and every fifth puzzle tries a new technique. The others always take the puzzle closest to the
  * target. `nothing`: every player gets the average player's chances. `closest`: the game's model.
  * `elo`: one of the models that vote in the game, alone.
+ * `smallest-step`: the game's model with a remedy that was not adopted (smallestStep.ts).
  * `informed`: the yardstick in informed.ts reads the same log.
  */
 export const PICKERS = {
@@ -52,6 +54,7 @@ export const PICKERS = {
   nothing: () => () => chancesFor([]),
   closest: () => chancesFor,
   elo: () => (games: readonly GameRecord[]) => chancesFor(games, MODELS.elo),
+  'smallest-step': () => (games: readonly GameRecord[]) => chancesFor(games, SMALLEST_STEP_VOTE),
   informed: () => {
     const tracker = new InformedTracker();
     let read = 0;

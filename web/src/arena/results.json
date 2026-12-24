@@ -2,7 +2,7 @@
   "tool": {
     "script": "web/scripts/measure-arena.mjs",
     "date": "2026-12-24",
-    "networkSha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
+    "networkSha256": "61d510f42f5599746d8b8a37f25f2cde13802698b787674227dc65bd366dabab",
     "puzzlesSha256": "c7b53328e217a32c4cf8d2217b7c3e8293a2585e86b963972203d134c220eac1",
     "onnxruntime": "1.31.1",
     "node": "v22.24.0",
@@ -11,34 +11,34 @@
   "puzzlesPerSet": 100,
   "results": {
     "easy": {
-      "search": { "solved": 100, "medianMs": 0.051 },
-      "techniques": { "solved": 100, "medianMs": 0.11 },
-      "network": { "solved": 100, "medianMs": 68 }
+      "search": { "solved": 100, "medianMs": 0.069 },
+      "techniques": { "solved": 100, "medianMs": 0.076 },
+      "network": { "solved": 100, "medianMs": 240 }
     },
     "easy-plus": {
-      "search": { "solved": 100, "medianMs": 0.05 },
+      "search": { "solved": 100, "medianMs": 0.059 },
       "techniques": { "solved": 100, "medianMs": 0.11 },
-      "network": { "solved": 50, "medianMs": 530 }
+      "network": { "solved": 100, "medianMs": 340 }
     },
     "medium": {
-      "search": { "solved": 100, "medianMs": 0.064 },
-      "techniques": { "solved": 100, "medianMs": 0.21 },
-      "network": { "solved": 43, "medianMs": 540 }
+      "search": { "solved": 100, "medianMs": 0.09 },
+      "techniques": { "solved": 100, "medianMs": 0.18 },
+      "network": { "solved": 100, "medianMs": 250 }
     },
     "hard": {
-      "search": { "solved": 100, "medianMs": 0.088 },
-      "techniques": { "solved": 100, "medianMs": 0.26 },
-      "network": { "solved": 27, "medianMs": 530 }
+      "search": { "solved": 100, "medianMs": 0.087 },
+      "techniques": { "solved": 100, "medianMs": 0.34 },
+      "network": { "solved": 100, "medianMs": 260 }
     },
     "expert": {
-      "search": { "solved": 100, "medianMs": 0.12 },
+      "search": { "solved": 100, "medianMs": 0.11 },
       "techniques": { "solved": 100, "medianMs": 0.58 },
-      "network": { "solved": 26, "medianMs": 550 }
+      "network": { "solved": 100, "medianMs": 300 }
     },
     "extreme": {
-      "search": { "solved": 100, "medianMs": 0.75 },
-      "techniques": { "solved": 8, "medianMs": 0.14 },
-      "network": { "solved": 9, "medianMs": 540 }
+      "search": { "solved": 100, "medianMs": 1.2 },
+      "techniques": { "solved": 8, "medianMs": 0.21 },
+      "network": { "solved": 80, "medianMs": 1300 }
     }
   }
 }

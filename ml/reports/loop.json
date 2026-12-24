@@ -3,7 +3,7 @@
   "warning": "Simulated players, NOT real player data.",
   "stamp": {
     "tool": "web/scripts/measure-loop.mjs",
-    "codeSha256": "bb8bf78bc87fc3da28e41bbe9ba7a7c116e699e367b922c9300a12b668798a75",
+    "codeSha256": "c64fcd7e15384a528324e095ef9a19d6b6bdad89f0bb33af6c39669d5e1fdaba",
     "node": "v22.24.0",
     "settings": { "players": 1000, "games": 30, "target": 0.85, "puzzlesPerLevel": 40 }
   },
@@ -1217,6 +1217,400 @@
               "errorMet": { "value": 0.0359, "low": 0.0345, "high": 0.0374 },
               "errorUnmet": { "value": 0.1379, "low": 0.1323, "high": 0.1437 },
               "met": { "value": 3.2649, "low": 3.179, "high": 3.3496 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "steady",
+      "picker": "smallest-step",
+      "groups": {
+        "all": {
+          "players": 1000,
+          "everHard": { "value": 0.041, "low": 0.029, "high": 0.053 },
+          "games": {
+            "1": {
+              "success": { "value": 0.7857, "low": 0.7758, "high": 0.795 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1237, "low": 0.1163, "high": 0.1315 },
+              "bestOffTarget": { "value": 0.0672, "low": 0.0619, "high": 0.073 },
+              "easierThanBest": { "value": 0.296, "low": 0.271, "high": 0.324 },
+              "harderThanBest": { "value": 0.504, "low": 0.474, "high": 0.533 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1184, "low": 0.1116, "high": 0.1263 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.1658, "low": 0.1605, "high": 0.1721 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.8147, "low": 0.8074, "high": 0.8223 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0913, "low": 0.0858, "high": 0.0973 },
+              "bestOffTarget": { "value": 0.067, "low": 0.0615, "high": 0.0728 },
+              "easierThanBest": { "value": 0.275, "low": 0.249, "high": 0.303 },
+              "harderThanBest": { "value": 0.153, "low": 0.131, "high": 0.176 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0632, "low": 0.0602, "high": 0.0668 },
+              "errorMet": { "value": 0.06, "low": 0.0574, "high": 0.0631 },
+              "errorUnmet": { "value": 0.1329, "low": 0.1295, "high": 0.1366 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.816, "low": 0.8093, "high": 0.8233 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0855, "low": 0.0801, "high": 0.0912 },
+              "bestOffTarget": { "value": 0.0672, "low": 0.0619, "high": 0.073 },
+              "easierThanBest": { "value": 0.249, "low": 0.225, "high": 0.277 },
+              "harderThanBest": { "value": 0.118, "low": 0.097, "high": 0.139 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0444, "low": 0.0419, "high": 0.0472 },
+              "errorMet": { "value": 0.0545, "low": 0.0521, "high": 0.0572 },
+              "errorUnmet": { "value": 0.128, "low": 0.125, "high": 0.1315 },
+              "met": { "value": 2.347, "low": 2.31, "high": 2.382 }
+            },
+            "10": {
+              "success": { "value": 0.821, "low": 0.8139, "high": 0.8283 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0835, "low": 0.0782, "high": 0.0895 },
+              "bestOffTarget": { "value": 0.067, "low": 0.0617, "high": 0.0729 },
+              "easierThanBest": { "value": 0.263, "low": 0.238, "high": 0.29 },
+              "harderThanBest": { "value": 0.087, "low": 0.069, "high": 0.106 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0357, "low": 0.0335, "high": 0.0379 },
+              "errorMet": { "value": 0.0516, "low": 0.0492, "high": 0.054 },
+              "errorUnmet": { "value": 0.1261, "low": 0.1233, "high": 0.1294 },
+              "met": { "value": 2.498, "low": 2.454, "high": 2.544 }
+            },
+            "30": {
+              "success": { "value": 0.8243, "low": 0.8169, "high": 0.8314 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0793, "low": 0.0738, "high": 0.0848 },
+              "bestOffTarget": { "value": 0.0669, "low": 0.0615, "high": 0.0725 },
+              "easierThanBest": { "value": 0.26, "low": 0.232, "high": 0.287 },
+              "harderThanBest": { "value": 0.047, "low": 0.035, "high": 0.06 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.026, "low": 0.0246, "high": 0.0277 },
+              "errorMet": { "value": 0.0483, "low": 0.046, "high": 0.0507 },
+              "errorUnmet": { "value": 0.1234, "low": 0.1206, "high": 0.1266 },
+              "met": { "value": 2.692, "low": 2.633, "high": 2.751 }
+            },
+            "21-30": {
+              "success": { "value": 0.8227, "low": 0.816, "high": 0.8296 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0801, "low": 0.0746, "high": 0.0857 },
+              "bestOffTarget": { "value": 0.0671, "low": 0.0616, "high": 0.0729 },
+              "easierThanBest": { "value": 0.2534, "low": 0.2301, "high": 0.2757 },
+              "harderThanBest": { "value": 0.0575, "low": 0.0467, "high": 0.0689 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0281, "low": 0.0269, "high": 0.0294 },
+              "errorMet": { "value": 0.0485, "low": 0.0464, "high": 0.0511 },
+              "errorUnmet": { "value": 0.1237, "low": 0.1211, "high": 0.1269 },
+              "met": { "value": 2.6606, "low": 2.6057, "high": 2.7163 }
+            },
+            "1-30": {
+              "success": { "value": 0.8192, "low": 0.8124, "high": 0.8262 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0839, "low": 0.0785, "high": 0.0897 },
+              "bestOffTarget": { "value": 0.0671, "low": 0.0618, "high": 0.073 },
+              "easierThanBest": { "value": 0.2574, "low": 0.2362, "high": 0.2786 },
+              "harderThanBest": { "value": 0.093, "low": 0.0823, "high": 0.1036 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0374, "low": 0.0362, "high": 0.0386 },
+              "errorMet": { "value": 0.0509, "low": 0.0487, "high": 0.0533 },
+              "errorUnmet": { "value": 0.127, "low": 0.1242, "high": 0.1302 },
+              "met": { "value": 2.4479, "low": 2.4045, "high": 2.4913 }
+            }
+          }
+        },
+        "weakest": {
+          "players": 340,
+          "everHard": { "value": 0, "low": 0, "high": 0 },
+          "games": {
+            "1": {
+              "success": { "value": 0.6163, "low": 0.6004, "high": 0.6314 },
+              "successTrying": null,
+              "offTarget": { "value": 0.2343, "low": 0.2198, "high": 0.25 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.9706, "low": 0.9529, "high": 0.9882 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.2122, "low": 0.1974, "high": 0.2287 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.2278, "low": 0.2181, "high": 0.2385 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.7097, "low": 0.6953, "high": 0.7237 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1464, "low": 0.1337, "high": 0.1602 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0029, "low": 0, "high": 0.0088 },
+              "harderThanBest": { "value": 0.1118, "low": 0.0794, "high": 0.1471 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0654, "low": 0.0591, "high": 0.0717 },
+              "errorMet": { "value": 0.0913, "low": 0.0857, "high": 0.0975 },
+              "errorUnmet": { "value": 0.1332, "low": 0.1279, "high": 0.1393 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.7158, "low": 0.7011, "high": 0.7296 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1414, "low": 0.1288, "high": 0.1554 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0059, "low": 0, "high": 0.0147 },
+              "harderThanBest": { "value": 0.0706, "low": 0.0412, "high": 0.1 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.038, "low": 0.0334, "high": 0.0428 },
+              "errorMet": { "value": 0.0777, "low": 0.0725, "high": 0.0834 },
+              "errorUnmet": { "value": 0.1304, "low": 0.1248, "high": 0.136 },
+              "met": { "value": 2.0029, "low": 2, "high": 2.0118 }
+            },
+            "10": {
+              "success": { "value": 0.7221, "low": 0.7067, "high": 0.7367 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1367, "low": 0.1242, "high": 0.1509 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0118, "low": 0.0029, "high": 0.0265 },
+              "harderThanBest": { "value": 0.0353, "low": 0.0176, "high": 0.0559 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0267, "low": 0.0241, "high": 0.0296 },
+              "errorMet": { "value": 0.0732, "low": 0.0679, "high": 0.0786 },
+              "errorUnmet": { "value": 0.1297, "low": 0.1245, "high": 0.1354 },
+              "met": { "value": 2.0118, "low": 2.0029, "high": 2.0235 }
+            },
+            "30": {
+              "success": { "value": 0.7247, "low": 0.7096, "high": 0.7394 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1355, "low": 0.1231, "high": 0.1493 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0147, "low": 0.0029, "high": 0.0294 },
+              "harderThanBest": { "value": 0.0235, "low": 0.0088, "high": 0.0412 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0222, "low": 0.0202, "high": 0.0245 },
+              "errorMet": { "value": 0.0706, "low": 0.0653, "high": 0.0759 },
+              "errorUnmet": { "value": 0.1298, "low": 0.1248, "high": 0.1352 },
+              "met": { "value": 2.0206, "low": 2.0059, "high": 2.0382 }
+            },
+            "21-30": {
+              "success": { "value": 0.7228, "low": 0.7077, "high": 0.7366 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1367, "low": 0.1244, "high": 0.1511 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0112, "low": 0.0024, "high": 0.0229 },
+              "harderThanBest": { "value": 0.03, "low": 0.0168, "high": 0.0456 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0229, "low": 0.0213, "high": 0.0245 },
+              "errorMet": { "value": 0.0707, "low": 0.0656, "high": 0.076 },
+              "errorUnmet": { "value": 0.1301, "low": 0.1248, "high": 0.1359 },
+              "met": { "value": 2.0179, "low": 2.0059, "high": 2.0335 }
+            },
+            "1-30": {
+              "success": { "value": 0.7165, "low": 0.7017, "high": 0.7302 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1416, "low": 0.1293, "high": 0.1557 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0.0092, "low": 0.0019, "high": 0.019 },
+              "harderThanBest": { "value": 0.0761, "low": 0.062, "high": 0.0917 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0345, "low": 0.033, "high": 0.0364 },
+              "errorMet": { "value": 0.0733, "low": 0.0682, "high": 0.0787 },
+              "errorUnmet": { "value": 0.1335, "low": 0.1283, "high": 0.1389 },
+              "met": { "value": 1.946, "low": 1.9375, "high": 1.9577 }
+            }
+          }
+        },
+        "middle": {
+          "players": 338,
+          "everHard": { "value": 0, "low": 0, "high": 0 },
+          "games": {
+            "1": {
+              "success": { "value": 0.8244, "low": 0.8165, "high": 0.8329 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0562, "low": 0.0497, "high": 0.0623 },
+              "bestOffTarget": { "value": 0.0352, "low": 0.0317, "high": 0.0389 },
+              "easierThanBest": { "value": 0.1183, "low": 0.0828, "high": 0.1509 },
+              "harderThanBest": { "value": 0.4675, "low": 0.4172, "high": 0.5237 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0567, "low": 0.0509, "high": 0.0622 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.0884, "low": 0.0857, "high": 0.0909 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.834, "low": 0.8257, "high": 0.8424 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0549, "low": 0.049, "high": 0.0607 },
+              "bestOffTarget": { "value": 0.0353, "low": 0.0318, "high": 0.039 },
+              "easierThanBest": { "value": 0.1716, "low": 0.1302, "high": 0.2101 },
+              "harderThanBest": { "value": 0.2574, "low": 0.213, "high": 0.3018 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0549, "low": 0.0494, "high": 0.0604 },
+              "errorMet": { "value": 0.0502, "low": 0.0465, "high": 0.0539 },
+              "errorUnmet": { "value": 0.1024, "low": 0.0989, "high": 0.106 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.8394, "low": 0.8322, "high": 0.8463 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0492, "low": 0.0446, "high": 0.0543 },
+              "bestOffTarget": { "value": 0.0358, "low": 0.0325, "high": 0.0395 },
+              "easierThanBest": { "value": 0.1627, "low": 0.1272, "high": 0.2041 },
+              "harderThanBest": { "value": 0.216, "low": 0.1746, "high": 0.2633 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0417, "low": 0.0373, "high": 0.0458 },
+              "errorMet": { "value": 0.0451, "low": 0.042, "high": 0.0483 },
+              "errorUnmet": { "value": 0.1014, "low": 0.098, "high": 0.1052 },
+              "met": { "value": 2.1893, "low": 2.1479, "high": 2.2337 }
+            },
+            "10": {
+              "success": { "value": 0.8467, "low": 0.8396, "high": 0.8533 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0475, "low": 0.0428, "high": 0.0527 },
+              "bestOffTarget": { "value": 0.0353, "low": 0.0317, "high": 0.039 },
+              "easierThanBest": { "value": 0.1923, "low": 0.1509, "high": 0.2337 },
+              "harderThanBest": { "value": 0.145, "low": 0.1124, "high": 0.1834 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0331, "low": 0.0293, "high": 0.0373 },
+              "errorMet": { "value": 0.041, "low": 0.0376, "high": 0.0441 },
+              "errorUnmet": { "value": 0.1025, "low": 0.099, "high": 0.1063 },
+              "met": { "value": 2.2929, "low": 2.2367, "high": 2.3491 }
+            },
+            "30": {
+              "success": { "value": 0.8585, "low": 0.8524, "high": 0.8643 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0431, "low": 0.0393, "high": 0.0471 },
+              "bestOffTarget": { "value": 0.0348, "low": 0.0314, "high": 0.0385 },
+              "easierThanBest": { "value": 0.213, "low": 0.1716, "high": 0.2574 },
+              "harderThanBest": { "value": 0.071, "low": 0.0444, "high": 0.1006 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0222, "low": 0.0197, "high": 0.0246 },
+              "errorMet": { "value": 0.039, "low": 0.0358, "high": 0.0422 },
+              "errorUnmet": { "value": 0.1032, "low": 0.0997, "high": 0.1069 },
+              "met": { "value": 2.426, "low": 2.358, "high": 2.4911 }
+            },
+            "21-30": {
+              "success": { "value": 0.8568, "low": 0.851, "high": 0.8624 },
+              "successTrying": null,
+              "offTarget": { "value": 0.043, "low": 0.0395, "high": 0.0469 },
+              "bestOffTarget": { "value": 0.0351, "low": 0.0316, "high": 0.0386 },
+              "easierThanBest": { "value": 0.2083, "low": 0.1746, "high": 0.2426 },
+              "harderThanBest": { "value": 0.0817, "low": 0.0598, "high": 0.1056 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0235, "low": 0.0215, "high": 0.0255 },
+              "errorMet": { "value": 0.0384, "low": 0.0353, "high": 0.0413 },
+              "errorUnmet": { "value": 0.1033, "low": 0.0997, "high": 0.1068 },
+              "met": { "value": 2.4018, "low": 2.3391, "high": 2.4657 }
+            },
+            "1-30": {
+              "success": { "value": 0.849, "low": 0.8437, "high": 0.8542 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0463, "low": 0.0424, "high": 0.0503 },
+              "bestOffTarget": { "value": 0.0353, "low": 0.0318, "high": 0.0389 },
+              "easierThanBest": { "value": 0.1867, "low": 0.1576, "high": 0.2161 },
+              "harderThanBest": { "value": 0.1366, "low": 0.1155, "high": 0.1585 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0313, "low": 0.0294, "high": 0.0334 },
+              "errorMet": { "value": 0.0409, "low": 0.0381, "high": 0.0436 },
+              "errorUnmet": { "value": 0.1022, "low": 0.0989, "high": 0.1057 },
+              "met": { "value": 2.2414, "low": 2.191, "high": 2.2948 }
+            }
+          }
+        },
+        "strongest": {
+          "players": 322,
+          "everHard": { "value": 0.1273, "low": 0.0932, "high": 0.1615 },
+          "games": {
+            "1": {
+              "success": { "value": 0.9239, "low": 0.9194, "high": 0.9282 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0778, "low": 0.0738, "high": 0.0816 },
+              "bestOffTarget": { "value": 0.0295, "low": 0.0271, "high": 0.0318 },
+              "easierThanBest": { "value": 0.795, "low": 0.7516, "high": 0.8354 },
+              "harderThanBest": { "value": 0.0497, "low": 0.028, "high": 0.0714 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0841, "low": 0.0802, "high": 0.0877 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.1816, "low": 0.1736, "high": 0.1883 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.9053, "low": 0.8995, "high": 0.9111 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0711, "low": 0.067, "high": 0.0751 },
+              "bestOffTarget": { "value": 0.0289, "low": 0.0263, "high": 0.0311 },
+              "easierThanBest": { "value": 0.6708, "low": 0.6211, "high": 0.7205 },
+              "harderThanBest": { "value": 0.087, "low": 0.0621, "high": 0.1211 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0696, "low": 0.0642, "high": 0.0745 },
+              "errorMet": { "value": 0.0371, "low": 0.0346, "high": 0.04 },
+              "errorUnmet": { "value": 0.1646, "low": 0.1578, "high": 0.1718 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.8973, "low": 0.8914, "high": 0.9026 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0645, "low": 0.0609, "high": 0.0681 },
+              "bestOffTarget": { "value": 0.029, "low": 0.0265, "high": 0.0313 },
+              "easierThanBest": { "value": 0.5963, "low": 0.5435, "high": 0.646 },
+              "harderThanBest": { "value": 0.0652, "low": 0.0404, "high": 0.0932 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0542, "low": 0.0499, "high": 0.0582 },
+              "errorMet": { "value": 0.0401, "low": 0.0373, "high": 0.0427 },
+              "errorUnmet": { "value": 0.1534, "low": 0.147, "high": 0.16 },
+              "met": { "value": 2.8758, "low": 2.7981, "high": 2.9565 }
+            },
+            "10": {
+              "success": { "value": 0.8984, "low": 0.8926, "high": 0.9043 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0651, "low": 0.0616, "high": 0.0686 },
+              "bestOffTarget": { "value": 0.029, "low": 0.0263, "high": 0.0313 },
+              "easierThanBest": { "value": 0.6025, "low": 0.5497, "high": 0.6522 },
+              "harderThanBest": { "value": 0.0807, "low": 0.0497, "high": 0.1118 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0478, "low": 0.0435, "high": 0.0518 },
+              "errorMet": { "value": 0.04, "low": 0.0375, "high": 0.0425 },
+              "errorUnmet": { "value": 0.147, "low": 0.1412, "high": 0.1531 },
+              "met": { "value": 3.2267, "low": 3.146, "high": 3.3106 }
+            },
+            "30": {
+              "success": { "value": 0.8934, "low": 0.8883, "high": 0.899 },
+              "successTrying": null,
+              "offTarget": { "value": 0.058, "low": 0.0547, "high": 0.0612 },
+              "bestOffTarget": { "value": 0.0289, "low": 0.0264, "high": 0.0313 },
+              "easierThanBest": { "value": 0.5683, "low": 0.5124, "high": 0.6211 },
+              "harderThanBest": { "value": 0.0466, "low": 0.0248, "high": 0.0683 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0341, "low": 0.0309, "high": 0.0372 },
+              "errorMet": { "value": 0.0344, "low": 0.0321, "high": 0.0368 },
+              "errorUnmet": { "value": 0.1377, "low": 0.1323, "high": 0.1434 },
+              "met": { "value": 3.6801, "low": 3.5683, "high": 3.7919 }
+            },
+            "21-30": {
+              "success": { "value": 0.8926, "low": 0.8877, "high": 0.8976 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0593, "low": 0.0562, "high": 0.0623 },
+              "bestOffTarget": { "value": 0.0292, "low": 0.0272, "high": 0.0312 },
+              "easierThanBest": { "value": 0.5565, "low": 0.5127, "high": 0.5975 },
+              "harderThanBest": { "value": 0.0612, "low": 0.0447, "high": 0.0814 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0383, "low": 0.0356, "high": 0.0411 },
+              "errorMet": { "value": 0.0358, "low": 0.0334, "high": 0.0382 },
+              "errorUnmet": { "value": 0.1385, "low": 0.133, "high": 0.1442 },
+              "met": { "value": 3.6109, "low": 3.5047, "high": 3.7152 }
+            },
+            "1-30": {
+              "success": { "value": 0.8963, "low": 0.8917, "high": 0.9006 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0626, "low": 0.0596, "high": 0.0653 },
+              "bestOffTarget": { "value": 0.0292, "low": 0.0272, "high": 0.0311 },
+              "easierThanBest": { "value": 0.5936, "low": 0.5542, "high": 0.6312 },
+              "harderThanBest": { "value": 0.0652, "low": 0.0493, "high": 0.0822 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0468, "low": 0.0443, "high": 0.0492 },
+              "errorMet": { "value": 0.0377, "low": 0.0357, "high": 0.0398 },
+              "errorUnmet": { "value": 0.146, "low": 0.1404, "high": 0.152 },
+              "met": { "value": 3.1947, "low": 3.1134, "high": 3.278 }
             }
           }
         }
@@ -3194,6 +3588,400 @@
     },
     {
       "kind": "learning",
+      "picker": "smallest-step",
+      "groups": {
+        "all": {
+          "players": 1000,
+          "everHard": { "value": 0.553, "low": 0.525, "high": 0.583 },
+          "games": {
+            "1": {
+              "success": { "value": 0.7857, "low": 0.7758, "high": 0.795 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1237, "low": 0.1163, "high": 0.1315 },
+              "bestOffTarget": { "value": 0.0672, "low": 0.0619, "high": 0.073 },
+              "easierThanBest": { "value": 0.296, "low": 0.271, "high": 0.324 },
+              "harderThanBest": { "value": 0.504, "low": 0.474, "high": 0.533 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1184, "low": 0.1116, "high": 0.1263 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.1658, "low": 0.1605, "high": 0.1721 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.877, "low": 0.8716, "high": 0.8824 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0755, "low": 0.0723, "high": 0.0792 },
+              "bestOffTarget": { "value": 0.0458, "low": 0.0433, "high": 0.0485 },
+              "easierThanBest": { "value": 0.399, "low": 0.369, "high": 0.429 },
+              "harderThanBest": { "value": 0.074, "low": 0.058, "high": 0.09 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1041, "low": 0.0993, "high": 0.1089 },
+              "errorMet": { "value": 0.0846, "low": 0.0808, "high": 0.0884 },
+              "errorUnmet": { "value": 0.1329, "low": 0.1295, "high": 0.1366 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.8195, "low": 0.8108, "high": 0.8271 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1044, "low": 0.0985, "high": 0.1107 },
+              "bestOffTarget": { "value": 0.0619, "low": 0.059, "high": 0.0648 },
+              "easierThanBest": { "value": 0.226, "low": 0.202, "high": 0.25 },
+              "harderThanBest": { "value": 0.258, "low": 0.232, "high": 0.287 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0949, "low": 0.0894, "high": 0.1006 },
+              "errorMet": { "value": 0.0783, "low": 0.0748, "high": 0.082 },
+              "errorUnmet": { "value": 0.1642, "low": 0.1592, "high": 0.1697 },
+              "met": { "value": 2.537, "low": 2.495, "high": 2.58 }
+            },
+            "10": {
+              "success": { "value": 0.7832, "low": 0.7732, "high": 0.7929 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1237, "low": 0.1163, "high": 0.1315 },
+              "bestOffTarget": { "value": 0.061, "low": 0.058, "high": 0.0644 },
+              "easierThanBest": { "value": 0.195, "low": 0.171, "high": 0.218 },
+              "harderThanBest": { "value": 0.32, "low": 0.295, "high": 0.348 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1043, "low": 0.0975, "high": 0.1115 },
+              "errorMet": { "value": 0.0737, "low": 0.0704, "high": 0.0773 },
+              "errorUnmet": { "value": 0.1906, "low": 0.1842, "high": 0.1973 },
+              "met": { "value": 3.263, "low": 3.214, "high": 3.312 }
+            },
+            "30": {
+              "success": { "value": 0.8172, "low": 0.8092, "high": 0.8261 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0991, "low": 0.093, "high": 0.1055 },
+              "bestOffTarget": { "value": 0.0552, "low": 0.0527, "high": 0.0581 },
+              "easierThanBest": { "value": 0.116, "low": 0.097, "high": 0.137 },
+              "harderThanBest": { "value": 0.235, "low": 0.209, "high": 0.261 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.068, "low": 0.0627, "high": 0.0731 },
+              "errorMet": { "value": 0.087, "low": 0.0827, "high": 0.0914 },
+              "errorUnmet": { "value": 0.2538, "low": 0.2457, "high": 0.2619 },
+              "met": { "value": 4.743, "low": 4.692, "high": 4.799 }
+            },
+            "21-30": {
+              "success": { "value": 0.8122, "low": 0.8076, "high": 0.8172 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0999, "low": 0.0957, "high": 0.1045 },
+              "bestOffTarget": { "value": 0.0557, "low": 0.0531, "high": 0.0587 },
+              "easierThanBest": { "value": 0.1248, "low": 0.1104, "high": 0.1409 },
+              "harderThanBest": { "value": 0.246, "low": 0.2305, "high": 0.2614 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.071, "low": 0.0681, "high": 0.0739 },
+              "errorMet": { "value": 0.085, "low": 0.0808, "high": 0.0895 },
+              "errorUnmet": { "value": 0.2438, "low": 0.2361, "high": 0.2516 },
+              "met": { "value": 4.4734, "low": 4.4298, "high": 4.523 }
+            },
+            "1-30": {
+              "success": { "value": 0.8085, "low": 0.8041, "high": 0.8128 },
+              "successTrying": null,
+              "offTarget": { "value": 0.106, "low": 0.1022, "high": 0.1101 },
+              "bestOffTarget": { "value": 0.058, "low": 0.0555, "high": 0.0607 },
+              "easierThanBest": { "value": 0.1789, "low": 0.1649, "high": 0.1937 },
+              "harderThanBest": { "value": 0.269, "low": 0.2563, "high": 0.2817 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0864, "low": 0.0835, "high": 0.0894 },
+              "errorMet": { "value": 0.0808, "low": 0.0775, "high": 0.0847 },
+              "errorUnmet": { "value": 0.208, "low": 0.2016, "high": 0.2146 },
+              "met": { "value": 3.5546, "low": 3.5191, "high": 3.5915 }
+            }
+          }
+        },
+        "weakest": {
+          "players": 340,
+          "everHard": { "value": 0.2853, "low": 0.2412, "high": 0.3382 },
+          "games": {
+            "1": {
+              "success": { "value": 0.6163, "low": 0.6004, "high": 0.6314 },
+              "successTrying": null,
+              "offTarget": { "value": 0.2343, "low": 0.2198, "high": 0.25 },
+              "bestOffTarget": { "value": 0.1347, "low": 0.1222, "high": 0.1488 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.9706, "low": 0.9529, "high": 0.9882 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.2122, "low": 0.1974, "high": 0.2287 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.2278, "low": 0.2181, "high": 0.2385 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.8454, "low": 0.8347, "high": 0.8552 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0756, "low": 0.0692, "high": 0.0823 },
+              "bestOffTarget": { "value": 0.0639, "low": 0.0589, "high": 0.0697 },
+              "easierThanBest": { "value": 0.1324, "low": 0.1, "high": 0.1676 },
+              "harderThanBest": { "value": 0.0618, "low": 0.0382, "high": 0.0882 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1579, "low": 0.1495, "high": 0.1665 },
+              "errorMet": { "value": 0.1357, "low": 0.1289, "high": 0.1429 },
+              "errorUnmet": { "value": 0.1332, "low": 0.1279, "high": 0.1393 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.7528, "low": 0.7325, "high": 0.7721 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1665, "low": 0.1542, "high": 0.179 },
+              "bestOffTarget": { "value": 0.1072, "low": 0.1025, "high": 0.1118 },
+              "easierThanBest": { "value": 0.0471, "low": 0.0265, "high": 0.0706 },
+              "harderThanBest": { "value": 0.3941, "low": 0.3412, "high": 0.4471 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1562, "low": 0.1438, "high": 0.1687 },
+              "errorMet": { "value": 0.1289, "low": 0.1218, "high": 0.1364 },
+              "errorUnmet": { "value": 0.2491, "low": 0.2412, "high": 0.2572 },
+              "met": { "value": 2.0412, "low": 2.0235, "high": 2.0647 }
+            },
+            "10": {
+              "success": { "value": 0.6859, "low": 0.6634, "high": 0.7076 },
+              "successTrying": null,
+              "offTarget": { "value": 0.211, "low": 0.1937, "high": 0.2289 },
+              "bestOffTarget": { "value": 0.1049, "low": 0.0996, "high": 0.1105 },
+              "easierThanBest": { "value": 0.0353, "low": 0.0176, "high": 0.0559 },
+              "harderThanBest": { "value": 0.5147, "low": 0.4618, "high": 0.5647 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1773, "low": 0.162, "high": 0.1934 },
+              "errorMet": { "value": 0.121, "low": 0.1141, "high": 0.1283 },
+              "errorUnmet": { "value": 0.3124, "low": 0.3034, "high": 0.3214 },
+              "met": { "value": 2.5941, "low": 2.5265, "high": 2.6618 }
+            },
+            "30": {
+              "success": { "value": 0.7842, "low": 0.7657, "high": 0.8042 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1401, "low": 0.1265, "high": 0.155 },
+              "bestOffTarget": { "value": 0.0809, "low": 0.0754, "high": 0.0869 },
+              "easierThanBest": { "value": 0.0265, "low": 0.0118, "high": 0.0441 },
+              "harderThanBest": { "value": 0.2706, "low": 0.2265, "high": 0.3147 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0877, "low": 0.0756, "high": 0.1005 },
+              "errorMet": { "value": 0.1622, "low": 0.1545, "high": 0.1708 },
+              "errorUnmet": { "value": 0.4158, "low": 0.4073, "high": 0.4246 },
+              "met": { "value": 4.1265, "low": 4.0618, "high": 4.2 }
+            },
+            "21-30": {
+              "success": { "value": 0.7679, "low": 0.7583, "high": 0.7787 },
+              "successTrying": null,
+              "offTarget": { "value": 0.149, "low": 0.141, "high": 0.1576 },
+              "bestOffTarget": { "value": 0.0843, "low": 0.079, "high": 0.0901 },
+              "easierThanBest": { "value": 0.0279, "low": 0.0162, "high": 0.0415 },
+              "harderThanBest": { "value": 0.3241, "low": 0.2929, "high": 0.3535 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0998, "low": 0.0933, "high": 0.1061 },
+              "errorMet": { "value": 0.1594, "low": 0.1522, "high": 0.1678 },
+              "errorUnmet": { "value": 0.4014, "low": 0.3932, "high": 0.4102 },
+              "met": { "value": 3.9215, "low": 3.8671, "high": 3.9818 }
+            },
+            "1-30": {
+              "success": { "value": 0.7462, "low": 0.7398, "high": 0.7527 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1652, "low": 0.1579, "high": 0.1729 },
+              "bestOffTarget": { "value": 0.0943, "low": 0.0897, "high": 0.0992 },
+              "easierThanBest": { "value": 0.0368, "low": 0.0287, "high": 0.0463 },
+              "harderThanBest": { "value": 0.392, "low": 0.3706, "high": 0.4126 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1336, "low": 0.1281, "high": 0.1395 },
+              "errorMet": { "value": 0.1434, "low": 0.1369, "high": 0.1508 },
+              "errorUnmet": { "value": 0.3337, "low": 0.3258, "high": 0.3419 },
+              "met": { "value": 3.0494, "low": 3.0099, "high": 3.0896 }
+            }
+          }
+        },
+        "middle": {
+          "players": 338,
+          "everHard": { "value": 0.5266, "low": 0.4763, "high": 0.5828 },
+          "games": {
+            "1": {
+              "success": { "value": 0.8244, "low": 0.8165, "high": 0.8329 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0562, "low": 0.0497, "high": 0.0623 },
+              "bestOffTarget": { "value": 0.0352, "low": 0.0317, "high": 0.0389 },
+              "easierThanBest": { "value": 0.1183, "low": 0.0828, "high": 0.1509 },
+              "harderThanBest": { "value": 0.4675, "low": 0.4172, "high": 0.5237 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0567, "low": 0.0509, "high": 0.0622 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.0884, "low": 0.0857, "high": 0.0909 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.8724, "low": 0.8631, "high": 0.882 },
+              "successTrying": null,
+              "offTarget": { "value": 0.071, "low": 0.0658, "high": 0.0764 },
+              "bestOffTarget": { "value": 0.0426, "low": 0.0393, "high": 0.046 },
+              "easierThanBest": { "value": 0.3698, "low": 0.3166, "high": 0.4231 },
+              "harderThanBest": { "value": 0.1006, "low": 0.068, "high": 0.1331 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0797, "low": 0.0734, "high": 0.0862 },
+              "errorMet": { "value": 0.0682, "low": 0.0638, "high": 0.0726 },
+              "errorUnmet": { "value": 0.1024, "low": 0.0989, "high": 0.106 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.8233, "low": 0.8131, "high": 0.834 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0777, "low": 0.071, "high": 0.0847 },
+              "bestOffTarget": { "value": 0.0462, "low": 0.0421, "high": 0.0504 },
+              "easierThanBest": { "value": 0.1243, "low": 0.0888, "high": 0.1627 },
+              "harderThanBest": { "value": 0.2899, "low": 0.2396, "high": 0.3402 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0653, "low": 0.0594, "high": 0.0714 },
+              "errorMet": { "value": 0.0594, "low": 0.0563, "high": 0.0629 },
+              "errorUnmet": { "value": 0.1137, "low": 0.1095, "high": 0.1178 },
+              "met": { "value": 2.4467, "low": 2.3787, "high": 2.5089 }
+            },
+            "10": {
+              "success": { "value": 0.801, "low": 0.7895, "high": 0.813 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0912, "low": 0.0826, "high": 0.1006 },
+              "bestOffTarget": { "value": 0.0448, "low": 0.041, "high": 0.0487 },
+              "easierThanBest": { "value": 0.1095, "low": 0.0769, "high": 0.142 },
+              "harderThanBest": { "value": 0.358, "low": 0.3077, "high": 0.4083 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0731, "low": 0.0656, "high": 0.0812 },
+              "errorMet": { "value": 0.0592, "low": 0.0557, "high": 0.0627 },
+              "errorUnmet": { "value": 0.1477, "low": 0.1419, "high": 0.1532 },
+              "met": { "value": 3.3018, "low": 3.2278, "high": 3.3698 }
+            },
+            "30": {
+              "success": { "value": 0.8056, "low": 0.7925, "high": 0.8186 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0949, "low": 0.0847, "high": 0.105 },
+              "bestOffTarget": { "value": 0.0509, "low": 0.0472, "high": 0.0545 },
+              "easierThanBest": { "value": 0.0917, "low": 0.0621, "high": 0.1243 },
+              "harderThanBest": { "value": 0.2959, "low": 0.2515, "high": 0.3432 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0675, "low": 0.0589, "high": 0.0766 },
+              "errorMet": { "value": 0.0614, "low": 0.0581, "high": 0.0648 },
+              "errorUnmet": { "value": 0.228, "low": 0.2204, "high": 0.2353 },
+              "met": { "value": 4.6302, "low": 4.5562, "high": 4.716 }
+            },
+            "21-30": {
+              "success": { "value": 0.8081, "low": 0.8016, "high": 0.8145 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0884, "low": 0.0833, "high": 0.0941 },
+              "bestOffTarget": { "value": 0.0487, "low": 0.0457, "high": 0.052 },
+              "easierThanBest": { "value": 0.0846, "low": 0.0678, "high": 0.1038 },
+              "harderThanBest": { "value": 0.2784, "low": 0.2518, "high": 0.3053 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0634, "low": 0.0595, "high": 0.0677 },
+              "errorMet": { "value": 0.0586, "low": 0.0557, "high": 0.0619 },
+              "errorUnmet": { "value": 0.2152, "low": 0.208, "high": 0.2225 },
+              "met": { "value": 4.353, "low": 4.2962, "high": 4.4175 }
+            },
+            "1-30": {
+              "success": { "value": 0.8102, "low": 0.8057, "high": 0.8148 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0866, "low": 0.0827, "high": 0.0908 },
+              "bestOffTarget": { "value": 0.0465, "low": 0.0437, "high": 0.0493 },
+              "easierThanBest": { "value": 0.1077, "low": 0.0952, "high": 0.1214 },
+              "harderThanBest": { "value": 0.3052, "low": 0.2884, "high": 0.3234 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0681, "low": 0.065, "high": 0.0713 },
+              "errorMet": { "value": 0.0591, "low": 0.0568, "high": 0.0616 },
+              "errorUnmet": { "value": 0.1705, "low": 0.1651, "high": 0.1758 },
+              "met": { "value": 3.5044, "low": 3.4634, "high": 3.5476 }
+            }
+          }
+        },
+        "strongest": {
+          "players": 322,
+          "everHard": { "value": 0.8634, "low": 0.8261, "high": 0.9006 },
+          "games": {
+            "1": {
+              "success": { "value": 0.9239, "low": 0.9194, "high": 0.9282 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0778, "low": 0.0738, "high": 0.0816 },
+              "bestOffTarget": { "value": 0.0295, "low": 0.0271, "high": 0.0318 },
+              "easierThanBest": { "value": 0.795, "low": 0.7516, "high": 0.8354 },
+              "harderThanBest": { "value": 0.0497, "low": 0.028, "high": 0.0714 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0841, "low": 0.0802, "high": 0.0877 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.1816, "low": 0.1736, "high": 0.1883 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.9152, "low": 0.9091, "high": 0.9212 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0802, "low": 0.076, "high": 0.0843 },
+              "bestOffTarget": { "value": 0.0302, "low": 0.0277, "high": 0.0324 },
+              "easierThanBest": { "value": 0.7112, "low": 0.6646, "high": 0.7609 },
+              "harderThanBest": { "value": 0.059, "low": 0.0373, "high": 0.087 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0728, "low": 0.0677, "high": 0.0775 },
+              "errorMet": { "value": 0.0477, "low": 0.045, "high": 0.0508 },
+              "errorUnmet": { "value": 0.1646, "low": 0.1578, "high": 0.1718 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.8859, "low": 0.8785, "high": 0.8931 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0668, "low": 0.0623, "high": 0.0711 },
+              "bestOffTarget": { "value": 0.0306, "low": 0.0282, "high": 0.0331 },
+              "easierThanBest": { "value": 0.5217, "low": 0.4658, "high": 0.5683 },
+              "harderThanBest": { "value": 0.0807, "low": 0.0497, "high": 0.1118 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0612, "low": 0.0569, "high": 0.0657 },
+              "errorMet": { "value": 0.0447, "low": 0.0425, "high": 0.0469 },
+              "errorUnmet": { "value": 0.1275, "low": 0.1213, "high": 0.1337 },
+              "met": { "value": 3.1553, "low": 3.0839, "high": 3.236 }
+            },
+            "10": {
+              "success": { "value": 0.8673, "low": 0.8581, "high": 0.875 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0657, "low": 0.0609, "high": 0.071 },
+              "bestOffTarget": { "value": 0.0315, "low": 0.0288, "high": 0.0342 },
+              "easierThanBest": { "value": 0.4534, "low": 0.4006, "high": 0.5031 },
+              "harderThanBest": { "value": 0.0745, "low": 0.0466, "high": 0.1025 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.06, "low": 0.0556, "high": 0.0649 },
+              "errorMet": { "value": 0.0392, "low": 0.0375, "high": 0.041 },
+              "errorUnmet": { "value": 0.107, "low": 0.1026, "high": 0.1118 },
+              "met": { "value": 3.9286, "low": 3.8789, "high": 3.9783 }
+            },
+            "30": {
+              "success": { "value": 0.8643, "low": 0.8554, "high": 0.8722 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0603, "low": 0.0549, "high": 0.0664 },
+              "bestOffTarget": { "value": 0.0327, "low": 0.03, "high": 0.0356 },
+              "easierThanBest": { "value": 0.236, "low": 0.1894, "high": 0.2857 },
+              "harderThanBest": { "value": 0.1335, "low": 0.0994, "high": 0.1708 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0477, "low": 0.0431, "high": 0.0527 },
+              "errorMet": { "value": 0.0345, "low": 0.0328, "high": 0.0362 },
+              "errorUnmet": { "value": 0.1097, "low": 0.1052, "high": 0.1144 },
+              "met": { "value": 5.5124, "low": 5.4255, "high": 5.6025 }
+            },
+            "21-30": {
+              "success": { "value": 0.8633, "low": 0.8576, "high": 0.8686 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0602, "low": 0.057, "high": 0.0635 },
+              "bestOffTarget": { "value": 0.0328, "low": 0.0306, "high": 0.0353 },
+              "easierThanBest": { "value": 0.2693, "low": 0.2314, "high": 0.3047 },
+              "harderThanBest": { "value": 0.1295, "low": 0.1084, "high": 0.1519 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0487, "low": 0.0461, "high": 0.0514 },
+              "errorMet": { "value": 0.034, "low": 0.0326, "high": 0.0356 },
+              "errorUnmet": { "value": 0.1075, "low": 0.103, "high": 0.112 },
+              "met": { "value": 5.1826, "low": 5.0988, "high": 5.2658 }
+            },
+            "1-30": {
+              "success": { "value": 0.8726, "low": 0.8677, "high": 0.8772 },
+              "successTrying": null,
+              "offTarget": { "value": 0.0637, "low": 0.0612, "high": 0.0664 },
+              "bestOffTarget": { "value": 0.0316, "low": 0.0298, "high": 0.0336 },
+              "easierThanBest": { "value": 0.4036, "low": 0.3732, "high": 0.4346 },
+              "harderThanBest": { "value": 0.1011, "low": 0.0862, "high": 0.1177 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0557, "low": 0.0537, "high": 0.0578 },
+              "errorMet": { "value": 0.0376, "low": 0.0364, "high": 0.0389 },
+              "errorUnmet": { "value": 0.1146, "low": 0.1107, "high": 0.1189 },
+              "met": { "value": 4.1408, "low": 4.0872, "high": 4.196 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "learning",
       "picker": "game",
       "groups": {
         "all": {
@@ -3897,6 +4685,109 @@
     },
     {
       "kind": "all-or-nothing",
+      "picker": "smallest-step",
+      "groups": {
+        "all": {
+          "players": 1000,
+          "everHard": { "value": 0, "low": 0, "high": 0 },
+          "games": {
+            "1": {
+              "success": { "value": 0.8158, "low": 0.7978, "high": 0.8338 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1984, "low": 0.1858, "high": 0.2116 },
+              "bestOffTarget": { "value": 0.1368, "low": 0.128, "high": 0.1456 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 1, "low": 1, "high": 1 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1682, "low": 0.1572, "high": 0.1792 },
+              "errorMet": null,
+              "errorUnmet": { "value": 0.2855, "low": 0.2832, "high": 0.2881 },
+              "met": { "value": 0, "low": 0, "high": 0 }
+            },
+            "2": {
+              "success": { "value": 0.8728, "low": 0.8578, "high": 0.8863 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1566, "low": 0.1467, "high": 0.1676 },
+              "bestOffTarget": { "value": 0.1, "low": 0.1, "high": 0.1 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.833, "low": 0.81, "high": 0.855 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.1714, "low": 0.1586, "high": 0.1844 },
+              "errorMet": { "value": 0.0909, "low": 0.0823, "high": 0.0995 },
+              "errorUnmet": { "value": 0.3306, "low": 0.3278, "high": 0.3337 },
+              "met": { "value": 2, "low": 2, "high": 2 }
+            },
+            "5": {
+              "success": { "value": 0.9223, "low": 0.9133, "high": 0.9298 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1203, "low": 0.1148, "high": 0.1269 },
+              "bestOffTarget": { "value": 0.1, "low": 0.1, "high": 0.1 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.875, "low": 0.854, "high": 0.895 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0739, "low": 0.0677, "high": 0.0812 },
+              "errorMet": { "value": 0.0718, "low": 0.0675, "high": 0.0762 },
+              "errorUnmet": { "value": 0.3356, "low": 0.333, "high": 0.3382 },
+              "met": { "value": 2.655, "low": 2.618, "high": 2.69 }
+            },
+            "10": {
+              "success": { "value": 0.9388, "low": 0.9328, "high": 0.944 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1082, "low": 0.1044, "high": 0.1126 },
+              "bestOffTarget": { "value": 0.1, "low": 0.1, "high": 0.1 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.88, "low": 0.86, "high": 0.899 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.047, "low": 0.0428, "high": 0.0519 },
+              "errorMet": { "value": 0.0728, "low": 0.0686, "high": 0.0771 },
+              "errorUnmet": { "value": 0.3374, "low": 0.335, "high": 0.3398 },
+              "met": { "value": 2.977, "low": 2.946, "high": 3.008 }
+            },
+            "30": {
+              "success": { "value": 0.9485, "low": 0.9463, "high": 0.95 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1011, "low": 0.1, "high": 0.1027 },
+              "bestOffTarget": { "value": 0.1, "low": 0.1, "high": 0.1 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.867, "low": 0.846, "high": 0.887 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0161, "low": 0.0142, "high": 0.0185 },
+              "errorMet": { "value": 0.0569, "low": 0.0526, "high": 0.0611 },
+              "errorUnmet": { "value": 0.3348, "low": 0.3324, "high": 0.3374 },
+              "met": { "value": 3.219, "low": 3.192, "high": 3.245 }
+            },
+            "21-30": {
+              "success": { "value": 0.9484, "low": 0.9476, "high": 0.9491 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1012, "low": 0.1007, "high": 0.1018 },
+              "bestOffTarget": { "value": 0.1, "low": 0.1, "high": 0.1 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.8785, "low": 0.8611, "high": 0.8966 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0191, "low": 0.0178, "high": 0.0205 },
+              "errorMet": { "value": 0.0595, "low": 0.0553, "high": 0.0636 },
+              "errorUnmet": { "value": 0.3357, "low": 0.3332, "high": 0.3381 },
+              "met": { "value": 3.1949, "low": 3.1676, "high": 3.2201 }
+            },
+            "1-30": {
+              "success": { "value": 0.9343, "low": 0.933, "high": 0.9355 },
+              "successTrying": null,
+              "offTarget": { "value": 0.1116, "low": 0.1106, "high": 0.1125 },
+              "bestOffTarget": { "value": 0.1012, "low": 0.1009, "high": 0.1015 },
+              "easierThanBest": { "value": 0, "low": 0, "high": 0 },
+              "harderThanBest": { "value": 0.8825, "low": 0.8661, "high": 0.8997 },
+              "trying": { "value": 0, "low": 0, "high": 0 },
+              "errorNamed": { "value": 0.0467, "low": 0.0456, "high": 0.0479 },
+              "errorMet": { "value": 0.0667, "low": 0.0628, "high": 0.0707 },
+              "errorUnmet": { "value": 0.3343, "low": 0.3321, "high": 0.3367 },
+              "met": { "value": 2.8951, "low": 2.8718, "high": 2.917 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "all-or-nothing",
       "picker": "game",
       "groups": {
         "all": {
@@ -4088,6 +4979,98 @@
       "1-30": {
         "offTarget": { "value": -0.0061, "low": -0.0069, "high": -0.0053 },
         "errorNamed": { "value": -0.0365, "low": -0.0378, "high": -0.0353 }
+      }
+    }
+  },
+  "smallestStepAgainstToday": {
+    "steady": {
+      "1": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "2": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "5": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "10": {
+        "offTarget": { "value": -0.0001, "low": -0.0003, "high": 0 },
+        "errorNamed": { "value": -0.0001, "low": -0.0003, "high": 0.0001 }
+      },
+      "30": {
+        "offTarget": { "value": -0.0005, "low": -0.0013, "high": 0.0004 },
+        "errorNamed": { "value": 0.0043, "low": 0.0029, "high": 0.0056 }
+      },
+      "21-30": {
+        "offTarget": { "value": 0.0001, "low": -0.0005, "high": 0.0007 },
+        "errorNamed": { "value": 0.0039, "low": 0.0031, "high": 0.0047 }
+      },
+      "1-30": {
+        "offTarget": { "value": 0.0001, "low": -0.0002, "high": 0.0003 },
+        "errorNamed": { "value": 0.002, "low": 0.0017, "high": 0.0023 }
+      }
+    },
+    "learning": {
+      "1": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "2": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "5": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "10": {
+        "offTarget": { "value": 0.0008, "low": -0.0004, "high": 0.002 },
+        "errorNamed": { "value": 0.0011, "low": 0.0003, "high": 0.0021 }
+      },
+      "30": {
+        "offTarget": { "value": 0.0114, "low": 0.0054, "high": 0.0174 },
+        "errorNamed": { "value": 0.0132, "low": 0.0077, "high": 0.019 }
+      },
+      "21-30": {
+        "offTarget": { "value": 0.0108, "low": 0.0084, "high": 0.0132 },
+        "errorNamed": { "value": 0.0129, "low": 0.0107, "high": 0.015 }
+      },
+      "1-30": {
+        "offTarget": { "value": 0.0061, "low": 0.0052, "high": 0.0071 },
+        "errorNamed": { "value": 0.0071, "low": 0.0062, "high": 0.008 }
+      }
+    },
+    "all-or-nothing": {
+      "1": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "2": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "5": {
+        "offTarget": { "value": 0, "low": 0, "high": 0 },
+        "errorNamed": { "value": 0, "low": 0, "high": 0 }
+      },
+      "10": {
+        "offTarget": { "value": -0.0005, "low": -0.0016, "high": 0 },
+        "errorNamed": { "value": -0.0002, "low": -0.0015, "high": 0.0007 }
+      },
+      "30": {
+        "offTarget": { "value": 0, "low": -0.0022, "high": 0.0022 },
+        "errorNamed": { "value": 0.0003, "low": -0.0021, "high": 0.0027 }
+      },
+      "21-30": {
+        "offTarget": { "value": 0.0004, "low": -0.0001, "high": 0.0009 },
+        "errorNamed": { "value": 0.0004, "low": -0.0004, "high": 0.0012 }
+      },
+      "1-30": {
+        "offTarget": { "value": 0.0004, "low": 0.0002, "high": 0.0006 },
+        "errorNamed": { "value": 0.0005, "low": 0.0002, "high": 0.0008 }
       }
     }
   }

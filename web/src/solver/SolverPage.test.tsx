@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { EXTREME } from '../arena/puzzleSets';
 import { generate } from '../engine/generator';
 import { bit, candidatesOf, parseGrid } from '../engine/grid';
 import { FakeWorker } from './fakeWorker';
@@ -44,7 +45,7 @@ function startThinking() {
 
 test('opens with the puzzle just finished and gives it to the network', () => {
   const worker = startThinking();
-  expect(worker.requests).toEqual([{ run: 1, givens: parseGrid(PUZZLE) }]);
+  expect(worker.requests).toEqual([{ run: 1, givens: parseGrid(PUZZLE), name: 'trained' }]);
 });
 
 test('shows steps one by one even when the network is fast, and the verdict last', () => {
@@ -61,11 +62,45 @@ test('shows steps one by one even when the network is fast, and the verdict last
   expect(says()).toHaveTextContent('Solved. It took me 2 steps');
 });
 
+test('its first guess comes up even after a pause while the network was getting ready', () => {
+  const worker = startThinking();
+  click('Pause');
+  worker.answer(WRONG, more);
+  worker.answer(ANSWER, { solved: true, last: true });
+  expect(says()).toHaveTextContent('Getting my network ready.');
+  wait(0);
+  expect(says()).toHaveTextContent(/^My first guess, all at once\. [1-9]\d* cells break a rule\.$/);
+  wait(5000);
+  expect(screen.getByText('Step 1 of up to 16')).toBeInTheDocument();
+});
+
 test('says so when it cannot solve the puzzle, which then goes to the player', () => {
   const worker = startThinking();
   worker.answer(WRONG, { solved: false, last: true });
   wait(0);
   expect(says()).toHaveTextContent(/^Not solved\. .* break a rule\. This one goes to you\.$/);
+});
+
+test('tries again from a random draft, and a new puzzle starts over', async () => {
+  const worker = startThinking();
+  worker.answer(WRONG, { solved: false, last: true });
+  wait(0);
+  click('Let it try again');
+  const again = worker.requests.at(-1)!;
+  expect(again).toMatchObject({ run: 2, givens: parseGrid(PUZZLE) });
+  expect(again.draft).toEqual(expect.any(Number));
+  worker.answer(WRONG, more);
+  wait(0);
+  expect(says()).toHaveTextContent(/^A fresh start, all at once\./);
+  worker.answer(ANSWER, { solved: true, last: true });
+  wait(FRAME);
+  expect(says()).toHaveTextContent('Solved on try 2.');
+  expect(screen.queryByRole('button', { name: 'Let it try again' })).not.toBeInTheDocument();
+
+  click(/^Easy, solves/);
+  await act(() => Promise.resolve());
+  click('Watch it think');
+  expect(worker.requests.at(-1)).not.toHaveProperty('draft');
 });
 
 test('says how often it changed its mind, and when it is stuck', () => {
@@ -132,6 +167,16 @@ test('another puzzle takes the place of this one', async () => {
   click('Watch it think');
   expect(worker.requests).toHaveLength(2);
   expect(worker.requests[1]!.givens).not.toEqual(parseGrid(PUZZLE));
+});
+
+test('offers the extreme puzzles of the arena, which are the ones it can fail', async () => {
+  const worker = startThinking();
+  worker.answer(ANSWER, { solved: true, last: true });
+  wait(0);
+  vi.useRealTimers();
+  click(/^Extreme, solves\s*\d+%$/);
+  fireEvent.click(await screen.findByRole('button', { name: 'Watch it think' }));
+  expect(EXTREME.map(parseGrid)).toContainEqual(worker.requests[1]!.givens);
 });
 
 test('leaving the page stops the network', () => {

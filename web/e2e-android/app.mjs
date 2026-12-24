@@ -1,4 +1,5 @@
 // Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
+// With OLD_APK, a test APK of the first version signed with the same key, it also tries the update.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { _android as android, expect as playwright } from '@playwright/test';
@@ -36,7 +37,49 @@ let page;
 /** The app or system window that is in front. */
 const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
 
+/** Everything the app has recorded. */
+const records = () =>
+  page.evaluate(async () => {
+    const done = (request) =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await done(globalThis.indexedDB.open('neuraldoku'));
+    const games = await done(db.transaction('games').objectStore('games').getAll());
+    db.close();
+    return games;
+  });
+
+/** Plays a move in the first version, installs this one over it and goes on with the game. */
+async function update(oldApk) {
+  await device.installApk(oldApk);
+  page = await open();
+  await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await page.keyboard.press('1');
+  await back();
+  await expect
+    .poll(async () => (await records())[0]?.events.map((event) => event.type))
+    .toEqual(['place', 'pause']);
+  const before = await records();
+  await shell(`am force-stop ${PACKAGE}`);
+
+  await device.installApk(APK);
+  page = await open();
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+  assert.deepEqual(await records(), before);
+  await picture('updated');
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await picture('updated-game');
+  console.log('ok: an update keeps the games of the first version');
+
+  await shell(`pm clear ${PACKAGE}`);
+}
+
 async function run() {
+  if (process.env.OLD_APK) await update(process.env.OLD_APK);
   await device.installApk(APK);
   const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
   assert.equal(asked.trim(), '', 'the app asks for no Android permission');

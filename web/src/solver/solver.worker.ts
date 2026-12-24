@@ -1,11 +1,19 @@
 import type { Candidates, Grid } from '../engine/grid';
+import { seededRandom } from '../engine/random';
 import { readMind } from './mind';
 import { openNetwork } from './network';
-import type { Network } from './network';
+import type { Network, NetworkName } from './network';
 import { think } from './think';
 import type { ThinkingStep } from './think';
 
-export type SolverRequest = { run: number; givens: Grid };
+/** All requests to one worker name the same network. */
+export type SolverRequest = {
+  run: number;
+  givens: Grid;
+  name: NetworkName;
+  /** Start from the random draft with this number, not from the usual one. */
+  draft?: number;
+};
 export type SolverMessage =
   | ({ type: 'thought'; run: number; mind: Candidates } & Omit<ThinkingStep, 'network'>)
   | { type: 'download'; percent: number }
@@ -26,12 +34,16 @@ self.onmessage = ({ data }: MessageEvent<SolverRequest>) => {
   queue = queue.then(() => solve(data));
 };
 
-async function solve({ run, givens }: SolverRequest): Promise<void> {
+async function solve({ run, givens, name, draft }: SolverRequest): Promise<void> {
   try {
-    network ??= openNetwork({ onPercent: (percent) => send({ type: 'download', percent }) });
+    network ??= openNetwork({
+      name,
+      onPercent: (percent) => send({ type: 'download', percent }),
+    });
     if (run !== current) return;
-    for await (const { network: numbers, ...step } of think(await network, givens)) {
-      send({ type: 'thought', run, mind: readMind(givens, numbers), ...step });
+    const random = draft === undefined ? undefined : seededRandom(draft);
+    for await (const { network: numbers, ...step } of think(await network, givens, random)) {
+      send({ type: 'thought', run, mind: readMind(givens, numbers, name), ...step });
       // Let the next message (a new puzzle) in.
       await new Promise((resolve) => setTimeout(resolve));
       if (run !== current) return;

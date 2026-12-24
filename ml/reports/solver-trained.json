@@ -1,0 +1,124 @@
+{
+ "config": {
+  "width": 256,
+  "layers": 2,
+  "h_cycles": 3,
+  "l_cycles": 6
+ },
+ "recipe": {
+  "puzzles": 1000000,
+  "batch": 768,
+  "steps": 60000,
+  "learning_rate": 0.001,
+  "warmup": 1000,
+  "weight_decay": 0.1,
+  "average": 0.999,
+  "test_puzzles": 2000,
+  "test_every": 2000,
+  "seed": 0
+ },
+ "torch": "2.11.0+cu130",
+ "device": "Tesla T4",
+ "hours": 11.0,
+ "steps_done": 27652,
+ "history": [
+  {
+   "step": 2000,
+   "loss": 0.6506,
+   "first_step": 0.3885,
+   "last_step": 0.6495,
+   "any_step": 0.6505
+  },
+  {
+   "step": 4000,
+   "loss": 0.1967,
+   "first_step": 0.835,
+   "last_step": 0.991,
+   "any_step": 0.991
+  },
+  {
+   "step": 6000,
+   "loss": 0.1298,
+   "first_step": 0.8765,
+   "last_step": 0.9995,
+   "any_step": 0.9995
+  },
+  {
+   "step": 8000,
+   "loss": 0.1066,
+   "first_step": 0.899,
+   "last_step": 0.9995,
+   "any_step": 0.9995
+  },
+  {
+   "step": 10000,
+   "loss": 0.0942,
+   "first_step": 0.913,
+   "last_step": 0.9995,
+   "any_step": 0.9995
+  },
+  {
+   "step": 12000,
+   "loss": 0.0841,
+   "first_step": 0.9335,
+   "last_step": 0.9995,
+   "any_step": 0.9995
+  },
+  {
+   "step": 14000,
+   "loss": 0.0804,
+   "first_step": 0.924,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 16000,
+   "loss": 0.0762,
+   "first_step": 0.925,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 18000,
+   "loss": 0.0738,
+   "first_step": 0.927,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 20000,
+   "loss": 0.0711,
+   "first_step": 0.932,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 22000,
+   "loss": 0.0694,
+   "first_step": 0.921,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 24000,
+   "loss": 0.0674,
+   "first_step": 0.923,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 26000,
+   "loss": 0.0659,
+   "first_step": 0.919,
+   "last_step": 1.0,
+   "any_step": 1.0
+  },
+  {
+   "step": 27652,
+   "loss": 0.0652,
+   "first_step": 0.915,
+   "last_step": 1.0,
+   "any_step": 1.0
+  }
+ ]
+}

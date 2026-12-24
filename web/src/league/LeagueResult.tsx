@@ -58,6 +58,13 @@ export function LeagueResult({ record }: { record: GameRecord }) {
         Sending your game to the league.
       </p>
     );
+  // On another device, for example.
+  if (game.state !== 'solved')
+    return (
+      <p role="status" className={styles.result}>
+        This game had been given up in the league before you solved it, so it does not count.
+      </p>
+    );
   return (
     <div className={styles.result}>
       <p role="status">

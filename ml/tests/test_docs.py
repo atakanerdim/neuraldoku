@@ -206,11 +206,13 @@ def vote_table(moves: str) -> list[str]:
     return rows
 
 
+LOOP_KINDS = {"steady": "Steady", "learning": "Learning", "all-or-nothing": "Know it or not"}
+
+
 def vote_loop_rows() -> list[str]:
     """What the vote changes in the game's loop, in points."""
-    kinds = {"steady": "Steady", "learning": "Learning", "all-or-nothing": "Know it or not"}
     rows = []
-    for kind, label in kinds.items():
+    for kind, label in LOOP_KINDS.items():
         cells = []
         for metric in ("errorNamed", "offTarget"):
             for picker in ("elo", "closest"):
@@ -220,6 +222,20 @@ def vote_loop_rows() -> list[str]:
             cells.append(signed(change, 100, ".2f"))
         rows.append(f"| {label} | {' | '.join(cells)} |")
     return rows
+
+
+def smallest_step_rows() -> list[str]:
+    """What the closest remedy of the long run changes in the game's loop, in points."""
+    changes = load("loop.json")["smallestStepAgainstToday"]
+    return [
+        f"  | {label} | "
+        + " | ".join(
+            signed(changes[kind]["21-30"][metric], 100, ".2f")
+            for metric in ("offTarget", "errorNamed")
+        )
+        + " |"
+        for kind, label in LOOP_KINDS.items()
+    ]
 
 
 def signed(difference: dict[str, float], scale: int, digits: str) -> str:
@@ -606,12 +622,45 @@ def test_solver_table_matches_the_report() -> None:
     assert "\n".join(solver_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
 
 
+def test_trained_network_matches_the_report() -> None:
+    log, extreme = load("solver-trained.json"), load("solver-trained-extreme.json")
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    rows = {
+        row["step"]: f"| {row['step']:,} | {percent(row['first_step'])} "
+        f"| {percent(row['last_step'])} |"
+        for row in log["history"]
+    }
+    for step in (2_000, 4_000, 6_000, 10_000, 14_000, 20_000, log["steps_done"]):
+        assert rows[step] in text
+    assert all(row["last_step"] == 1 for row in log["history"] if row["step"] >= 14_000)
+    assert f"trained for {log['hours']:.0f} hours on one {log['device']}" in text
+    [state] = [
+        row["steps"]
+        for row in load("solver-probe-trained.json")["told_apart"]
+        if row["reads"] == "inner state"
+    ]
+    scores = " and ".join(f"{state[step]['value']:.3f} after step {step}" for step in ("1", "16"))
+    assert f"its inner state scores {scores}" in text
+    assert extreme["puzzles"] == 300
+    assert extreme["stamp"]["training_steps"] == log["steps_done"]
+    share = f"{100 * extreme['solved']['any_step']:.0f}% of 300"
+    assert share in text
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert share in readme
+    arena = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
+    solved = {name: row["network"]["solved"] for name, row in arena["results"].items()}
+    assert "solves all of 100 puzzles at every level" in readme
+    assert all(count == 100 for name, count in solved.items() if name != "extreme")
+
+
 def test_arena_table_matches_the_measurement() -> None:
     results = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
     assert results["puzzlesPerSet"] == 100
+    first = load("solver-versions.json")["sets"]
     rows = []
     for key, solvers in results["results"].items():
         solved = [str(solvers[name]["solved"]) for name in ("search", "techniques", "network")]
+        solved.append(f"{100 * first[key]['solved']['versions']['16']['value']:.0f}")
         rows.append(f"| {PUZZLE_SETS[key]} | {' | '.join(solved)} |")
     assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
     extreme = results["results"]["extreme"]["network"]["solved"]
@@ -624,7 +673,7 @@ def test_share_of_the_full_extreme_set_matches_the_report() -> None:
     assert mix["setup"]["from_step"] == load("solver-early.json")["steps_done"]
     share = mix["share_solved_by_step"]["current"]["1250"]["sudoku_extreme"]
     text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
-    assert f"{100 * share:.0f}% of 300" in text
+    assert f"84% of 300 puzzles from the full test set, the first {100 * share:.0f}%" in text
 
 
 def test_longer_training_without_rounds_matches_the_report() -> None:
@@ -693,6 +742,19 @@ def test_loop_text_matches_the_report() -> None:
     assert "at all: {}, {} and {}.".format(*off_target("all-or-nothing")) in text
 
 
+def test_smallest_step_in_the_loop_matches_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(smallest_step_rows()) in text
+    changes = load("loop.json")["smallestStepAgainstToday"]
+    learning = changes["learning"]["21-30"]["offTarget"]
+    assert f"land {100 * learning['value']:.1f} points further" in " ".join(text.split())
+    # The rule allowed half a point.
+    assert learning["low"] > 0.005
+    assert all(
+        changes[kind]["21-30"]["offTarget"]["high"] < 0.005 for kind in ("steady", "all-or-nothing")
+    )
+
+
 def test_vote_tables_match_the_report() -> None:
     text = TECHNICAL_REPORT.read_text(encoding="utf-8")
     assert "\n".join(vote_table("all_moves")) in text
@@ -753,8 +815,10 @@ def test_solver_summary_matches_the_report() -> None:
         assert minutes in text
 
 
-def intervention(aim: str, changed: str) -> dict[str, Any]:
-    changes = load("solver-intervention.json")["changes"]
+def intervention(
+    aim: str, changed: str, report: str = "solver-intervention.json"
+) -> dict[str, Any]:
+    changes = load(report)["changes"]
     [row] = [row for row in changes if (row["aim"], row["changed"]) == (aim, changed)]
     found: dict[str, Any] = row
     return found
@@ -801,6 +865,100 @@ def test_the_network_does_not_use_its_list() -> None:
     for changed in ("list", "draft"):
         written_in = intervention("write in an impossible digit", changed)
         assert percent(written_in["chance_before"]) == percent(written_in["chance"]) == "0.2%"
+
+
+def test_intervention_on_the_trained_network_matches_the_report() -> None:
+    name = "solver-intervention-trained.json"
+    settings = load(name)["stamp"]["settings"]
+    assert (settings["puzzles"], settings["draws"], settings["steps"]) == (100, 5, 4)
+    aims = ("cross out a wrong digit that is possible", "cross out the right digit")
+    names = {
+        "list": "The digit is crossed out on the list",
+        "neither": "Neither the list nor the draft, by the same amount",
+        "draft": "The digit's score in the draft, by the same amount",
+        "list, draft not held": "The digit is crossed out, and the draft may move along",
+    }
+    before = [percent(intervention(aim, "list", name)["chance_before"]) for aim in aims]
+    rows = [f"| Nothing | {' | '.join(before)} |"]
+    for changed, label in names.items():
+        after = [percent(intervention(aim, changed, name)["chance"]) for aim in aims]
+        rows.append(f"| {label} | {' | '.join(after)} |")
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    def points(change: float) -> str:
+        return f"{100 * change:+.1f}".replace("-", "\N{MINUS SIGN}")
+
+    text = " ".join(text.split())
+    listed, drafted = (intervention(aims[0], changed, name) for changed in ("list", "draft"))
+    moved = listed["chance_moved"]
+    for phrase in (
+        f"{100 * load(name)['untouched']['solved']:.0f}% of which it solves within four steps",
+        f"by {points(moved['value'])} points, with a 95% interval from {points(moved['low'])} to "
+        f"{points(moved['high'])}.",
+        f"as large as the draft's ({points(drafted['chance_moved']['value'])} points)",
+        f"from {percent(listed['chance_before'])} to {percent(listed['chance'])}, a difference "
+        f"that may be luck; the same change to the draft takes it to {percent(drafted['chance'])}",
+    ):
+        assert phrase in text
+    for aim in aims:  # "only the changes that reach the draft have a clear effect"
+        for changed in names:
+            reached = intervention(aim, changed, name)["chance_moved"]
+            assert (reached["high"] < 0) == ("draft" in changed)
+            assert reached["low"] < 0
+    new = load("solver-confidence-trained.json")["sets"]["generated"]["knows"]["by_step"][2]
+    assert new["step"] == 4  # "after four steps it is almost always 100% sure"
+    assert new["says"] > 0.999
+
+
+def test_limits_of_the_trained_network_match_the_report() -> None:
+    trained = load("solver-confidence-trained.json")["sets"]
+    for part in ("timed on people", "generated"):
+        assert trained[part]["hard"]["solved"]["value"] == 1
+    sets = [load("solver-confidence.json")["sets"]["extreme"], trained["extreme"]]
+    knows = [part["knows"] for part in sets]
+    apart = "lowest_confidence_points_to_wrong_boards"
+    spots = "confidence_points_to_right_cells_of_a_wrong_board"
+    solved = [round(part["puzzles"] * part["hard"]["solved"]["value"]) for part in sets]
+    table = {
+        "Boards solved": [
+            f"{n} of {part['puzzles']}" for n, part in zip(solved, sets, strict=True)
+        ],
+        "All empty cells: says": [percent(k["by_step"][-1]["says"]) for k in knows],
+        "All empty cells: is right": [percent(k["by_step"][-1]["right"]) for k in knows],
+        "Boards it gets wrong: says": [percent(k["on_wrong_boards"]["says"]) for k in knows],
+        "Boards it gets wrong: is right": [percent(k["on_wrong_boards"]["right"]) for k in knows],
+        "The less confident weakest cell is on the wrong board": [
+            percent(k[apart]["value"]) for k in knows
+        ],
+        "A right cell gets more confidence than a wrong one on the same board": [
+            percent(k[spots]["value"]) for k in knows
+        ],
+    }
+    rows = [f"| {label} | {' | '.join(cells)} |" for label, cells in table.items()]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    # Every solved board is above 90% in every cell, and no wrong one is even above 50%.
+    share = sets[1]["hard"]["solved"]["value"]
+    above = {row["above"]: (row["boards"], row["wrong"]) for row in knows[1]["every_cell_above"]}
+    assert above[0.5] == above[0.9] == (share, 0)
+    wrong = sets[1]["puzzles"] - solved[1]
+    unseen = 1 - 0.05 ** (1 / wrong)
+    possible = sets[1]["hard"]["points_to_failure"]["possible digits per empty cell"]
+    needs_more = sets[1]["hard"]["by_rounds"][-1]
+    assert needs_more["rounds"] == "singles are not enough"
+    text = " ".join(text.split())
+    for phrase in (
+        f"it gets {wrong} wrong",
+        f"each of the {solved[1]} boards it solves",
+        f"each of the {wrong} it gets wrong",
+        f"With only {wrong} such boards, up to {100 * unseen:.0f}% of its failures",
+        f"For {needs_more['puzzles']} of the {sets[1]['puzzles']} puzzles singles are not enough",
+        f"{100 * possible['value']:.0f}% of the time (95% interval {100 * possible['low']:.0f}% to "
+        f"{100 * possible['high']:.0f}%)",
+    ):
+        assert phrase in text
 
 
 def test_limits_of_the_solver_match_the_report() -> None:
@@ -932,6 +1090,7 @@ def test_difficulty_numbers_match_the_report() -> None:
 
 def test_version_numbers_match_the_report() -> None:
     sets = load("solver-versions.json")["sets"]
+    drawn_again = load("solver-version-draws.json")["sets"]
 
     def solved(name: str, way: str, steps: int) -> str:
         assert sets[name]["puzzles"] == 100
@@ -986,11 +1145,53 @@ def test_version_numbers_match_the_report() -> None:
         assert phrase in text, phrase
 
     versions, one, longer = (
-        solved("expert", way, steps)
+        # A single draw of versions can be lucky, so the summaries give the mean of ten.
+        f"about {drawn_again['expert']['mean'][way]:.0f}"
+        if (way, steps) == ("versions", 128)
+        else solved("expert", way, steps)
         for way, steps in (("versions", 128), ("versions", 16), ("longer", 128))
     )
     assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in text
     assert f"about that one solves {longer}." in text
+
+
+def test_draws_of_versions_match_the_report() -> None:
+    sets = load("solver-version-draws.json")["sets"]
+    rows = []
+    for name, label in PUZZLE_SETS.items():
+        cells = []
+        for way in ("new drafts", "versions"):
+            draws = sets[name]["solved_by_draw"][way]
+            assert len(draws) == 10
+            low, high = min(draws), max(draws)
+            cells += [f"{sum(draws) / 10:.1f}", f"{low} to {high}" if low < high else f"{low}"]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+        if name != "easy":
+            by_way = sets[name]["solved_by_draw"]
+            assert min(by_way["versions"]) > max(by_way["new drafts"])
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+    expert = sets["expert"]["solved_by_draw"]["versions"]
+    solved = f"solved {min(expert)} to {max(expert)}"
+    text = " ".join(text.split())
+    assert f"{solved}, {sum(expert) / 10:.1f} on average" in text
+    assert f"{solved} of them, {sum(expert) / 10:.1f} on average" in text
+
+
+def test_draws_for_the_trained_network_match_the_report() -> None:
+    sets = load("solver-version-draws-trained.json")["sets"]
+    assert all(sets[name]["solved_at_once"] == 100 for name in PUZZLE_SETS if name != "extreme")
+    extreme = sets["extreme"]
+    drafts, versions = (extreme["solved_by_draw"][way] for way in ("new drafts", "versions"))
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"solves {extreme['solved_at_once']} of the 100 Sudoku-Extreme puzzles in its first 16",
+        f"raise that to {sum(drafts) / 10:.1f} on average over ten draws, seven new versions to "
+        f"{sum(versions) / 10:.1f}",
+        f"{sum(drafts) / 10:.1f} on average ({min(drafts)} to {max(drafts)})",
+        f"{sum(versions) / 10:.1f} ({min(versions)} to {max(versions)})",
+    ):
+        assert phrase in text, phrase
 
 
 def test_probe_numbers_match_the_report() -> None:
@@ -1046,7 +1247,7 @@ def ablation_runs(design: str) -> list[dict[str, Any]]:
 
 def test_ablation_table_matches_the_report() -> None:
     names = {
-        "full": "Steps and rounds, as in the app",
+        "full": "Steps and rounds, the full design",
         "steps only": "Steps only",
         "cycles only": "Rounds only",
         "single pass": "Neither: a single pass",

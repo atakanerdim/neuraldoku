@@ -1,15 +1,24 @@
 import { bit, candidatesOf, CELLS, count, DIGITS } from '../engine/grid';
 import type { Candidates, Grid } from '../engine/grid';
-import type { NetworkStep } from './network';
-import { bias, weights } from './probe.json';
+import type { NetworkName, NetworkStep } from './network';
+import first from './probe.json';
+import trained from './probe-trained.json';
+
+const PROBES = { first, trained };
 
 /**
  * Reads the digits that the network counts as possible in each empty cell from its inner state.
  *
  * Every number of the state has a weight for each digit; a sum above 0 means "possible". The
- * weights come from ml/src/sudoku_ml/solver/probe.py, which also tests how far to trust them.
+ * weights come from ml/src/sudoku_ml/solver/probe.py, which also tests how far to trust them; each
+ * network has its own.
  */
-export function readMind(givens: Grid, { y, z }: Pick<NetworkStep, 'y' | 'z'>): Candidates {
+export function readMind(
+  givens: Grid,
+  { y, z }: Pick<NetworkStep, 'y' | 'z'>,
+  name: NetworkName,
+): Candidates {
+  const { bias, weights } = PROBES[name];
   const width = y.length / CELLS.length;
   return CELLS.map((cell) => {
     if (givens[cell] !== 0) return 0;

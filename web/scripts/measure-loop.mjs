@@ -22,15 +22,18 @@ const TRIALS = [
   { kind: 'steady', picker: 'nothing' },
   { kind: 'steady', picker: 'closest' },
   { kind: 'steady', picker: 'elo' },
+  { kind: 'steady', picker: 'smallest-step' },
   { kind: 'steady', picker: 'game' },
   { kind: 'steady', picker: 'informed' },
   { kind: 'learning', picker: 'nothing' },
   { kind: 'learning', picker: 'closest' },
   { kind: 'learning', picker: 'elo' },
+  { kind: 'learning', picker: 'smallest-step' },
   { kind: 'learning', picker: 'game' },
   { kind: 'all-or-nothing', picker: 'nothing' },
   { kind: 'all-or-nothing', picker: 'closest' },
   { kind: 'all-or-nothing', picker: 'elo' },
+  { kind: 'all-or-nothing', picker: 'smallest-step' },
   { kind: 'all-or-nothing', picker: 'game' },
 ].map((trial) => ({ ...trial, ...SETTINGS }));
 
@@ -57,6 +60,14 @@ if (isMainThread) {
     }),
   );
 
+  /** One picker against another, for each kind of player. */
+  const compared = (ours, theirs) =>
+    Object.fromEntries(
+      TRIALS.filter(({ picker }) => picker === ours).map((trial) => {
+        const other = TRIALS.findIndex((t) => t.kind === trial.kind && t.picker === theirs);
+        return [trial.kind, loop.compare(played[TRIALS.indexOf(trial)], played[other], trial)];
+      }),
+    );
   const report = {
     data: 'simulated',
     warning: 'Simulated players, NOT real player data.',
@@ -72,12 +83,8 @@ if (isMainThread) {
       picker: trial.picker,
       groups: loop.summarize(played[i], trial),
     })),
-    voteAgainstElo: Object.fromEntries(
-      TRIALS.filter(({ picker }) => picker === 'elo').map((trial) => {
-        const vote = TRIALS.findIndex((t) => t.kind === trial.kind && t.picker === 'closest');
-        return [trial.kind, loop.compare(played[vote], played[TRIALS.indexOf(trial)], trial)];
-      }),
-    ),
+    voteAgainstElo: compared('closest', 'elo'),
+    smallestStepAgainstToday: compared('smallest-step', 'closest'),
   };
   writeFileSync(OUTPUT, await format(JSON.stringify(report), { parser: 'json', printWidth: 100 }));
 } else {

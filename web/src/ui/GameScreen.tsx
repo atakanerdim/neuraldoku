@@ -149,15 +149,17 @@ export function GameScreen({ session, pace, onDone }: Props) {
   });
 
   // A league game goes on by itself, because its clock has never stopped.
+  const { status } = state;
   useLayoutEffect(() => {
     const onVisibility = () => {
       if (document.hidden) session.pause();
-      else if (league) session.resume();
+      else if (league && status === 'paused') session.resume();
     };
+    // The player may have looked away while the board was being dealt.
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [session, league]);
+  }, [session, league, status]);
 
   let highlight: Highlight | null = null;
   if (playing && help?.kind === 'steps' && view) {

@@ -2,8 +2,9 @@
 
     uv run python -m sudoku_ml.solver.confidence
 
-Two sets of puzzles: the ones that people were timed on (data/cloud-sudoku/), and new ones from the
-generator that made the training puzzles.
+Three sets of puzzles: the ones that people were timed on (data/cloud-sudoku/), new ones from the
+generator that made the training puzzles, and the much harder ones of Sudoku-Extreme that the arena
+in the app uses. A well-trained network fails only on the last.
 
 What is hard: a "single" is a cell with one possible digit, or the only place for a digit in a row,
 column or box. In one round all singles on the board are filled in at once; that opens new ones for
@@ -17,7 +18,7 @@ confidence points to the wrong boards and to the wrong cells on them.
 A puzzle has one solution, so checking the rules finds every wrong board without any of this. The
 confidence is measured to learn about the network, not because the app would need it.
 
-Writes reports/solver-confidence.json.
+Writes reports/solver-confidence.json. For another network: --network and --report.
 """
 
 import argparse
@@ -73,6 +74,12 @@ def solve(puzzles: Grids) -> Grids:
     for grid in solutions:
         _search(grid, _used(grid), 1, True)
     return solutions
+
+
+def extreme_puzzles() -> Puzzles:
+    stored = json.loads((ROOT / "web/src/arena/extreme.json").read_text(encoding="utf-8"))
+    grids = parse("\n".join(stored["puzzles"]))
+    return Puzzles(grids, solve(grids))
 
 
 def waits(puzzles: Puzzles) -> Counts:
@@ -272,6 +279,7 @@ def main() -> None:
     sets = {
         "timed on people": Puzzles(timed, solve(timed)),
         "generated": Puzzles(*generate(PUZZLES, SEED)),
+        "extreme": extreme_puzzles(),
     }
     seconds = {"timed on people": np.array([time.mean_seconds for time in times])}
     results = {

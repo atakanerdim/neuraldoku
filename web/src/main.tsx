@@ -9,7 +9,8 @@ const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
 
 const store = await openStore();
-const games = await store.all();
+// If they cannot be read now, the app says so.
+const games = await store.all().catch(() => []);
 
 createRoot(root).render(
   <StrictMode>
