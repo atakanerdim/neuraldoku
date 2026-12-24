@@ -1,11 +1,9 @@
-/* The network's boards. `.cell` is in every rule because this file may load before board.css. */
-
 /* What it filled in has the color of Doku. */
-.answer:global(.cell) {
+.answer {
   color: var(--dark);
 }
 
-.answer:global(.cell):not(:global(.conflict))::before {
+.answer:not(:global(.conflict))::before {
   background: var(--apricot);
 }
 
@@ -19,22 +17,22 @@
 }
 
 /* Wrong ones stand out by their color; under small digits a wavy line is just noise. */
-.answer:global(.cell.conflict) {
+.answer:global(.conflict) {
   color: var(--on-error);
   text-decoration: none;
 }
 
 /* A given digit is never wrong, but another one gets in its way. */
-.against:global(.cell)::before {
+.against::before {
   box-shadow: inset 0 0 0 max(2px, 0.55cqi) var(--error);
 }
 
 /* The tiles it changed turn over, one a little after the other. */
-.changed:global(.cell)::before {
+.changed::before {
   animation: turn 0.34s calc(var(--turn) * 3ms) ease-out backwards;
 }
 
-.changed:global(.cell) {
+.changed {
   animation: appear 0.2s calc(120ms + var(--turn) * 3ms) backwards;
 }
 
@@ -88,11 +86,11 @@
 }
 
 @media (forced-colors: active) {
-  .answer:global(.cell.conflict) {
+  .answer:global(.conflict) {
     text-decoration: underline wavy 2px;
   }
 
-  .against:global(.cell)::before {
+  .against::before {
     border: 3px dashed CanvasText;
   }
 }

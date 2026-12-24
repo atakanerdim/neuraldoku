@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { errorsOf, overflow, WHOLE } from './helpers';
+import { exampleGames } from '../src/profile/examplePlayer';
+import { errorsOf, overflow, saveGames, WHOLE } from './helpers';
 
 test('the lab opens from the menu, and four walkers race down the map', async ({ page }) => {
   const errors = errorsOf(page);
@@ -11,6 +12,27 @@ test('the lab opens from the menu, and four walkers race down the map', async ({
   await expect(page.getByText(/got there first, in \d+ steps/)).toBeVisible({ timeout: 20_000 });
   expect(await overflow(page)).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test('the next round is picked in the lab, and played from there', async ({ page }) => {
+  await page.goto('/#lab');
+  await saveGames(page, exampleGames());
+  await page.reload();
+  const pick = page.getByRole('region', { name: 'How it picks your next round' });
+  await expect(pick).toContainText('The trickiest move in it is');
+  // As a component asks for it, whatever order the build gives to its styles and the general ones.
+  const widths = await pick
+    .locator('fieldset label')
+    .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().width));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+
+  await pick.getByRole('radio', { name: /^Mean/ }).check();
+  // The picked tile flies over to the slip and leaves nothing behind.
+  await page.waitForFunction(() => document.querySelector('body > span'));
+  await expect(page.locator('body > span')).toHaveCount(0);
+  await expect(pick).toContainText('The trickiest move in it is');
+  await pick.getByRole('button', { name: /^Play round/ }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
 });
 
 test('on a phone, what a setting changes stays in view while its slider moves', async ({

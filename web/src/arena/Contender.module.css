@@ -85,23 +85,22 @@
   border-radius: 0.75rem;
 }
 
-/* `.cell` too: this file may load before board.css. */
-.filled:global(.cell) {
+.filled {
   color: var(--dark);
   animation: write 0.2s calc(var(--turn) * 1100ms) backwards;
 }
 
-.filled:global(.cell)::before {
+.filled::before {
   background: var(--who);
   animation: put 0.24s calc(var(--turn) * 1100ms) ease-out backwards;
 }
 
-.filled:global(.cell.conflict) {
+.filled:global(.conflict) {
   color: var(--on-error);
   text-decoration: none;
 }
 
-.filled:global(.cell.conflict)::before {
+.filled:global(.conflict)::before {
   background: var(--error);
 }
 
@@ -126,7 +125,7 @@
     border-radius: 2px;
   }
 
-  .given:global(.cell)::before {
+  .given::before {
     background: light-dark(#d5b2c2, #a9708b);
   }
 }
@@ -200,7 +199,7 @@
 }
 
 @media (forced-colors: active) {
-  .filled:global(.cell.conflict) {
+  .filled:global(.conflict) {
     text-decoration: underline wavy 2px;
   }
 }
