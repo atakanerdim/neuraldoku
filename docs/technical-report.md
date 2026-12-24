@@ -579,6 +579,50 @@ nine renamed copies and a majority vote raised the share of Sudoku-Extreme solve
 most failures on Sudoku-Extreme, and so did thinking on [13]. In this early network they recover few,
 so the picture may change with more training. The app still shows the network each puzzle once.
 
+### Does it gain by thinking again and again?
+
+The network repeats itself in two ways. Inside a step it goes over its scratchpad and its draft in
+rounds, eight passes through the same small network in all. And it takes up to 16 steps, each starting
+from the draft that the last one left. To see what each kind brings, the network of the app was
+trained again without the rounds, without the steps, and without both. The number of weights stays the
+same; only how often they are used changes.
+
+A network that repeats less learns faster per update. So every design got the same training time, not
+the same number of updates: the time that 1,250 updates of the full design take. Measured on the
+machines that did the training, the times are equal to within half a percent. Each design was trained
+three times, with other starting weights and other training puzzles. Share of 2,000 new puzzles solved,
+as the mean of the three with the lowest and the highest:
+
+| Design | Passes per puzzle | Updates | All puzzles | Singles are enough | Singles are not enough |
+|---|---|---|---|---|---|
+| Steps and rounds, as in the app | 128 | 1,250 | 51.6% (45.4 to 56.4) | 67.5% | 23.3% |
+| Steps only | 32 | 3,300 | 60.7% (51.0 to 67.0) | 77.2% | 31.1% |
+| Rounds only | 8 | 1,250 | 27.2% (25.1 to 28.5) | 42.2% | 0.3% |
+| Neither: a single pass | 2 | 3,300 | 12.5% (11.8 to 12.8) | 19.5% | 0.0% |
+
+What the table shows:
+
+1. **The steps do most of the work.** Without them the network solves about half as many puzzles, and
+   almost none of the 716 where filling in singles is not enough.
+2. **The rounds inside a step do not pay for their time here.** Per update they help: after 1,250
+   updates, the full design solves 52% of the 400 test puzzles and the one with steps only 35%. But
+   its updates take 2.6 times as long. In equal time the design without rounds came out ahead from
+   each of the three starts, by 6 to 14 points. Three starts are too few to be sure of that lead. Only
+   a network that takes a single step clearly gains from the rounds.
+3. **Going on does not help by itself.** The networks trained for one step were also asked for 16. The
+   single pass fell from 12.5% to 0.0%. With rounds, one of the three networks rose to 41%, and
+   another fell to 22%.
+4. **The network in the app is an ordinary one.** Three more trainings of its design solve 45%, 58% and
+   52% of the 400 test puzzles; the one in the app solves 54%. So a gap of ten points between two
+   single trainings says little.
+
+These are small networks after about half an hour of training, and more training may change the
+second point. In the paper [6], more repetition inside a step raised the share of Sudoku-Extreme solved
+from 63.2% to 87.4%, in a larger network trained for much longer, and without holding the time equal.
+That the steps matter most was also found for a related network on puzzles of another kind [14]. Not
+tested: a network that spends as much computing in one pass, with more layers instead of repetition.
+The app keeps the full design.
+
 ## 8. The lab
 
 The lab trains small networks in the browser with backpropagation and optimizers written for this
@@ -605,8 +649,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
-- The solver was trained once, with one random seed. What it keeps track of, and whether it uses that,
-  was measured on that one network, and only on puzzles from the generator it was trained on. What is
+- The solver in the app was trained once. How many puzzles its design solves was measured on three more
+  trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
   hard for it, and how much it gains from other versions of a puzzle, was measured on that network
   too, the second with one random draw of versions.
 
@@ -624,6 +668,16 @@ uv run python -m sudoku_ml.solver.confidence
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json
 cd ../web
 npm run measure-loop
+```
+
+The twelve trainings with parts removed take about half an hour each on four cores, one after the
+other. The first command below does one of them; the last makes
+[`solver-ablation.json`](../ml/reports/solver-ablation.json) from all twelve.
+
+```bash
+cd ml
+uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
+uv run python -m sudoku_ml.solver.ablation report out
 ```
 
 The `human_times`, `solver.versions` and `measure-loop` commands need the web dependencies
@@ -666,3 +720,5 @@ report is stamped with the version of the tool, its settings and a checksum of t
     Hierarchical Reasoning Models”, 2026. [arXiv:2601.10679](https://arxiv.org/abs/2601.10679)
 13. M. Illouz, “Resample the Answer: Where to Spend Test-Time Compute in Recursive Reasoning”, 2026.
     [arXiv:2610.16427](https://arxiv.org/abs/2610.16427)
+14. ARC Prize Team, “The Hidden Drivers of HRM's Performance on ARC-AGI”, 2025.
+    [arcprize.org/blog/hrm-analysis](https://arcprize.org/blog/hrm-analysis)

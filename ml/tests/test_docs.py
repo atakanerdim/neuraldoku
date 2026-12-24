@@ -470,3 +470,84 @@ def test_probe_numbers_match_the_report() -> None:
     )
     assert f"an impossible one {100 * trained:.0f}% of the time" in readme
     assert f"from an untrained network it gets {100 * untrained:.0f}%" in readme
+
+
+def ablation_runs(design: str) -> list[dict[str, Any]]:
+    runs = [run for run in load("solver-ablation.json")["runs"] if run["design"] == design]
+    return sorted(runs, key=lambda run: int(run["seed"]))
+
+
+def test_ablation_table_matches_the_report() -> None:
+    names = {
+        "full": "Steps and rounds, as in the app",
+        "steps only": "Steps only",
+        "cycles only": "Rounds only",
+        "single pass": "Neither: a single pass",
+    }
+    report = load("solver-ablation.json")
+    rows = []
+    for row in report["comparison"]:
+        design = report["designs"][row["design"]]
+        passes = design["thinking_steps"] * design["h_cycles"] * (design["l_cycles"] + 1)
+        mean, low, high = (100 * row["solved"][key] for key in ("mean", "low", "high"))
+        cells = [
+            names[row["design"]],
+            str(passes),
+            f"{row['updates']:,}",
+            f"{mean:.1f}% ({low:.1f} to {high:.1f})",
+            percent(row["solved_singles_enough"]["mean"]),
+            percent(row["solved_singles_not_enough"]["mean"]),
+        ]
+        rows.append(f"| {' | '.join(cells)} |")
+        assert row["runs"] == 3
+        assert abs(row["training_time"] - 1) < 0.005
+    assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_ablation_text_matches_the_report() -> None:
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    report = load("solver-ablation.json")
+    full, steps_only = ablation_runs("full"), ablation_runs("steps only")
+    puzzles = report["stamp"]["settings"]["final_puzzles"]
+    assert f"Share of {puzzles:,} new puzzles solved" in text
+    assert (
+        f"the {puzzles - report['final_puzzles_singles_enough']} where filling in singles" in text
+    )
+
+    def on_test_puzzles(run: dict[str, Any], update: int) -> float:
+        [share] = [row["last_step"] for row in run["history"] if row["step"] == update]
+        return 100 * float(share)
+
+    same_updates = [
+        sum(on_test_puzzles(run, 1250) for run in runs) / 3 for runs in (full, steps_only)
+    ]
+    phrase = (
+        "full design solves {:.0f}% of the 400 test puzzles and the one with steps only {:.0f}%"
+    )
+    assert phrase.format(*same_updates) in text
+    assert (
+        "solve {:.0f}%, {:.0f}% and {:.0f}% of the 400 test puzzles".format(
+            *(on_test_puzzles(run, 1250) for run in full)
+        )
+        in text
+    )
+
+    speed = [run["ms_per_update"] for run in report["runs"]]
+    slower = sum(ms["full"] / ms["steps only"] for ms in speed) / len(speed)
+    assert f"take {slower:.1f} times as long" in text
+    leads = [100 * (a["solved"] - b["solved"]) for a, b in zip(steps_only, full, strict=True)]
+    assert f"by {min(leads):.0f} to {max(leads):.0f} points" in text
+
+    single, rounds = (
+        [run["solved_after_step"] for run in ablation_runs(name)]
+        for name in ("single pass", "cycles only")
+    )
+    first, last = (sum(run[at] for run in single) / 3 for at in (0, -1))
+    assert f"fell from {percent(first)} to {percent(last)}" in text
+    ends = [100 * run[-1] for run in rounds]
+    assert f"rose to {max(ends):.0f}%, and another fell to {min(ends):.0f}%" in text
+
+    means = {row["design"]: row["solved"]["mean"] for row in report["comparison"]}
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    share = "{:.0f}% of new puzzles instead of {:.0f}%"
+    assert share.format(100 * means["cycles only"], 100 * means["full"]) in readme
