@@ -3,6 +3,9 @@
 :root {
   color-scheme: light dark;
 
+  /* The mark that a finger leaves on a link for a moment. */
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--butter) 40%, transparent);
+
   /* The table. */
   --table: light-dark(#8e1b4c, #2f071b);
   --well: light-dark(#641038, #4d1531);
@@ -342,9 +345,15 @@ button.text {
   }
 }
 
+/* A touch screen has no hover, so the press itself has to show. */
+button:active:enabled,
+a.button:active {
+  scale: 0.97;
+}
+
 button.primary:active:enabled,
 a.primary:active {
-  transform: rotate(-1.6deg) scale(0.97);
+  transform: rotate(-1.6deg);
 }
 
 .actions {

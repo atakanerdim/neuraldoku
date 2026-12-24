@@ -205,7 +205,7 @@
 }
 
 .digit:active:enabled {
-  transform: rotate(-3deg) scale(0.95);
+  transform: rotate(-3deg);
 }
 
 .digit small {
