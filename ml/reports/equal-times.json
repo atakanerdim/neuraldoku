@@ -1,0 +1,96 @@
+{
+  "question": "Do the results on the pupils hold if answers with the same recorded start time are taken together?",
+  "answer": "The order of the models holds, except that the vote's lead over Elo is gone by area. The last few answers explain half as much of the network's lead, and the short formula gains 0.0039 instead of 0.0100.",
+  "tool": "Independent second reading: own models, folds and scores, without the code of this package. With every answer taken on its own it gives the numbers of real-students.json and network-lead.json to 0.0005. That code is not in this repository.",
+  "setup": {
+    "pupils": 2000,
+    "answers": 580471,
+    "share_with_the_time_of_a_neighbour": 0.709,
+    "rule": "all answers of a pupil with one recorded start time are predicted before any of them is seen; models are trained and tested the same way",
+    "folds": 5
+  },
+  "log_loss_by_area": {
+    "answer by answer": {
+      "elo": 0.4668,
+      "own weights": 0.4631,
+      "+last": 0.4581,
+      "+form": 0.4568,
+      "+counts": 0.4566,
+      "short": 0.4568,
+      "net": 0.4489,
+      "+order": 0.4522,
+      "+net": 0.4478
+    },
+    "equal times together": {
+      "elo": 0.4731,
+      "own weights": 0.4709,
+      "+last": 0.4698,
+      "+form": 0.4693,
+      "+counts": 0.4689,
+      "short": 0.4693,
+      "net": 0.4617,
+      "+order": 0.4638,
+      "+net": 0.4606
+    }
+  },
+  "vote_minus_elo_equal_times_together": {
+    "by area": {
+      "value": 0.0001,
+      "low": -0.0001,
+      "high": 0.0002
+    },
+    "by skill": {
+      "value": -0.0003,
+      "low": -0.0004,
+      "high": -0.0001
+    },
+    "by area, 2,000 other pupils": {
+      "value": 0.0,
+      "low": -0.0001,
+      "high": 0.0002
+    }
+  },
+  "network_minus_elo_equal_times_together": {
+    "value": -0.0114,
+    "low": -0.0121,
+    "high": -0.0108
+  },
+  "short_formula_minus_elo_equal_times_together": {
+    "value": -0.0039,
+    "low": -0.0041,
+    "high": -0.0036
+  },
+  "short_formula_minus_elo_with_ten_pupils": {
+    "draws_of_ten": 20,
+    "test_pupils": 400,
+    "answer by answer": {
+      "mean": -0.0086,
+      "best": -0.0123,
+      "worst": -0.0026,
+      "draws_where_formula_wins": 20
+    },
+    "equal times together": {
+      "mean": -0.0027,
+      "best": -0.0064,
+      "worst": 0.0044,
+      "draws_where_formula_wins": 16
+    }
+  },
+  "vote_minus_elo_with_models_trained_on_the_stored_order": {
+    "tool": "The models of this package, trained as for real-students.json; only their predictions wait for all answers with an earlier time.",
+    "by area": {
+      "value": -0.0006,
+      "low": -0.0008,
+      "high": -0.0004
+    },
+    "by skill": {
+      "value": -0.0,
+      "low": -0.0002,
+      "high": 0.0001
+    }
+  },
+  "recent_answers_add_if_the_question_is_known": {
+    "answer by answer": 0.0048,
+    "equal times together": 0.0017
+  }
+}
