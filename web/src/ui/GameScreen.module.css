@@ -66,6 +66,23 @@
   color: var(--soft);
 }
 
+/* The offer of a hint stands in for its words. */
+.offer {
+  gap: 0.1875rem;
+}
+
+.offer div {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.offer button {
+  min-width: 3.75rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  line-height: 1.2;
+}
+
 @keyframes say {
   from {
     opacity: 0;
@@ -279,6 +296,10 @@
     padding: 0.5rem 0.625rem;
     font-size: 0.9375rem;
   }
+
+  .offer strong span {
+    display: none;
+  }
 }
 
 /* A short phone: a little less of everything but the board, so that all of it fits. */
@@ -478,6 +499,27 @@
 
   .bubble small {
     display: none;
+  }
+
+  /* What does not fit beside Doku lies over the lanes, so that the digits stay where they are. */
+  .offer {
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+    align-items: center;
+    align-self: start;
+    margin-bottom: -5rem;
+  }
+
+  .offer strong span {
+    display: none;
+  }
+
+  .offer button {
+    min-width: 3rem;
+    min-height: 2rem;
+    padding: 0.125rem 0.5rem;
   }
 
   .lanes {

@@ -274,7 +274,7 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
   fireEvent.click(cells()[cell]!);
   key(`Digit${puzzle.solution[cell]}`);
   wait(300);
-  fireEvent.click(within(offer()!).getByRole('button', { name: 'Show a hint' }));
+  fireEvent.click(within(offer()!).getByRole('button', { name: 'Yes, show a hint' }));
   expect(offer()).toBeNull();
   expect(screen.getByRole('region', { name: 'Hint' })).toBeInTheDocument();
   wait(300);

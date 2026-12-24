@@ -69,11 +69,13 @@ type Props = {
   filled: number;
   /** The cell it looks at. */
   selected: number;
-  /** What else is on the screen: an open hint, an offer of one, or a full board with mistakes. */
-  about: 'hint' | 'offer' | 'full' | null;
+  /** What else is on the screen: an open hint, or a full board with mistakes. */
+  about: 'hint' | 'full' | null;
+  /** The player looks stuck, and these answer its offer. */
+  offer: OfferProps | false;
 };
 
-export function Watcher({ session, pace, rival, filled, selected, about }: Props) {
+export function Watcher({ session, pace, rival, filled, selected, about, offer }: Props) {
   const elapsed = useClock(session);
   const { record, state } = session;
   const last = record.events.findLast(({ type }) => type === 'place');
@@ -85,7 +87,6 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
     if (state.status === 'paused') return ['sleep', 'Wake me when you are back.'];
     if (about === 'hint') return ['calm', 'Here, look at this.'];
     if (about === 'full') return ['hmm', 'Full, but something is off.'];
-    if (about === 'offer') return ['hmm', 'Stuck? I could drop a hint.'];
     // Digits taken back leave the board as it was before the first one.
     if (!last || filled === 0) return ['calm', greeting];
     const itsTime = rivalTime(record);
@@ -102,12 +103,41 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
   return (
     <>
       <span className={styles.watcher}>
-        <Doku mood={mood} look={{ x: (colOf(selected) - 4) / 5, y: 0.35 + rowOf(selected) / 14 }} />
+        <Doku
+          mood={offer ? 'hmm' : mood}
+          look={{ x: (colOf(selected) - 4) / 5, y: 0.35 + rowOf(selected) / 14 }}
+          jumps={offer ? 1 : 0}
+        />
       </span>
-      <p className={`paper ${styles.bubble}`}>
-        <strong key={line}>{line}</strong>
-        <small>{sealed > 0 ? `${plural(sealed, 'guess', 'guesses')} face down` : note}</small>
-      </p>
+      {offer ? (
+        <Offer {...offer} />
+      ) : (
+        <p className={`paper ${styles.bubble}`}>
+          <strong key={line}>{line}</strong>
+          <small>{sealed > 0 ? `${plural(sealed, 'guess', 'guesses')} face down` : note}</small>
+        </p>
+      )}
     </>
+  );
+}
+
+type OfferProps = { onAccept: () => void; onDecline: () => void };
+
+/** Neither stops the game nor takes focus, and leaves the board and the digits free. */
+function Offer({ onAccept, onDecline }: OfferProps) {
+  return (
+    <section className={`paper ${styles.bubble} ${styles.offer}`} aria-label="Hint offer">
+      <strong>
+        <span>Stuck? </span>Want a hint?
+      </strong>
+      <div>
+        <button type="button" className="primary" aria-label="Yes, show a hint" onClick={onAccept}>
+          Yes
+        </button>
+        <button type="button" aria-label="No, thanks" onClick={onDecline}>
+          No
+        </button>
+      </div>
+    </section>
   );
 }

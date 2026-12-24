@@ -167,7 +167,7 @@ test('hint: the game notices a stuck player and explains the next step', async (
 
   const animation = new Animation(page, 'hint');
   await animation.frame(1500);
-  const offer = page.getByRole('button', { name: 'Show a hint' });
+  const offer = page.getByRole('button', { name: 'Yes, show a hint' });
   while (!(await offer.isVisible())) await page.clock.runFor(10_000);
   await animation.frame(2500);
 

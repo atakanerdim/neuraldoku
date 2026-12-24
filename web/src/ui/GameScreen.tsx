@@ -10,7 +10,6 @@ import type { Pace } from '../predict/stuck';
 import { Board } from './Board';
 import type { Highlight } from './Board';
 import styles from './GameScreen.module.css';
-import { HintOffer } from './HintOffer';
 import { HintPanel } from './HintPanel';
 import { hintViews } from './hintText';
 import { ARROWS, gameName } from './labels';
@@ -184,7 +183,8 @@ export function GameScreen({ session, pace, onDone }: Props) {
           rival={rival}
           filled={filled}
           selected={selected}
-          about={help ? 'hint' : full ? 'full' : offered ? 'offer' : null}
+          about={help ? 'hint' : full ? 'full' : null}
+          offer={offered && { onAccept: askHelp, onDecline: () => session.decline() }}
         />
         <button
           type="button"
@@ -303,14 +303,18 @@ export function GameScreen({ session, pace, onDone }: Props) {
             }}
             onClose={() => setHelp(null)}
           />
-        ) : full ? (
-          <p className={`paper ${styles.full}`}>
-            Every cell has a digit, but not every digit is right. Hint shows the wrong ones.
-          </p>
         ) : (
-          offered && <HintOffer onAccept={askHelp} onDecline={() => session.decline()} />
+          full && (
+            <p className={`paper ${styles.full}`}>
+              Every cell has a digit, but not every digit is right. Hint shows the wrong ones.
+            </p>
+          )
         )}
       </div>
+      {/* The offer stands above the board; this tells screen readers that it is there. */}
+      <p className="unseen" role="status">
+        {offered && 'Doku offers a hint.'}
+      </p>
       <p className={styles.keys}>
         Keys: arrows, 1 to 9, N for notes, Backspace to erase, Ctrl+Z to undo.
       </p>
