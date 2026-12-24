@@ -69,7 +69,7 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
     where: () => whereText(step),
     why: () =>
       whyText(step, candidates, number === 0) +
-      (placement ? '' : ' The crossed-out candidates are eliminated.'),
+      (placement ? '' : ' The crossed-out digits cannot go there.'),
     digit: () => digitText(step),
   }[stage]();
   const nextLabel = stage === 'where' ? 'Why?' : placement ? 'Show the digit' : 'Next step';

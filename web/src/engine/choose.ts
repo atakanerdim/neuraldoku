@@ -1,7 +1,7 @@
 /** Picks a puzzle: by level, or by the player's chance of success with each technique. */
 import type { Level } from './difficulty';
-import { LEVELS, movesOf, rate } from './difficulty';
-import { generate } from './generator';
+import { LEVELS, rate, wavesOf } from './difficulty';
+import { generate, generateRare, isRare } from './generator';
 import type { Puzzle } from './generator';
 import { parseGrid } from './grid';
 import type { Grid } from './grid';
@@ -29,9 +29,9 @@ export const CANDIDATES_PER_LEVEL = 3;
 
 /** The techniques a puzzle demands when placing digits. */
 export function demandsOf(givens: Grid): Set<Technique> {
-  const moves = movesOf(givens);
-  if (!moves) throw new Error('The known techniques do not solve this puzzle');
-  return new Set(moves);
+  const waves = wavesOf(givens);
+  if (!waves) throw new Error('The known techniques do not solve this puzzle');
+  return new Set(waves.map(({ technique }) => technique));
 }
 
 type Demands = Iterable<Technique>;
@@ -103,8 +103,16 @@ function pickFor(request: PersonalRequest): Puzzle {
     );
     const found = freshPuzzles(level, request.fresh);
     return found.length > 0 ? found : seeds.map((s) => generate(level, s));
-  }).map((puzzle) => ({ puzzle, demands: demandsOf(puzzle.givens) }));
-  return choosePuzzle(candidates, request).candidate.puzzle;
+  });
+  // Without these, a new technique that is rare would almost never be among the candidates.
+  const rare = (request.untried ?? [])
+    .filter(isRare)
+    .map((technique) => generateRare(technique, Math.floor(random() * 2 ** 32)));
+  const compared = [...candidates, ...rare].map((puzzle) => ({
+    puzzle,
+    demands: demandsOf(puzzle.givens),
+  }));
+  return choosePuzzle(compared, request).candidate.puzzle;
 }
 
 export const producePuzzle = (request: PuzzleRequest): Puzzle =>

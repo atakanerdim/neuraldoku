@@ -244,11 +244,14 @@ export function GameScreen({ session, pace, onDone }: Props) {
               type="button"
               disabled={!playing}
               className={left === 0 ? `${styles.digit} ${styles.usedUp}` : styles.digit}
-              aria-label={`${digit}, ${left} left`}
               onClick={() => enter(digit, noteMode)}
             >
               {digit}
-              <small>{left}</small>
+              <small>
+                <span className="unseen">, </span>
+                {left}
+                <span className="unseen"> left</span>
+              </small>
             </button>
           );
         })}

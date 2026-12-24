@@ -45,6 +45,7 @@ const TrainingPage = lazy(() => import('./lab/TrainingPage'));
 const SolverPage = lazy(() => import('./solver/SolverPage'));
 const ArenaPage = lazy(() => import('./arena/ArenaPage'));
 const BreakPage = lazy(() => import('./break/BreakPage'));
+const LearnPage = lazy(() => import('./learn/LearnPage'));
 
 // The condition leaves the page out of a build that has no league.
 const LeaguePage = lazy(() =>
@@ -56,6 +57,7 @@ const LeaguePage = lazy(() =>
 const TITLES: Record<string, string> = {
   '#game': 'Game',
   '#daily': 'Daily puzzle',
+  '#learn': 'Sudoku in a minute',
   '#profile': 'You',
   '#example': 'Example player',
   '#records': 'Your games',
@@ -239,6 +241,23 @@ export function App({ store, games }: Props) {
     );
   }
 
+  const goOn = () => {
+    active?.resume();
+    window.location.hash = '#game';
+  };
+
+  if (route === '#learn') {
+    return (
+      <Suspense fallback={null}>
+        <LearnPage
+          waiting={!!active}
+          starting={starting}
+          onPlay={() => (active ? goOn() : void start('easy'))}
+        />
+      </Suspense>
+    );
+  }
+
   const slip = (
     <NextSlip
       past={past}
@@ -355,10 +374,7 @@ export function App({ store, games }: Props) {
             starting={starting}
             daily={daily}
             onStart={(wanted) => void start(wanted)}
-            onContinue={() => {
-              active?.resume();
-              window.location.hash = '#game';
-            }}
+            onContinue={goOn}
           />
         )}
       </Suspense>

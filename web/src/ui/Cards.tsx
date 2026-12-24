@@ -77,7 +77,7 @@ export function Cards({ record, lesson: { calls, right }, turning, asked, onAsk 
         // Tab goes from surprise to surprise; the other cards open with a click.
         tabIndex={surprise ? 0 : -1}
         aria-pressed={asked === call}
-        aria-label={`${cellName(cell)}, ${MOVES[technique].name}: it gave you ${inTen(chance)}, ${success ? 'you got it' : 'you missed it'}`}
+        aria-label={`${solution[cell]}. ${cellName(cell)}. ${MOVES[technique].name}: it gave you ${inTen(chance)}, ${success ? 'you got it' : 'you missed it'}`}
         className={flags.filter(Boolean).join(' ')}
         onClick={() => onAsk(asked === call ? null : call)}
       >

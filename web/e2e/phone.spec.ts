@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 for (const { game, viewport } of [
   { game: 'Medium', viewport: { width: 375, height: 568 } },
   { game: 'Medium', viewport: { width: 320, height: 568 } },
-  { game: 'Race a ghost', viewport: { width: 375, height: 568 } },
+  { game: 'Race Doku', viewport: { width: 375, height: 568 } },
   { game: 'Expert', viewport: { width: 568, height: 320 } },
-  { game: 'Race a ghost', viewport: { width: 667, height: 287 } },
+  { game: 'Race Doku', viewport: { width: 667, height: 287 } },
 ]) {
   test(`hints never hide the cells they talk about: ${game}, ${viewport.width}x${viewport.height}`, async ({
     page,
@@ -18,11 +18,11 @@ for (const { game, viewport } of [
     const panel = page.getByRole('region', { name: 'Hint', exact: true });
     /** How far the marked cells reach over the top of the screen or under the panel, in pixels. */
     const hidden = () =>
-      page.evaluate(() => {
+      panel.evaluate((element) => {
         const boxes = [...document.querySelectorAll('.cell.pattern, .cell.target')].map((cell) =>
           cell.getBoundingClientRect(),
         );
-        const cover = document.querySelector('.hint')!.getBoundingClientRect();
+        const cover = element.getBoundingClientRect();
         return Math.max(
           ...boxes.map((box) => -box.top),
           ...boxes.map((box) => Math.min(box.bottom - cover.top, box.right - cover.left)),
@@ -46,9 +46,9 @@ for (const { game, viewport } of [
 
 for (const { game, viewport } of [
   { game: 'Medium', viewport: { width: 568, height: 320 } },
-  { game: 'Race a ghost', viewport: { width: 667, height: 287 } },
+  { game: 'Race Doku', viewport: { width: 667, height: 287 } },
   { game: 'Medium', viewport: { width: 844, height: 390 } },
-  { game: 'Race a ghost', viewport: { width: 932, height: 430 } },
+  { game: 'Race Doku', viewport: { width: 932, height: 430 } },
 ]) {
   test(`on its side, a phone shows the whole game at once: ${game}, ${viewport.width}x${viewport.height}`, async ({
     page,
@@ -61,12 +61,12 @@ for (const { game, viewport } of [
     // The player turns the phone in the middle of the game.
     await page.setViewportSize(viewport);
     await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
-    for (const button of await page.locator('.game button').all())
+    for (const button of await page.getByRole('main').getByRole('button').all())
       await expect(button).toBeInViewport({ ratio: 1 });
   });
 }
 
-test('on its side, a phone shows the three boards of the arena at once', async ({ page }) => {
+test('on its side, a phone shows everyone in the arena at once', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto('/#arena');
   const boards = page.getByRole('img', { name: /^Board of/ });
@@ -88,10 +88,10 @@ test('a game opens with the board on screen, wherever the level list was scrolle
 test('a screen opens at its top when the one before was scrolled down', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 568 });
   await page.goto('/#lab');
-  const lab = page.getByRole('heading', { level: 1, name: 'ML lab' });
+  const lab = page.getByRole('heading', { level: 1, name: 'Inside Doku’s head' });
   await expect(lab).toBeVisible();
   await page.evaluate(() => (window.location.hash = ''));
-  await expect(page.getByRole('heading', { level: 1, name: 'Neuraldoku' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /rival that studies/ })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   // The lab's code is already loaded, so nothing but the app itself resets the scroll position.
   await page.evaluate(() => (window.location.hash = '#lab'));

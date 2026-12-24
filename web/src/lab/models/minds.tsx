@@ -1,4 +1,4 @@
-/** The four player models as characters. Doku is the one that works in the game. */
+/** The player models as characters. In the game, Doku also listens to two of the others. */
 import { Doku } from '../../doku/Doku';
 import type { Mood } from '../../doku/Doku';
 import type { ModelId } from '../../predict/types';
@@ -14,7 +14,10 @@ type Mind = {
   mood: Mood;
 };
 
-export const MINDS: Record<ModelId, Mind> = {
+/** The vote is not one of them: it is what three of them say together. */
+export type MindId = Exclude<ModelId, 'vote'>;
+
+export const MINDS: Record<MindId, Mind> = {
   elo: {
     name: 'Doku',
     proper: 'Elo rating',
@@ -44,12 +47,12 @@ export const MINDS: Record<ModelId, Mind> = {
   },
 };
 
-export const MIND_IDS = Object.keys(MINDS) as readonly ModelId[];
+export const MIND_IDS = Object.keys(MINDS) as readonly MindId[];
 
 /** Sets the colors of one of them: its face, its bars and its line in a chart. */
-export const mindColors = (id: ModelId) => styles[id]!;
+export const mindColors = (id: MindId) => styles[id]!;
 
-export function MindFace({ id }: { id: ModelId }) {
+export function MindFace({ id }: { id: MindId }) {
   return (
     <span className={`${styles.face} ${mindColors(id)}`}>
       <Doku mood={MINDS[id].mood} look={{ x: 0.2, y: 0.1 }} />

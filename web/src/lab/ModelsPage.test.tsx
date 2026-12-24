@@ -99,6 +99,33 @@ test('with enough moves, the best one comes first and is named', async () => {
   expect(contest()).toHaveTextContent(new RegExp(`${best} (knows you best so far|leads)`));
 });
 
+const trust = () => screen.getByRole('region', { name: 'Whom does Doku listen to?' });
+const share = (name: string) =>
+  Number(new RegExp(`(\\d+)% ${name}`).exec(trust().textContent)?.[1] ?? NaN);
+
+test('whoever was right about the player gets more say in the vote', async () => {
+  // Eight misses in a row: Doku changes its mind the slowest, so it is wrong the longest.
+  await open([
+    tryGame(
+      'hidden-single',
+      Array.from({ length: 8 }, () => false),
+    ),
+  ]);
+  expect(share('Doku')).toBeLessThan(80);
+  expect(Math.max(share('Detective'), share('Goldfish'))).toBeGreaterThan(10);
+  expect(trust()).toHaveTextContent(/(Detective|Goldfish) has gained the most/);
+  expect(trust()).toHaveTextContent('80% for Doku, 10% for Detective, 10% for Goldfish');
+  // Too few moves to say how well anybody does.
+  expect(trust()).not.toHaveTextContent('Together they score');
+});
+
+test('the vote is compared with Doku’s own opinion once there are enough moves', async () => {
+  await open(playGames(3, { mistakeEvery: 6 }));
+  expect(trust()).toHaveTextContent(
+    /Together they score [\d.]+%; Doku’s own opinion alone would score [\d.]+%\./,
+  );
+});
+
 test('someone who has not played reads about a made-up player', async () => {
   await open();
   expect(screen.getByText(/this is about a made-up player/)).toBeInTheDocument();

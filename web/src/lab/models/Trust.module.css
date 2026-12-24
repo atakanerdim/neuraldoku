@@ -1,0 +1,119 @@
+.trust {
+  margin-top: 3.5rem;
+}
+
+.trust h2 {
+  color: var(--title);
+}
+
+.trust > p {
+  max-width: 62ch;
+  margin: 0.5rem 0 1.125rem;
+}
+
+.sheet {
+  padding: 1rem 1.125rem;
+}
+
+.now {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  max-width: 32rem;
+  margin-bottom: 0.875rem;
+}
+
+.now li {
+  display: grid;
+  grid-template-columns: 2rem auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.now b {
+  display: block;
+  font-size: 1.375rem;
+}
+
+.river {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  forced-color-adjust: none;
+  touch-action: pan-y;
+}
+
+.river svg {
+  width: 100%;
+  height: 100%;
+}
+
+.river polygon {
+  fill: var(--face);
+  stroke: var(--paper);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.axis span::first-letter {
+  text-transform: uppercase;
+}
+
+.result {
+  max-width: 70ch;
+  margin-top: 0.875rem;
+  font-weight: 600;
+}
+
+.sheet details {
+  margin-top: 0.5rem;
+}
+
+.sheet details p {
+  max-width: 70ch;
+  font-size: 0.96875rem;
+}
+
+@media (max-width: 22.5rem) {
+  .now li {
+    grid-template-columns: auto;
+    gap: 0.25rem;
+  }
+
+  .now svg {
+    width: 2rem;
+  }
+}
+
+@media (min-width: 47.5rem) {
+  .sheet {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .now li {
+    grid-template-columns: 3rem auto;
+    gap: 0.75rem;
+    font-size: 1.0625rem;
+  }
+}

@@ -4,6 +4,7 @@ import { EXAMPLE, PersonContext, YOU } from '../profile/text';
 import styles from './Lab.module.css';
 import { Opinions } from './models/Opinions';
 import { Playground } from './models/Playground';
+import { Trust } from './models/Trust';
 import { OtherRooms, Rooms } from './Rooms';
 import { useGames } from './useGames';
 
@@ -34,6 +35,7 @@ export default function ModelsPage({ store }: { store: GameStore }) {
       {games && (
         <PersonContext value={example ? EXAMPLE : YOU}>
           <Opinions games={games} />
+          <Trust attempts={attemptsOf(games)} />
           <Playground attempts={attemptsOf(games)} />
         </PersonContext>
       )}

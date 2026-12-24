@@ -52,10 +52,13 @@
   width: 100%;
 }
 
-.text h3 {
+.text h2 {
   color: var(--title);
+  font-family: inherit;
   font-size: 1.1875rem;
+  font-weight: 700;
   line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .verdict {
@@ -122,6 +125,32 @@
   }
 }
 
+/* A phone on its side: there is no room for how they go about it. */
+@media (min-width: 35rem) and (max-width: 47.49rem) and (max-height: 30rem) {
+  .contender {
+    grid-template-rows: 2.75rem auto;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .text h2 {
+    font-size: 1rem;
+  }
+
+  .verdict {
+    font-size: 0.875rem;
+    line-height: 1.15;
+  }
+
+  .way {
+    display: none;
+  }
+
+  .board {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The board stands below, and the text keeps its room when it gets shorter. */
 @media (min-width: 47.5rem) {
   .contender {
@@ -135,7 +164,7 @@
     min-height: 6.25rem;
   }
 
-  .text h3 {
+  .text h2 {
     font-size: 1.375rem;
   }
 

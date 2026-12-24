@@ -67,19 +67,27 @@ export function interval(perPlayer: readonly number[]) {
   };
 }
 
+type Window = (typeof WINDOWS)[number];
+const nameOf = (window: Window) => [...new Set(window)].join('-');
+
+/** The player's mean over the games that have a value; null if none has. */
+function meanOf({ rounds }: Played, metric: string, [first, last]: Window, target: number) {
+  const values = rounds
+    .slice(first - 1, last)
+    .map((round) => METRICS[metric]!(round, target))
+    .filter((value) => value !== null);
+  return values.length > 0 ? mean(values) : null;
+}
+
 function summarizeGroup(players: readonly Played[], target: number) {
-  const inWindow = ([first, last]: readonly [number, number]) =>
+  const inWindow = (window: Window) =>
     Object.fromEntries(
-      Object.entries(METRICS).map(([name, metric]) => [
-        name,
+      Object.keys(METRICS).map((metric) => [
+        metric,
         interval(
-          players.flatMap(({ rounds }) => {
-            const values = rounds
-              .slice(first - 1, last)
-              .map((round) => metric(round, target))
-              .filter((value) => value !== null);
-            return values.length > 0 ? [mean(values)] : [];
-          }),
+          players
+            .map((player) => meanOf(player, metric, window, target))
+            .filter((value) => value !== null),
         ),
       ]),
     );
@@ -89,9 +97,7 @@ function summarizeGroup(players: readonly Played[], target: number) {
     everHard: interval(
       players.map(({ rounds }) => Number(rounds.some(({ level }) => rank(level) >= rank('hard')))),
     ),
-    games: Object.fromEntries(
-      WINDOWS.map((window) => [[...new Set(window)].join('-'), inWindow(window)]),
-    ),
+    games: Object.fromEntries(WINDOWS.map((window) => [nameOf(window), inWindow(window)])),
   };
 }
 
@@ -110,6 +116,29 @@ export function summarize(players: readonly Played[], { target }: Trial) {
     ]),
   );
 }
+
+/**
+ * How much more one picker is off than another, for the same players and candidates. Negative:
+ * the first is closer. The interval is over players, like the others.
+ */
+export const compare = (ours: readonly Played[], theirs: readonly Played[], { target }: Trial) =>
+  Object.fromEntries(
+    WINDOWS.map((window) => [
+      nameOf(window),
+      Object.fromEntries(
+        ['offTarget', 'errorNamed'].map((metric) => [
+          metric,
+          interval(
+            ours.map(
+              (player, i) =>
+                meanOf(player, metric, window, target)! -
+                meanOf(theirs[i]!, metric, window, target)!,
+            ),
+          ),
+        ]),
+      ),
+    ]),
+  );
 
 /** One player's picks: enough to notice that the game no longer picks as it did when measured. */
 export const picksOf = ({ rounds }: Played) =>

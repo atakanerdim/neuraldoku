@@ -34,6 +34,6 @@ The points are 100 × (1 − loss / loss of the constant answer) on moves kept o
 
 - Backpropagation is compared with the numerical derivative, the optimizers with the output of optax 0.2.9, the linear model with the least squares solution.
 - The land's lowest spot is compared with a fine grid, its slope and curvature with the loss, and the plain walker must fail beyond the theoretical limit of its step size.
-- The journey on the land must be the way of the model that picks the puzzles.
+- The journey on the land must be the way of the game's own Elo model. When a puzzle is picked, two other models have a say, but Elo starts with most of it.
 - From the log of a made-up player with a known rule the network finds the rule; with no rule it does not beat the constant answer (`ml/gameData.test.ts`).
 - `experiments.test.ts` and `playerModels.test.ts` measure what each ready-made experiment and case claims, the experiments on five seeds. Whoever changes a setting must run them.

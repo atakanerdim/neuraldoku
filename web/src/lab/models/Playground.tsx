@@ -403,6 +403,44 @@ type InsideProps = {
   onChange: (patch: Partial<Settings>) => void;
 };
 
+type WatchProps = { model: OpenModel; yours: readonly Belief[]; game: readonly Belief[] };
+
+/** The two lines of the chart once more, small, so that they stay in sight while a slider moves. */
+function Watch({ model, yours, game }: WatchProps) {
+  const lines = [
+    { name: 'your settings', path: yours },
+    { name: 'as in the game', path: game, look: styles.game },
+  ];
+  const points = (path: readonly Belief[]) =>
+    path.map(
+      ({ chance }, i) => `${(100 * i) / Math.max(1, path.length - 1)},${100 * (1 - chance)}`,
+    );
+  return (
+    <div className={`${styles.watch} ${mindColors(model)}`}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0H100M0 50H100M0 100H100" className={styles.grid} />
+        {lines.toReversed().map(({ name, path, look = '' }) => (
+          <polyline
+            key={name}
+            points={points(path).join(' ')}
+            className={`${styles.line} ${look}`}
+          />
+        ))}
+      </svg>
+      <ul>
+        {lines.map(({ name, path, look = '' }) => (
+          <li key={name}>
+            <svg width="26" height="8" aria-hidden="true">
+              <path d="M0 4H26" className={`${styles.line} ${look}`} />
+            </svg>
+            <b>{formatChance(path.at(-1)!.chance)}</b> {name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** One model opened up: its settings, and what they change compared to the game. */
 function Inside({
   model,
@@ -444,6 +482,7 @@ function Inside({
   return (
     <section className={`paper ${styles.inside}`} aria-labelledby="inside">
       <h3 id="inside">Inside {MINDS[model].name}</h3>
+      <Watch model={model} yours={yours} game={game} />
       <div className={styles.sliders}>
         {names.map((setting) => {
           const { label, hint, format } = SLIDERS[setting];

@@ -87,7 +87,7 @@ export type GameRecord = {
     level: Level;
     hardest: Technique;
     /**
-     * How many moves need more than a single. Absent in older records, whose level came
+     * How often there is no single left. Absent in older records, whose level came
      * from the hardest technique alone.
      */
     advanced?: number;

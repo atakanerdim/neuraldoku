@@ -1,17 +1,19 @@
 /**
- * The game's loop with a simulated player: play, event log, prediction, "Pick for me", play.
+ * The game's loop with a simulated player: play, event log, prediction, next puzzle, play.
  * The log, the model and the picking rule are the game's own.
  */
 import { CANDIDATES_PER_LEVEL, choosePuzzle, closestToTarget, demandsOf } from '../engine/choose';
 import type { Chances } from '../engine/choose';
 import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
-import { generate } from '../engine/generator';
+import { generate, generateRare, isRare } from '../engine/generator';
+import type { Puzzle } from '../engine/generator';
 import { seededRandom } from '../engine/random';
 import { TECHNIQUES } from '../engine/techniques';
 import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { newRecord } from '../game/state';
+import { MODELS } from '../predict';
 import { attemptsInGame } from '../predict/attempts';
 import { chancesFor, DECISION_MODEL, untriedFor } from '../predict/decision';
 import { playGhost } from '../predict/ghost';
@@ -23,27 +25,33 @@ import type { PlayerKind } from './players';
 /** Puzzles per level that the candidates are drawn from: seeds 1 to this. */
 export const PUZZLES_PER_LEVEL = 40;
 
-function candidateOf(level: Level, seed: number) {
-  const puzzle = generate(level, seed);
-  return { puzzle, demands: demandsOf(puzzle.givens) };
-}
-const made = new Map<string, ReturnType<typeof candidateOf>>();
-function candidate(level: Level, seed: number) {
-  const key = `${level} ${seed}`;
-  if (!made.has(key)) made.set(key, candidateOf(level, seed));
+/** Puzzles per rare technique, likewise. */
+const PUZZLES_PER_RARE = 10;
+
+type Candidate = { puzzle: Puzzle; demands: Set<Technique> };
+const made = new Map<string, Candidate>();
+function once(key: string, make: () => Puzzle): Candidate {
+  if (!made.has(key)) {
+    const puzzle = make();
+    made.set(key, { puzzle, demands: demandsOf(puzzle.givens) });
+  }
   return made.get(key)!;
 }
+const candidate = (level: Level, seed: number) =>
+  once(`${level} ${seed}`, () => generate(level, seed));
 
 /**
  * What the picker believes about the player. `game` is the game itself: its model reads the log,
  * and every fifth puzzle tries a new technique. The others always take the puzzle closest to the
  * target. `nothing`: every player gets the average player's chances. `closest`: the game's model.
+ * `elo`: one of the models that vote in the game, alone.
  * `informed`: the yardstick in informed.ts reads the same log.
  */
 export const PICKERS = {
   game: () => chancesFor,
   nothing: () => () => chancesFor([]),
   closest: () => chancesFor,
+  elo: () => (games: readonly GameRecord[]) => chancesFor(games, MODELS.elo),
   informed: () => {
     const tracker = new InformedTracker();
     let read = 0;
@@ -84,6 +92,8 @@ export type Trial = { kind: PlayerKind; picker: Picker; games: number; target: n
 export function playThrough({ kind, picker, games, target }: Trial, seed: number) {
   const player = PLAYER_KINDS[kind](seededRandom(2 * seed));
   const random = seededRandom(2 * seed + 1);
+  // Apart, so that all pickers still get the same candidates otherwise.
+  const rareRandom = seededRandom(2 ** 31 + seed);
   const guess = PICKERS[picker]();
   const records: GameRecord[] = [];
   const met = new Set<Technique>();
@@ -97,7 +107,11 @@ export function playThrough({ kind, picker, games, target }: Trial, seed: number
       ),
     );
     const untried = picker === 'game' ? untriedFor(records) : [];
-    const { candidate: picked, weakest: named } = choosePuzzle(candidates, {
+    const rare = untried.filter(isRare).map((technique) => {
+      const number = 1 + Math.floor(rareRandom() * PUZZLES_PER_RARE);
+      return once(`${technique} ${number}`, () => generateRare(technique, number));
+    });
+    const { candidate: picked, weakest: named } = choosePuzzle([...candidates, ...rare], {
       chances,
       target,
       untried,

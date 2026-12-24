@@ -41,7 +41,7 @@ export function ThoughtBoard({ givens, thought, before }: Props) {
         aria-label={label.filter(Boolean).join(', ')}
         className={[
           'cell',
-          given === 0 && !!thought && styles.answer,
+          given === 0 ? !!thought && styles.answer : styles.given,
           broken.has(cell) && (given === 0 ? 'conflict' : styles.against),
           changed && styles.changed,
         ]

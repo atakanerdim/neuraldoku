@@ -3,7 +3,8 @@
  * for a hard or expert puzzle takes too long to wait for, but not longer than a game.
  */
 import type { FreshPuzzle } from '../engine/choose';
-import { LEVELS } from '../engine/difficulty';
+import { LEVELS, rate } from '../engine/difficulty';
+import { parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
 import type { SearchedLevel } from '../engine/search';
 
@@ -12,7 +13,7 @@ const KEY = 'neuraldoku-stock';
 /** The levels that need a search; easy and Easy+ puzzles are made on the spot. */
 export const STOCKED: readonly SearchedLevel[] = ['medium', 'hard', 'expert'];
 
-/** Puzzles kept per level: as many as "Pick for me" compares. */
+/** Puzzles kept per level: as many as the model compares when it picks the next round. */
 export const STOCK_SIZE = 3;
 
 function isFresh(item: unknown): item is FreshPuzzle {
@@ -58,9 +59,14 @@ export function nextMissing(stock: readonly FreshPuzzle[]): SearchedLevel | null
 
 let searching = false;
 
+/** Drops puzzles that an earlier version saved and that no longer fit their level. */
+const pruneStock = () =>
+  saveStock(loadStock().filter(({ level, givens }) => rate(parseGrid(givens))?.level === level));
+
 /** Fills the stock one puzzle at a time in a worker, which stops when nothing is missing. */
 export function fillStock() {
   if (searching) return;
+  pruneStock();
   const first = nextMissing(loadStock());
   if (!first) return;
   let worker: Worker;

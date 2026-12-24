@@ -9,6 +9,15 @@
   background: var(--apricot);
 }
 
+/* Solved: all tiles turn over, but the clues are still not its own. */
+:global(.board.solved) .given {
+  color: var(--ink);
+}
+
+:global(.board.solved) .given::before {
+  background: var(--tile);
+}
+
 /* Wrong ones stand out by their color; under small digits a wavy line is just noise. */
 .answer:global(.cell.conflict) {
   color: var(--on-error);

@@ -19,7 +19,7 @@ export type PlayerTracker = {
   observe(attempt: Attempt): void;
 };
 
-export type ModelId = 'baseline' | 'markov' | 'bkt' | 'elo';
+export type ModelId = 'baseline' | 'markov' | 'bkt' | 'elo' | 'vote';
 
 export type PlayerModel<Tracker extends PlayerTracker = PlayerTracker> = {
   id: ModelId;
