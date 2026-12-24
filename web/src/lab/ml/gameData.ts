@@ -6,6 +6,7 @@ import { TECHNIQUES } from '../../engine/techniques';
 import type { GameRecord } from '../../game/events';
 import { replay, apply } from '../../game/state';
 import { attemptsInGame } from '../../predict/attempts';
+import { isQuick } from '../land/land';
 import { LABEL_SCALE, scaled, TRAIN_COUNT, VALIDATION_COUNT } from './data';
 import type { Dataset, Scale } from './data';
 import type { Task } from './network';
@@ -109,17 +110,21 @@ function split(targets: readonly number[], task: Task, seed: number) {
   };
 }
 
+/** A move that needs more than looking at one cell, one row, one column or one box. */
+export const isTricky = ({ difficulty }: Move) => !isQuick(TECHNIQUES[difficulty]!.id);
+
 /**
- * Regression: empty cells → time. Classification: difficulty and pace → mistake.
+ * Regression: empty cells and tricky or not → time. Classification: difficulty and pace → mistake.
  * Times are used as logarithms, because a few long thinks would otherwise outweigh everything
  * else; pace is the negative logarithm, so that a larger value is faster.
  */
 export function gameDataset(moves: readonly Move[], task: Task, seed: number): Dataset {
-  const raw = moves.map(({ empty, difficulty, seconds, mistake }) =>
-    task === 'regression'
-      ? { inputs: [empty], target: Math.log(seconds) }
-      : { inputs: [difficulty, -Math.log(seconds)], target: mistake ? 1 : 0 },
-  );
+  const raw = moves.map((move) => {
+    const { empty, difficulty, seconds, mistake } = move;
+    return task === 'regression'
+      ? { inputs: [empty, Number(isTricky(move))], target: Math.log(seconds) }
+      : { inputs: [difficulty, -Math.log(seconds)], target: mistake ? 1 : 0 };
+  });
   const rawTargets = raw.map((r) => r.target);
   const parts = split(rawTargets, task, seed);
   const inputScales = raw[0]!.inputs.map((_, i) =>

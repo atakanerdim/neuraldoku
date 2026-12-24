@@ -1,10 +1,11 @@
-import { formatNumber } from './format';
-import styles from './Lab.module.css';
-import { layerSlices } from './ml/network';
-import type { TrainingRun } from './ml/training';
+import { plural } from '../../ui/words';
+import { formatNumber } from '../format';
+import { layerSlices } from '../ml/network';
+import type { TrainingRun } from '../ml/training';
+import styles from './Training.module.css';
 
-const WIDTH = 170;
-const HEIGHT = 80;
+const WIDTH = 240;
+const HEIGHT = 84;
 const BINS = 17;
 
 function countBins(weights: Float64Array, reach: number): number[] {
@@ -21,30 +22,31 @@ function deviation(weights: Float64Array): number {
   return Math.sqrt(weights.reduce((sum, w) => sum + (w - mean) ** 2, 0) / weights.length);
 }
 
+/** How the weights are spread, layer by layer, now and before the first step. */
 export function WeightHistograms({ run }: { run: TrainingRun }) {
   const { sizes, params } = run.network;
   const layers = layerSlices(sizes);
   return (
-    <figure>
+    <figure className={styles.weights}>
       <figcaption>
-        <strong>Distribution of the weights</strong>
-        <span className={styles.keys}>
-          <svg width="12" height="10" aria-hidden="true">
-            <rect width="12" height="10" className={styles.bar} />
-          </svg>
-          now
-          <svg width="18" height="8" aria-hidden="true">
-            <line x2="18" y1="4" y2="4" className={`${styles.line} ${styles.initialLine}`} />
-          </svg>
-          start
-        </span>
+        <h3>How its weights are spread</h3>
+        <p className="key">
+          <span>
+            <i />
+            now
+          </span>
+          <span>
+            <i className={styles.beforeKey} />
+            before the first step
+          </span>
+        </p>
       </figcaption>
-      <div className={styles.histograms}>
+      <ul>
         {layers.map(({ weights, biases }, l) => {
           const current = params.slice(weights, biases);
           const name = l === layers.length - 1 ? 'Output layer' : `Hidden layer ${l + 1}`;
           if (!current.every(Number.isFinite)) {
-            return <p key={name}>{name}: the weights went to infinity.</p>;
+            return <li key={name}>{name}: its weights went off to infinity.</li>;
           }
           const initial = run.initialParams.slice(weights, biases);
           const largest = [...current, ...initial].reduce((a, w) => Math.max(a, Math.abs(w)), 0);
@@ -55,14 +57,12 @@ export function WeightHistograms({ run }: { run: TrainingRun }) {
           const width = WIDTH / BINS;
           const y = (count: number) => HEIGHT - (count / highest) * HEIGHT;
           return (
-            <div key={name}>
-              <span>
-                {name} ({current.length})
-              </span>
+            <li key={name}>
+              <b>{name}</b>
               <svg
-                viewBox={`-2 -4 ${WIDTH + 4} ${HEIGHT + 20}`}
+                viewBox={`-2 -4 ${WIDTH + 4} ${HEIGHT + 26}`}
                 role="img"
-                aria-label={`${name}: ${current.length} weights, standard deviation ${formatNumber(deviation(current))}`}
+                aria-label={`${name}: ${plural(current.length, 'weight')}, standard deviation ${formatNumber(deviation(current))}`}
               >
                 {now.map((count, i) => (
                   <rect
@@ -71,29 +71,30 @@ export function WeightHistograms({ run }: { run: TrainingRun }) {
                     y={y(count)}
                     width={width - 2}
                     height={HEIGHT - y(count)}
+                    rx={Math.min(3, (HEIGHT - y(count)) / 2)}
                     className={styles.bar}
                   />
                 ))}
                 <path
                   d={`M0,${HEIGHT}${before.map((count, i) => `V${y(count)}H${(i + 1) * width}`).join('')}V${HEIGHT}`}
-                  className={`${styles.line} ${styles.initialLine}`}
+                  className={styles.before}
                 />
-                <line x2={WIDTH} y1={HEIGHT} y2={HEIGHT} className={styles.grid} />
-                <g className={styles.axisText}>
-                  <text y={HEIGHT + 13}>{formatNumber(-reach)}</text>
-                  <text x={WIDTH / 2} y={HEIGHT + 13} textAnchor="middle">
-                    0
-                  </text>
-                  <text x={WIDTH} y={HEIGHT + 13} textAnchor="end">
-                    {formatNumber(reach)}
-                  </text>
-                </g>
+                <text y={HEIGHT + 18}>{formatNumber(-reach)}</text>
+                <text x={WIDTH / 2} y={HEIGHT + 18} textAnchor="middle">
+                  0
+                </text>
+                <text x={WIDTH} y={HEIGHT + 18} textAnchor="end">
+                  {formatNumber(reach)}
+                </text>
               </svg>
-              <small>standard deviation {formatNumber(deviation(current))}</small>
-            </div>
+              <small>
+                {plural(current.length, 'weight')}, standard deviation{' '}
+                {formatNumber(deviation(current))}
+              </small>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </figure>
   );
 }
