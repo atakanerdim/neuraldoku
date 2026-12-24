@@ -1,0 +1,133 @@
+{
+ "question": "Do the rounds inside a step pay for their time in a longer training?",
+ "answer": "No sign of it: with the time of 5,000 updates of the full design, both designs solve about the same.",
+ "tool": {
+  "full_script_sha256": "9e21d4b1c30f",
+  "steps_only_script_sha256": "4df1bc93cab4",
+  "test_levels_sha256": "ae9e5b46d590"
+ },
+ "setup": {
+  "width": 128,
+  "layers": 2,
+  "batch": 128,
+  "training_puzzles": 40000,
+  "mix": "the usual one",
+  "augmentation": "digits renamed, rows and columns reordered, grid flipped",
+  "updates_per_full_update": 2.6,
+  "runs_per_design": 1,
+  "device": "cpu"
+ },
+ "differences": "The full design is the early network of the app, continued twice, each time with a new learning rate schedule, and stopped at 5,000 updates while the rate was still falling to its end at 6,000. The first 1,250 updates of the full design used other puzzles of the same mix, without reordered rows and columns. Steps only was trained in one go, and its rate had reached its end.",
+ "test_sets": {
+  "easy ... expert": "100 puzzles each, those of the arena before the puzzle bank was remade",
+  "sudoku_extreme_100": "the arena's 100 puzzles",
+  "sudoku_extreme": "300 puzzles of the public test set",
+  "current_mix": "300 unseen puzzles of the training mix"
+ },
+ "share_solved_by_update": {
+  "full": {
+   "1950": {
+    "easy": 1.0,
+    "easy-plus": 0.73,
+    "medium": 0.61,
+    "hard": 0.55,
+    "expert": 0.54,
+    "sudoku_extreme_100": 0.13,
+    "current_mix": 0.707,
+    "sudoku_extreme": 0.243
+   },
+   "2000": {
+    "easy": 1.0,
+    "easy-plus": 0.81,
+    "medium": 0.68,
+    "hard": 0.56,
+    "expert": 0.55,
+    "sudoku_extreme_100": 0.14,
+    "current_mix": 0.72,
+    "sudoku_extreme": 0.243
+   },
+   "3000": {
+    "easy": 1.0,
+    "easy-plus": 0.9,
+    "medium": 0.74,
+    "hard": 0.71,
+    "expert": 0.64,
+    "sudoku_extreme_100": 0.14,
+    "current_mix": 0.843,
+    "sudoku_extreme": 0.253
+   },
+   "4000": {
+    "easy": 1.0,
+    "easy-plus": 0.94,
+    "medium": 0.87,
+    "hard": 0.77,
+    "expert": 0.84,
+    "sudoku_extreme_100": 0.19,
+    "current_mix": 0.873,
+    "sudoku_extreme": 0.29
+   },
+   "5000": {
+    "easy": 1.0,
+    "easy-plus": 0.99,
+    "medium": 0.96,
+    "hard": 0.85,
+    "expert": 0.83,
+    "sudoku_extreme_100": 0.18,
+    "current_mix": 0.9,
+    "sudoku_extreme": 0.303
+   }
+  },
+  "steps only": {
+   "2600": {
+    "easy": 0.99,
+    "easy-plus": 0.64,
+    "medium": 0.45,
+    "hard": 0.32,
+    "expert": 0.48,
+    "sudoku_extreme_100": 0.12,
+    "current_mix": 0.63,
+    "sudoku_extreme": 0.157
+   },
+   "5200": {
+    "easy": 1.0,
+    "easy-plus": 0.88,
+    "medium": 0.78,
+    "hard": 0.74,
+    "expert": 0.64,
+    "sudoku_extreme_100": 0.14,
+    "current_mix": 0.81,
+    "sudoku_extreme": 0.243
+   },
+   "7800": {
+    "easy": 1.0,
+    "easy-plus": 0.97,
+    "medium": 0.87,
+    "hard": 0.79,
+    "expert": 0.71,
+    "sudoku_extreme_100": 0.17,
+    "current_mix": 0.853,
+    "sudoku_extreme": 0.287
+   },
+   "10400": {
+    "easy": 1.0,
+    "easy-plus": 0.98,
+    "medium": 0.94,
+    "hard": 0.87,
+    "expert": 0.8,
+    "sudoku_extreme_100": 0.15,
+    "current_mix": 0.913,
+    "sudoku_extreme": 0.317
+   },
+   "13000": {
+    "easy": 1.0,
+    "easy-plus": 1.0,
+    "medium": 0.98,
+    "hard": 0.89,
+    "expert": 0.78,
+    "sudoku_extreme_100": 0.16,
+    "current_mix": 0.933,
+    "sudoku_extreme": 0.31
+   }
+  }
+ }
+}

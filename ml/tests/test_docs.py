@@ -358,6 +358,20 @@ def test_share_of_the_full_extreme_set_matches_the_report() -> None:
         assert f"{100 * share:.0f}% of 300" in text
 
 
+def test_longer_training_without_rounds_matches_the_report() -> None:
+    report = load("solver-rounds-longer.json")
+    shares = report["share_solved_by_update"]
+    full, steps_only = shares["full"]["5000"], shares["steps only"]["13000"]
+    assert 13_000 / report["setup"]["updates_per_full_update"] == 5_000
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert (
+        f"solves {100 * full['expert']:.0f} of 100 Expert puzzles, "
+        f"without them {100 * steps_only['expert']:.0f};" in text
+    )
+    extremes = [f"{100 * run['sudoku_extreme']:.0f}%" for run in (full, steps_only)]
+    assert f"Sudoku-Extreme it is {' and '.join(extremes)}." in text
+
+
 def test_harder_training_puzzles_match_the_report() -> None:
     runs = load("solver-training-mix.json")["longer"]["share_solved_by_step"]
     usual, harder = runs["current"], runs["harder"]
