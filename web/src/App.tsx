@@ -225,7 +225,16 @@ export function App({ store, games }: Props) {
           )
         );
       case '#daily':
-        return <DailyPage solved={daily.solved} store={store} />;
+        return (
+          <DailyPage
+            {...daily}
+            games={past}
+            store={store}
+            inGame={!!active}
+            starting={starting}
+            onPlay={() => void start('daily')}
+          />
+        );
       case '#profile':
         return <ProfilePage store={store} target={target} />;
       case '#example':
