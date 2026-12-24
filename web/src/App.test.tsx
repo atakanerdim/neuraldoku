@@ -347,7 +347,7 @@ test('every fifth round tries a move the player has not met, and says so', async
 
   const { trying } = (await store.all()).at(-1)!.choice!;
   expect(trying).toContain('hidden-single');
-  expect(screen.getByText(/^New to you in here/)).toHaveTextContent(MOVES['hidden-single'].one);
+  expect(screen.getByText('New to you: only spot.')).toBeInTheDocument();
 }, 30_000);
 
 test('in a race Doku plays the same puzzle, and the end says who was faster', async () => {

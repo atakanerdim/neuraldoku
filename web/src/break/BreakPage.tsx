@@ -147,8 +147,7 @@ export default function BreakPage({ inGame, onPlay }: Props) {
         mood: 'sore',
         text: 'My network could not be opened. Check your connection and try again.',
       };
-    if (phase === 'loading')
-      return { mood: 'hmm', text: 'One moment, I am getting my network ready.' };
+    if (phase === 'loading') return { mood: 'hmm', text: 'Getting my network ready.' };
     if (phase === 'thinking')
       return { mood: 'hmm', text: `Step ${thoughts.length} of up to ${MAX_STEPS}.` };
     if (failure) {
