@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from sudoku_ml.solver.export import start_state
 from sudoku_ml.solver.probe import NETWORK
 from sudoku_ml.solver.puzzles import Grids, _search, _used, generate
 from sudoku_ml.solver.version_draws import measure
@@ -84,3 +85,10 @@ def test_the_second_report_belongs_to_the_trained_network() -> None:
     report = json.loads((REPORTS / "solver-version-draws-trained.json").read_text(encoding="utf-8"))
     network = hashlib.sha256(NETWORK.with_name("trained.onnx").read_bytes()).hexdigest()
     assert report["stamp"]["network_sha256"] == network
+
+
+def test_the_browser_has_the_start_state_of_the_trained_network() -> None:
+    again = "write it again with `sudoku_ml.solver.export --start`"
+    network = NETWORK.with_name("trained.onnx")
+    saved = json.loads(network.with_name("trained-start.json").read_text(encoding="utf-8"))
+    assert saved == start_state(network), again

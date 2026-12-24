@@ -766,8 +766,8 @@ There it solves 79 of 100 at first. With up to seven new drafts it solves 94.9 o
 to seven new versions 95.7 (94 to 98). A wrong answer is then mostly bad luck with the draft that it started
 from, and nobody has to say which changes keep a puzzle the same; the rules are still used to check the answers.
 Thinking on was not measured for this network
-([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The app gives the
-network one try per puzzle.
+([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The arena gives the
+network one try per puzzle; on the solver page a visitor can ask for more, each from a new draft.
 
 ### Does it gain by thinking again and again?
 

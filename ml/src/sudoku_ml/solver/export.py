@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
 from safetensors.torch import load_file
@@ -59,6 +60,18 @@ def export(solver: Solver, output: Path) -> None:
     )
 
 
+def start_state(exported: Path) -> dict[str, list[float]]:
+    """What every cell's draft and scratchpad hold before the first step, for a try from another
+    draft: the browser cannot read it from the file."""
+    weights = {weight.name: weight for weight in onnx.load(exported).graph.initializer}
+    return {
+        name: [
+            round(float(x), 6) for x in onnx.numpy_helper.to_array(weights[f"solver.{name}_start"])
+        ]
+        for name in ("y", "z")
+    }
+
+
 def largest_difference(solver: Solver, exported: Path) -> float:
     """Largest gap between PyTorch and ONNX scores over two steps on one puzzle."""
     session = ort.InferenceSession(exported)
@@ -81,6 +94,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trained", type=Path, help="output folder of train.py")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--start", type=Path, help="also write the start state here, as JSON")
     args = parser.parse_args()
     solver = load(args.trained)
     export(solver, args.output)
@@ -88,6 +102,8 @@ def main() -> None:
     if difference > TOLERANCE:
         args.output.unlink()
         raise SystemExit(f"ONNX differs from PyTorch by {difference:.2g}; file not written")
+    if args.start:
+        args.start.write_text(json.dumps(start_state(args.output)) + "\n", encoding="utf-8")
     print(f"{args.output}: {args.output.stat().st_size / 1e6:.1f} MB, difference {difference:.2g}")
 
 
