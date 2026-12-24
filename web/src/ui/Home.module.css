@@ -202,6 +202,13 @@ li:has(> .confirm) > button {
   color: var(--soft);
 }
 
+@media (max-width: 19.99rem) {
+  .steps li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+}
+
 .steps h3 {
   margin: 0 0 0.25rem;
   color: var(--text);

@@ -39,8 +39,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* In one piece where there is room. */
 .numbers > span {
-  white-space: nowrap;
+  display: inline-block;
 }
 
 /* Over the tracks, which start and end half a tile further in. */
@@ -58,7 +59,6 @@
   background: var(--butter);
   color: var(--dark);
   font-weight: 600;
-  white-space: nowrap;
 }
 
 @container (min-width: 50rem) {

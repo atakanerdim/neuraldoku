@@ -86,6 +86,17 @@
   }
 }
 
+/* Read from below. */
+@media (max-width: 19.99rem) {
+  .scores thead th {
+    justify-self: center;
+    font-size: 0.8125rem;
+    text-align: left;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+}
+
 /* On a phone the name stands above its row of columns. */
 .scores tr {
   display: grid;

@@ -111,6 +111,13 @@
   justify-content: space-between;
 }
 
+@media (max-width: 19.99rem) {
+  .change {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+
 .chances {
   display: inline-flex;
   gap: 0.375rem;

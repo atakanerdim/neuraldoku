@@ -108,7 +108,7 @@ h2 {
 
 h1 {
   color: var(--title);
-  font-size: clamp(1.875rem, 8.7vw, 2.625rem);
+  font-size: clamp(1.5rem, 8.7vw, 2.625rem);
 }
 
 h2 {

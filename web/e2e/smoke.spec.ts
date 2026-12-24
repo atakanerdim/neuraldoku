@@ -134,7 +134,8 @@ test('the pictures on the start page play when someone gets to them', async ({ p
 });
 
 test('every page fits a narrow screen, with all its drawings', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+  // A folded phone, or a larger one whose owner has made the page bigger.
+  await page.setViewportSize({ width: 280, height: 640 });
   const fits = async (where: string) => {
     expect(await overflow(page), `${where} is too wide`).toBe(0);
     expect(await squashed(page), `drawings squashed on ${where}`).toEqual([]);

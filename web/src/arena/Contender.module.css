@@ -52,6 +52,17 @@
   width: 100%;
 }
 
+@media (max-width: 19.99rem) {
+  .contender {
+    grid-template-columns: 3rem minmax(0, 1fr);
+  }
+
+  .contender > :last-child {
+    grid-column: 2;
+    width: 7rem;
+  }
+}
+
 /* Room for five lines, so that nobody moves when the results come. */
 .text {
   align-content: center;
