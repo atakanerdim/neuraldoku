@@ -32,9 +32,9 @@ export function Ranking({ first, me }: Props) {
   const others = rows.flatMap(({ nick }) => (nick !== null && nick !== me?.nick ? [nick] : []));
 
   return (
-    <section aria-labelledby="ranking" className={styles.ranking}>
+    <section aria-labelledby="ranking" className={`${styles.section} ${styles.ranking}`}>
       <h2 id="ranking">Ranking</h2>
-      <div className="hint-actions" role="group" aria-label="Which ranking">
+      <div className="actions" role="group" aria-label="Which ranking">
         {weeks.map((number) => (
           <button
             key={number}
@@ -52,53 +52,75 @@ export function Ranking({ first, me }: Props) {
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
       {place && (
         <p>
-          You are <strong className="by-player">{placeName(place)}</strong> of {players}.
+          You are <strong>{placeName(place)}</strong> of {players}.
         </p>
       )}
       {rows.length === 0 ? (
         <p>Nobody has solved a puzzle yet. The first one leads.</p>
       ) : (
-        <div className="table-wrap" role="group" aria-label="Ranking table" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" className="number">
-                  Place
-                </th>
-                <th scope="col">Nickname</th>
-                <th scope="col" className="number">
-                  Solved
-                </th>
-                <th scope="col" className="number">
-                  Hints
-                </th>
-                <th scope="col" className="number">
-                  Time
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ nick, solved, hints, ms }, index) => (
-                <tr key={index} className={nick !== null && nick === me?.nick ? styles.you : ''}>
-                  <td className="number">{index + 1}</td>
-                  <td>{nick ?? <em>hidden</em>}</td>
-                  <td className="number">{solved}</td>
-                  <td className="number">{hints}</td>
-                  <td className="number">{formatTime(ms)}</td>
+        <>
+          {rows.length > 2 && <Podium nicks={rows.slice(0, 3).map(({ nick }) => nick)} />}
+          <div
+            className={`paper table-wrap ${styles.table}`}
+            role="group"
+            aria-label="Ranking table"
+            tabIndex={0}
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" className="number">
+                    Place
+                  </th>
+                  <th scope="col">Nickname</th>
+                  <th scope="col" className="number">
+                    Solved
+                  </th>
+                  <th scope="col" className="number">
+                    Hints
+                  </th>
+                  <th scope="col" className="number">
+                    Time
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map(({ nick, solved, hints, ms }, index) => (
+                  <tr key={index} className={nick !== null && nick === me?.nick ? styles.you : ''}>
+                    <td className="number">{index + 1}</td>
+                    <td>{nick ?? <em>hidden</em>}</td>
+                    <td className="number">{solved}</td>
+                    <td className="number">{hints}</td>
+                    <td className="number">{formatTime(ms)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {rows.length > 0 && (
-        <p className={styles.soft}>
+        <p className="soft">
           New results appear within {week === 0 ? 30 : 5} minutes.
           {players > rows.length && ` The table shows the first ${rows.length} of ${players}.`}
         </p>
       )}
       {me && others.length > 0 && <Report nicks={others} />}
     </section>
+  );
+}
+
+function Podium({ nicks }: { nicks: (string | null)[] }) {
+  const [first, second, third] = nicks;
+  return (
+    <ol className={styles.podium} aria-hidden="true">
+      {[second, first, third].map((nick, i) => (
+        <li key={i}>
+          <span>{nick ?? 'hidden'}</span>
+          <b>{[2, 1, 3][i]}</b>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -117,7 +139,7 @@ function Report({ nicks }: { nicks: string[] }) {
   return (
     <details>
       <summary>Report a nickname</summary>
-      <div className="hint-actions">
+      <div className="actions">
         <select
           aria-label="Nickname to report"
           value={nick}

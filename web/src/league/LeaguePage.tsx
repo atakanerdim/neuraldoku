@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Doku } from '../doku/Doku';
+import type { Mood } from '../doku/Doku';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
 import { JoinPage } from './JoinPage';
@@ -7,10 +9,10 @@ import { NickForm } from './NickForm';
 import { OwnerPage } from './OwnerPage';
 import { Ranking } from './Ranking';
 import { codeOf, finishSignIn, goToGoogle } from './server';
-import type { Season } from './server';
+import type { Me, Season } from './server';
 import { useLeague } from './useLeague';
 import { WeekGames } from './WeekGames';
-import { sentenceFor } from './words';
+import { placeName, sentenceFor } from './words';
 import { YourData } from './YourData';
 
 export type LeagueProps = {
@@ -48,7 +50,7 @@ function SigningIn({ code }: { code: string }) {
     );
   }, [code]);
   return (
-    <main className="records">
+    <main className={`page ${styles.text}`}>
       <h1>League</h1>
       <p role="status">Signing you in.</p>
     </main>
@@ -66,6 +68,16 @@ function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
   return `Week ${week} of ${weeks}. ${then} on ${weekday.format(next)}.`;
 }
 
+/** Doku's face and words on the league's page. */
+function hostOf(me: Me | null): { mood: Mood; says: string } {
+  if (!me?.nick)
+    return { mood: 'calm', says: 'This one is not about me. Here you play against each other.' };
+  if (me.places.week === 1) return { mood: 'glad', says: 'You lead this week!' };
+  if (me.places.week)
+    return { mood: 'smug', says: `You are ${placeName(me.places.week)} this week.` };
+  return { mood: 'calm', says: 'Three puzzles, one try each. Take your time to begin.' };
+}
+
 type HomeProps = Omit<LeagueProps, 'page'> & { problem?: string };
 
 function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
@@ -74,30 +86,43 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
   const season = ranking?.season;
   const open = season && now >= season.startsAt && now < season.endsAt;
   const trouble = failure ?? problem;
+  const host = hostOf(me ?? null);
 
   return (
-    <main className="records">
-      <h1>League</h1>
-      <p>
-        Everyone solves the same three puzzles each week. Whoever solves more is ahead; then fewer
-        hints count, then less time.
-      </p>
-      {trouble && <p role="alert">{sentenceFor(trouble)}</p>}
-      {failure && (
-        <div className="hint-actions">
-          <button type="button" onClick={() => void reload()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {!ranking && !failure && <p role="status">Loading the league.</p>}
-      {ranking && !season && <p>No season is planned yet.</p>}
-      {season && <p className={styles.season}>{seasonLine(season, now)}</p>}
+    <main className={`page ${styles.league}`}>
+      <div className={styles.hero}>
+        <h1>League</h1>
+        <p>
+          Everyone solves the same three puzzles each week. Whoever solves more is ahead; then fewer
+          hints count, then less time.
+        </p>
+        {season && <p className={styles.season}>{seasonLine(season, now)}</p>}
+        {trouble && <p role="alert">{sentenceFor(trouble)}</p>}
+        {failure && (
+          <div className="actions">
+            <button type="button" onClick={() => void reload()}>
+              Try again
+            </button>
+          </div>
+        )}
+        {!ranking && !failure && <p role="status">Loading the league.</p>}
+        {ranking && !season && <p>No season is planned yet.</p>}
+        {open && (
+          <div className={styles.host}>
+            <Doku mood={host.mood} />
+            <p className={`paper ${styles.says}`}>{host.says}</p>
+          </div>
+        )}
+      </div>
       {open && !me && <Welcome />}
       {open && me && !me.joined && (
-        <section className="confirm" aria-label="New season">
+        <section className={`paper ${styles.card}`} aria-label="New season">
           <p>A new season is on. To play it, read the notice and agree again.</p>
-          <a href="#league/join">Read the notice</a>
+          <div className="actions">
+            <a href="#league/join" className="button primary">
+              Read the notice
+            </a>
+          </div>
         </section>
       )}
       {open && me?.joined && (me.nick === null || me.hidden) && (
@@ -123,7 +148,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
         />
       )}
       {season && <Ranking first={ranking} me={me ?? null} />}
-      <p className="about">
+      <p className={styles.links}>
         {me && <a href="#league/you">Your data and signing out</a>}
         {me?.owner && <a href="#league/owner">Games to look at</a>}
         <a href="./privacy.html">Privacy notice</a>
@@ -134,15 +159,15 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
 
 function Welcome() {
   return (
-    <section className={styles.welcome} aria-label="Join">
+    <section className={`paper ${styles.card}`} aria-label="Join">
       <p>
         You need a Google Account to come back with the same nickname, and to be 18 or older. The
         ranking shows only your nickname and your results.
       </p>
-      <div className="hint-actions">
+      <div className="actions">
         <button
           type="button"
-          className="primary"
+          className="primary big"
           onClick={() => void (window.location.hash = '#league/join')}
         >
           Join the league

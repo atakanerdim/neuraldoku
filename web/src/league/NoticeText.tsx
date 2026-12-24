@@ -12,7 +12,7 @@ type Props = { language: Language; onLanguage: (language: Language) => void };
 
 export function LanguageChoice({ language, onLanguage }: Props) {
   return (
-    <div className="hint-actions" role="group" aria-label="Language of the notice">
+    <div className="actions" role="group" aria-label="Language of the notice">
       {(['en', 'tr'] as const).map((id) => (
         <button
           key={id}
@@ -32,7 +32,7 @@ type TextProps = { language: Language; /** One below the page's title. */ headin
 
 export function NoticeText({ language, heading: Heading }: TextProps) {
   return (
-    <div className={styles.notice} lang={language}>
+    <div className={`paper ${styles.notice}`} lang={language}>
       {NOTICE[language].parts.map(({ title, text, items, after }) => (
         <section key={title}>
           <Heading>{title}</Heading>

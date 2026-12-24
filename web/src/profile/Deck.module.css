@@ -1,0 +1,214 @@
+.deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.875rem;
+  padding: 0;
+  list-style: none;
+}
+
+.deck + .unmet {
+  margin-top: 1rem;
+}
+
+.unmet {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 0.875rem 0.875rem;
+  border-radius: 1rem;
+  box-shadow: var(--lift);
+  text-align: left;
+  transform: rotate(var(--tilt));
+  transition: transform 0.14s;
+}
+
+.card:focus-visible {
+  outline-color: var(--butter);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-0.4375rem);
+  }
+}
+
+.card b {
+  color: var(--accent);
+  font: 400 1.6875rem/1.1 var(--font-title);
+}
+
+.card > svg {
+  justify-self: center;
+  width: 78%;
+  margin: 0.125rem 0;
+}
+
+.card > span {
+  width: 100%;
+}
+
+.card strong {
+  margin-top: 0.125rem;
+  font-size: 1.0625rem;
+  line-height: 1.15;
+}
+
+.down {
+  background: var(--butter);
+  color: var(--dark);
+}
+
+.unmet .card {
+  padding: 0.5rem 0.625rem 0.625rem;
+}
+
+.unmet strong {
+  font-size: 0.9375rem;
+}
+
+.down .back {
+  width: 88%;
+  margin: 0.625rem 0;
+  fill: #8e1b4c;
+}
+
+.down small {
+  color: #6d3350;
+}
+
+/* The sheet of one kind of move */
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 94dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.125rem 1.125rem 0 0;
+}
+
+.sheet::backdrop {
+  background: rgb(43 7 24 / 0.62);
+}
+
+.sheet[open] {
+  animation: deal 0.3s cubic-bezier(0.2, 0, 0.2, 1.1);
+}
+
+@keyframes deal {
+  from {
+    transform: translateY(40%) rotate(4deg);
+  }
+}
+
+.sheet > div {
+  padding: 1.375rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.head h2 {
+  margin-bottom: 0.375rem;
+}
+
+.head :global(.soft) {
+  margin-top: 0.25rem;
+  font-size: 0.96875rem;
+}
+
+.tries {
+  margin: 1.125rem 0 0.875rem;
+}
+
+.tries line {
+  stroke: var(--tile-near);
+  stroke-width: 2;
+}
+
+.tries text {
+  fill: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tries polyline {
+  fill: none;
+  stroke: var(--rust);
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.hit {
+  fill: var(--mint);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.miss {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.tries .legend {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--soft);
+}
+
+.legend .hitKey,
+.legend .missKey {
+  border: 2px solid var(--ink);
+  background: var(--mint);
+}
+
+.legend .missKey {
+  background: none;
+}
+
+@media (min-width: 47.5rem) {
+  .deck,
+  .unmet {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+
+  .deck + .unmet {
+    margin-top: 1.5rem;
+  }
+
+  .unmet .card {
+    padding: 0.75rem 0.875rem 0.875rem;
+  }
+
+  .unmet strong {
+    font-size: 1.0625rem;
+  }
+
+  .sheet {
+    width: 40rem;
+    margin: auto;
+    border-radius: 1.25rem;
+  }
+
+  .sheet > div {
+    padding: 1.875rem 2rem 1.25rem;
+  }
+
+  .head {
+    grid-template-columns: 8.125rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}

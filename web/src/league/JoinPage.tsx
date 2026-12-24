@@ -58,13 +58,13 @@ export function JoinPage({ problem }: { problem?: string }) {
   );
 
   return (
-    <main className="records">
+    <main className={`page ${styles.text}`}>
       <h1>Join the league</h1>
       {failure && <p role="alert">{sentenceFor(failure)}</p>}
       <LanguageChoice language={language} onLanguage={setLanguage} />
       <h2 lang={language}>{text.title}</h2>
       <NoticeText language={language} heading="h3" />
-      <div className={styles.boxes} lang={language}>
+      <div className={`paper ${styles.card} ${styles.boxes}`} lang={language}>
         <fieldset>
           <legend>{text.needed}</legend>
           {NEEDED.map(box)}
@@ -74,8 +74,8 @@ export function JoinPage({ problem }: { problem?: string }) {
           {box('models')}
         </fieldset>
         {asked && missing && <p role="alert">{text.missing}</p>}
-        <div className="hint-actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => void go()}>
+        <div className="actions">
+          <button type="button" className="primary big" disabled={busy} onClick={() => void go()}>
             {known ? text.agree : text.signIn}
           </button>
         </div>

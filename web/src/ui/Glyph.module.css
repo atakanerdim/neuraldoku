@@ -1,0 +1,25 @@
+.glyph {
+  forced-color-adjust: none;
+}
+
+.cell {
+  fill: var(--tile);
+}
+
+.off {
+  fill: var(--tile-line);
+}
+
+.key {
+  fill: var(--go);
+}
+
+.link {
+  stroke: var(--go);
+  stroke-width: 3;
+}
+
+.text {
+  fill: var(--on-go);
+  font-weight: 700;
+}

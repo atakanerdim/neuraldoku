@@ -53,7 +53,7 @@ export function OwnerPage() {
   };
 
   return (
-    <main className="records">
+    <main className={`page ${styles.text}`}>
       <h1>Games to look at</h1>
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
       {waiting && (
@@ -65,12 +65,12 @@ export function OwnerPage() {
           {waiting.games.length === 0 && <p>No game is waiting.</p>}
           <ul className={styles.games}>
             {waiting.games.map(({ id, nick, week, slot, ms, hints, moves }) => (
-              <li key={id}>
+              <li key={id} className="paper">
                 <p>
                   <strong>{nick}</strong>, week {week}, puzzle {slot + 1}: {formatTime(ms)},{' '}
                   {hintCount(hints)}. {paceOf(moves)}
                 </p>
-                <div className="hint-actions">
+                <div className="actions">
                   <button
                     type="button"
                     onClick={() => decide(`POST /owner/games/${id}`, { counts: true })}
@@ -92,11 +92,11 @@ export function OwnerPage() {
           {waiting.reports.length === 0 && <p>None.</p>}
           <ul className={styles.games}>
             {waiting.reports.map(({ id, nick, reports }) => (
-              <li key={id}>
+              <li key={id} className="paper">
                 <p>
                   <strong>{nick}</strong>, reported by {reports}
                 </p>
-                <div className="hint-actions">
+                <div className="actions">
                   <button
                     type="button"
                     onClick={() => decide(`POST /owner/players/${id}`, { hide: false })}
@@ -116,7 +116,7 @@ export function OwnerPage() {
           </ul>
           <h2>Games for measuring the models</h2>
           <p>Only from players who agreed to it, without their nicknames.</p>
-          <div className="hint-actions">
+          <div className="actions">
             <button
               type="button"
               onClick={() => void download().catch((error: unknown) => setProblem(codeOf(error)))}

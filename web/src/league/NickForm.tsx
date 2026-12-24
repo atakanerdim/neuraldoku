@@ -24,14 +24,17 @@ export function NickForm({ hidden, onDone }: Props) {
   };
 
   return (
-    <form className={styles.nick} onSubmit={(event) => void choose(event)}>
+    <form
+      className={`paper ${styles.card} ${styles.nick}`}
+      onSubmit={(event) => void choose(event)}
+    >
       <h2>Pick your nickname</h2>
       {hidden && <p>Your last nickname was hidden. Pick another one to go on.</p>}
       <p id="nick-help">
         Everyone can see it, so do not use your real name. You keep it for the season: sign in with
         the same Google Account on any device and it is there again.
       </p>
-      <div className="hint-actions">
+      <div className="actions">
         <input
           type="text"
           aria-label="Nickname"

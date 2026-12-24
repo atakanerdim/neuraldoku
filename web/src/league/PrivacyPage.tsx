@@ -1,3 +1,4 @@
+import styles from './League.module.css';
 import { LanguageChoice, NoticeText, useLanguage } from './NoticeText';
 import { NOTICE } from './notice';
 
@@ -5,7 +6,7 @@ import { NOTICE } from './notice';
 export function PrivacyPage() {
   const [language, setLanguage] = useLanguage();
   return (
-    <main className="records">
+    <main className={`page ${styles.text}`}>
       <LanguageChoice language={language} onLanguage={setLanguage} />
       <h1 lang={language}>{NOTICE[language].title}</h1>
       <NoticeText language={language} heading="h2" />

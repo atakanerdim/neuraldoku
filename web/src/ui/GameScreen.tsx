@@ -1,60 +1,54 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
 import { DIGITS } from '../engine/grid';
 import { applyStep } from '../engine/techniques';
+import { filledIn } from '../game/race';
 import type { GameSession, Help } from '../game/session';
-import type { GameStore } from '../game/storage';
-import { clockOf } from '../league/game';
+import { rivalProgress } from '../predict/rounds';
 import { offerIsOpen } from '../predict/stuck';
 import type { Pace } from '../predict/stuck';
-import type { GameChoice } from '../predict/decision';
 import { Board } from './Board';
 import type { Highlight } from './Board';
-import { ForecastNote } from './Forecast';
+import styles from './GameScreen.module.css';
 import { HintOffer } from './HintOffer';
 import { HintPanel } from './HintPanel';
 import { hintViews } from './hintText';
-import { ARROWS, formatTime, gameName, namesOf } from './labels';
-import { RaceStrip } from './RaceStrip';
-import { Result } from './Result';
+import { ARROWS, gameName } from './labels';
+import { Lanes } from './Lanes';
+import { isStill } from './motion';
 import { useHintOffer } from './useHintOffer';
+import { Watcher } from './Watcher';
 
 type Props = {
   session: GameSession;
-  store: GameStore;
   /** The player's pace, measured in the games before this one. */
   pace: Pace;
-  preparing: boolean;
-  onNewGame: (choice: GameChoice) => void;
+  /** The game is over and the board has had its moment. */
+  onDone: () => void;
 };
-
-function Clock({ session }: { session: GameSession }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <span className="clock" role="timer" aria-label="Time">
-      {formatTime(clockOf(session))}
-    </span>
-  );
-}
 
 function focusLostToBoard(screen: HTMLElement | null) {
   if (document.activeElement === document.body)
     screen?.querySelector<HTMLElement>('.cell.selected')?.focus({ preventScroll: true });
 }
 
-export function GameScreen({ session, store, pace, preparing, onNewGame }: Props) {
+export function GameScreen({ session, pace, onDone }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const [selected, setSelected] = useState(() => Math.max(0, state.values.indexOf(0)));
   const [noteMode, setNoteMode] = useState(false);
   const [help, setHelp] = useState<Help | null>(null);
   const [viewIndex, setViewIndex] = useState(0);
 
+  // Doku's side of the round is settled before the first move.
+  const [{ record }] = useState(session);
+  const rival = useMemo(() => rivalProgress(record), [record]);
+  const total = state.givens.filter((digit) => digit === 0).length;
+  const filled = filledIn(state);
+
   const playing = state.status === 'playing';
-  const full = !state.values.includes(0);
-  const { league } = session.record;
+  const done = state.status === 'completed';
+  const full = playing && filled === total;
+  const { league } = record;
   // A hint costs a place in the league, so the game does not tempt the player there.
   useHintOffer(session, pace, playing && !full && !help && !league);
 
@@ -63,8 +57,9 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
   const offered = playing && !full && !help && offerIsOpen(session.record.events);
 
   const screen = useRef<HTMLElement>(null);
-  // The level list may have been scrolled down when the game was chosen, and turning a phone gives
-  // the game another layout.
+  useFlight(screen, session, filled);
+  // The page may have been scrolled down when the game was chosen, and turning a phone gives the
+  // game another layout.
   useEffect(() => {
     // Not returned: new browsers give a promise here, which React would call as a cleanup.
     const show = () => void screen.current?.scrollIntoView();
@@ -74,7 +69,7 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
     return () => landscape.removeEventListener('change', show);
   }, []);
 
-  // When the control in use disappears (a level, Resume, a closed hint), focus would fall back to
+  // When the control in use disappears (a level, Go on, a closed hint), focus would fall back to
   // the top of the page. It goes to the board instead, where the keyboard is used.
   const answering = !!help || offered;
   useEffect(() => {
@@ -83,6 +78,14 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
   useEffect(() => {
     if (playing) focusLostToBoard(screen.current);
   }, [playing]);
+
+  const leave = useRef(onDone);
+  useEffect(() => void (leave.current = onDone));
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => leave.current(), isStill() ? 0 : 1100);
+    return () => clearTimeout(timer);
+  }, [done]);
 
   const act: GameSession['act'] = (action) => {
     // Notes help the player try the first stage alone; later stages draw over them.
@@ -151,45 +154,73 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
   }, [session, league]);
 
   let highlight: Highlight | null = null;
-  if (help?.kind === 'steps' && view) {
+  if (playing && help?.kind === 'steps' && view) {
     const before = help.steps.slice(0, view.step).reduce(applyStep, [...help.candidates]);
     highlight = { candidates: before, step: help.steps[view.step]!, stage: view.stage };
   }
 
   return (
-    <main className="game" ref={screen}>
-      <div className="game-bar">
-        <h1>{gameName(session.record)}</h1>
-        {state.status !== 'completed' && (
-          <>
-            <Clock session={session} />
-            {!league && (
-              <button type="button" onClick={() => (playing ? session.pause() : session.resume())}>
-                {playing ? 'Pause' : 'Resume'}
-              </button>
-            )}
-            {session.record.forecast && (
-              <ForecastNote
-                forecast={session.record.forecast}
-                level={session.record.puzzle.level}
-              />
-            )}
-            {session.record.choice?.trying && (
-              <p className="new-technique">
-                New to you in this puzzle: <strong>{namesOf(session.record.choice.trying)}</strong>.
-              </p>
-            )}
-          </>
+    <main className={styles.game} ref={screen}>
+      <h1 className={styles.name}>{gameName(session.record)}</h1>
+      <div className={styles.seat}>
+        <a href="#" className={styles.icon} aria-label="Back to the start page">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+            <path
+              d="M14 4l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </a>
+        <Watcher
+          session={session}
+          pace={pace}
+          rival={rival}
+          filled={filled}
+          selected={selected}
+          about={help ? 'hint' : full ? 'full' : offered ? 'offer' : null}
+        />
+        {!league && (
+          <button
+            type="button"
+            className={styles.icon}
+            aria-label={playing || done ? 'Pause' : 'Resume'}
+            disabled={done}
+            onClick={() => (playing ? session.pause() : session.resume())}
+          >
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              {playing || done ? (
+                <path
+                  d="M7.5 5v12M14.5 5v12"
+                  stroke="currentColor"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+              ) : (
+                <path
+                  d="M7 4.5l10 6.5-10 6.5z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              )}
+            </svg>
+          </button>
         )}
       </div>
-      {session.record.race && state.status !== 'completed' && <RaceStrip session={session} />}
 
-      <div className="board-area">
+      <Lanes session={session} rival={rival} filled={filled} total={total} />
+
+      <div className={`paper ${styles.board}`}>
         {state.status === 'paused' ? (
-          <div className="paused">
-            <p>Game paused. The board stays hidden until you are back.</p>
+          <div className={styles.paused}>
+            <p>Your clock has stopped. The board stays hidden until you are back.</p>
             <button type="button" className="primary" autoFocus onClick={() => session.resume()}>
-              Resume
+              Go on
             </button>
           </div>
         ) : (
@@ -199,87 +230,120 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
             onSelect={setSelected}
             wrong={help?.kind === 'wrong' ? help.cells : []}
             highlight={highlight}
+            solved={done}
           />
         )}
       </div>
 
-      {state.status === 'completed' ? (
-        <Result
-          record={session.record}
-          state={state}
-          store={store}
-          preparing={preparing}
-          onNewGame={onNewGame}
-        />
-      ) : (
-        <div className="controls">
-          <div className="pad" role="group" aria-label="Digits">
-            {DIGITS.map((digit) => {
-              const left = 9 - state.values.filter((d) => d === digit).length;
-              return (
-                <button
-                  key={digit}
-                  type="button"
-                  disabled={!playing}
-                  className={left <= 0 ? 'digit used-up' : 'digit'}
-                  aria-label={`${digit}, ${Math.max(0, left)} left`}
-                  onClick={() => enter(digit, noteMode)}
-                >
-                  {digit}
-                  <small>{Math.max(0, left)}</small>
-                </button>
-              );
-            })}
-          </div>
-          <div className="tools">
+      <div className={styles.pad} role="group" aria-label="Digits">
+        {DIGITS.map((digit) => {
+          const left = Math.max(0, 9 - state.values.filter((d) => d === digit).length);
+          return (
             <button
+              key={digit}
               type="button"
               disabled={!playing}
-              aria-pressed={noteMode}
-              onClick={() => setNoteMode(!noteMode)}
+              className={left === 0 ? `${styles.digit} ${styles.usedUp}` : styles.digit}
+              aria-label={`${digit}, ${left} left`}
+              onClick={() => enter(digit, noteMode)}
             >
-              Notes
+              {digit}
+              <small>{left}</small>
             </button>
-            <button
-              type="button"
-              disabled={!playing || state.history.length === 0}
-              onClick={() => act({ type: 'undo' })}
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              disabled={!playing}
-              onClick={() => act({ type: 'erase', cell: selected })}
-            >
-              Erase
-            </button>
-            <button type="button" disabled={!playing} onClick={askHelp}>
-              Hint
-            </button>
-          </div>
-          <div aria-live="polite">
-            {help && playing ? (
-              <HintPanel
-                help={help}
-                views={views}
-                index={viewIndex}
-                highlight={highlight}
-                onIndex={showView}
-                onPlace={({ cell, digit }) => {
-                  setSelected(cell);
-                  act({ type: 'digit', cell, digit });
-                }}
-                onClose={() => setHelp(null)}
-              />
-            ) : full ? (
-              <p>The board is full but not right. Hint shows the wrong digits.</p>
-            ) : (
-              offered && <HintOffer onAccept={askHelp} onDecline={() => session.decline()} />
-            )}
-          </div>
-        </div>
-      )}
+          );
+        })}
+      </div>
+      <div className={styles.tools}>
+        <button
+          type="button"
+          disabled={!playing}
+          aria-pressed={noteMode}
+          onClick={() => setNoteMode(!noteMode)}
+        >
+          Notes
+        </button>
+        <button
+          type="button"
+          disabled={!playing || state.history.length === 0}
+          onClick={() => act({ type: 'undo' })}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          disabled={!playing}
+          onClick={() => act({ type: 'erase', cell: selected })}
+        >
+          Erase
+        </button>
+        <button
+          type="button"
+          className={offered ? `${styles.ask} ${styles.glow}` : styles.ask}
+          disabled={!playing}
+          onClick={askHelp}
+        >
+          Hint
+        </button>
+      </div>
+      <div className={styles.help} aria-live="polite">
+        {help && playing ? (
+          <HintPanel
+            help={help}
+            views={views}
+            index={viewIndex}
+            highlight={highlight}
+            onIndex={showView}
+            onPlace={({ cell, digit }) => {
+              setSelected(cell);
+              act({ type: 'digit', cell, digit });
+            }}
+            onClose={() => setHelp(null)}
+          />
+        ) : full ? (
+          <p className={`paper ${styles.full}`}>
+            Every cell has a digit, but not every digit is right. Hint shows the wrong ones.
+          </p>
+        ) : (
+          offered && <HintOffer onAccept={askHelp} onDecline={() => session.decline()} />
+        )}
+      </div>
+      <p className={styles.keys}>
+        Keys: arrows, 1 to 9, N for notes, Backspace to erase, Ctrl+Z to undo.
+      </p>
     </main>
   );
+}
+
+/** With every new digit a card flies from its cell to Doku, face down: one more guess to check. */
+function useFlight(screen: RefObject<HTMLElement | null>, session: GameSession, filled: number) {
+  const before = useRef(filled);
+  useEffect(() => {
+    const grew = filled > before.current;
+    before.current = filled;
+    const last = session.record.events.findLast((event) => event.type === 'place');
+    if (!grew || !last || isStill() || !('animate' in Element.prototype)) return;
+    const boxOf = (selector: string) =>
+      screen.current?.querySelector(selector)?.getBoundingClientRect();
+    const [from, to] = [boxOf(`[data-cell="${last.cell}"]`), boxOf(`.${styles.watcher}`)];
+    if (!from || !to) return;
+
+    const card = document.createElement('div');
+    card.className = styles.flying!;
+    card.style.width = `${from.width * 0.8}px`;
+    document.body.append(card);
+    const [x0, y0] = [from.left + from.width / 2, from.top + from.height / 2];
+    const [x1, y1] = [to.left + to.width / 2, to.top + to.height * 0.75];
+    const frames = Array.from({ length: 9 }, (_, i) => {
+      const part = i / 8;
+      const way = part * part * (3 - 2 * part);
+      const arc = Math.sin(Math.PI * part);
+      const [x, y] = [x0 + (x1 - x0) * way, y0 + (y1 - y0) * way - 30 * arc];
+      return {
+        transform: `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${-18 * arc}deg) scale(${1 - 0.45 * way})`,
+        opacity: i === 8 ? 0 : 1,
+      };
+    });
+    card.animate(frames, { duration: 420 }).onfinish = () => card.remove();
+    return () => card.remove();
+  }, [filled, screen, session]);
 }

@@ -2,6 +2,7 @@ import type { Level } from '../engine/difficulty';
 import { colOf, rowOf } from '../engine/grid';
 import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
+import { plural } from './words';
 
 export const LEVEL_NAMES: Record<Level, string> = {
   easy: 'Easy',
@@ -19,11 +20,11 @@ export function gameName({ daily, broke, league, puzzle }: GameRecord): string {
 }
 
 export const LEVEL_NOTES: Record<Level, string> = {
-  easy: 'At every step, some digit has only one place to go.',
-  'easy-plus': 'At least once, you have to see that a cell can take only one digit.',
-  medium: 'A few times, you have to eliminate candidates before placing a digit.',
-  hard: 'You eliminate more often, with hidden pairs, triples and patterns across rows.',
-  expert: 'Again and again, you need eliminations, some from patterns that link distant cells.',
+  easy: 'There is always a digit with only one spot left.',
+  'easy-plus': 'Once or twice, you have to see that a cell can take only one digit.',
+  medium: 'A few moves need pencil notes.',
+  hard: 'More moves need notes, and trickier ones.',
+  expert: 'Notes and patterns, again and again.',
 };
 
 export const TECHNIQUE_NAMES: Record<Technique, string> = {
@@ -72,6 +73,18 @@ export function formatMinutes(ms: number): string {
   const total = Math.round(ms / 60_000);
   if (total < 60) return `${total} min`;
   return `${Math.floor(total / 60)} h` + (total % 60 > 0 ? ` ${total % 60} min` : '');
+}
+
+/** "18 to 41 min"; the unit is said once if both ends are under an hour. */
+export function formatRange(low: number, high: number): string {
+  if (low === 0) return `under ${formatMinutes(high)}`;
+  return `${high < 3_600_000 ? low / 60_000 : formatMinutes(low)} to ${formatMinutes(high)}`;
+}
+
+/** A lead, in one unit: "40 seconds", "3 minutes". */
+export function formatGap(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 90 ? plural(seconds, 'second') : plural(Math.round(seconds / 60), 'minute');
 }
 
 export function formatTime(ms: number): string {

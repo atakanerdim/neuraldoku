@@ -32,7 +32,7 @@ export function YourData({ store }: { store: GameStore }) {
   const trouble = problem ?? failure ?? (me === null ? 'signed_out' : null);
 
   return (
-    <main className="records">
+    <main className={`page ${styles.text}`}>
       <h1>Your league data</h1>
       {trouble && <p role="alert">{sentenceFor(trouble)}</p>}
       {me && (
@@ -47,7 +47,7 @@ export function YourData({ store }: { store: GameStore }) {
             )}{' '}
             What is kept and for how long is in the <a href="./privacy.html">privacy notice</a>.
           </p>
-          <label className={styles.box}>
+          <label className={`paper ${styles.card} ${styles.box}`}>
             <input
               type="checkbox"
               checked={me.models}
@@ -62,7 +62,7 @@ export function YourData({ store }: { store: GameStore }) {
             />
             <span>{NOTICE.en.boxes.models}</span>
           </label>
-          <div className="hint-actions">
+          <div className="actions">
             <button type="button" disabled={busy} onClick={() => void run(download)}>
               Download my data
             </button>
@@ -87,7 +87,7 @@ export function YourData({ store }: { store: GameStore }) {
             this season again with the same Google Account. The games stay in the{' '}
             <a href="#records">records on this device</a>.
           </p>
-          <div className="hint-actions">
+          <div className="actions">
             {confirming && (
               <button
                 type="button"

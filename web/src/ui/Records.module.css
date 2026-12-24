@@ -1,0 +1,110 @@
+.records {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.records > p {
+  max-width: 60ch;
+}
+
+.records > p a {
+  display: inline-block;
+  padding: 0.625rem 0;
+  font-weight: 600;
+}
+
+.list {
+  padding: 0.375rem 1.125rem;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: center;
+  padding: 0.75rem 0;
+}
+
+.list li + li {
+  border-top: 2px solid var(--tile);
+}
+
+/* The winner's color; an empty tile if nobody won. */
+.list i {
+  grid-row: 1 / 3;
+  width: 1.125rem;
+  height: 1.375rem;
+  border: 2px solid var(--line);
+  border-radius: 0.3125rem;
+  forced-color-adjust: none;
+}
+
+.list .you {
+  border: 0;
+  background: var(--mint);
+}
+
+.list .doku {
+  border: 0;
+  background: var(--apricot);
+}
+
+.list time,
+.details {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.list time,
+.result {
+  text-align: right;
+}
+
+.result {
+  grid-row: 1;
+  grid-column: 3;
+  font-weight: 600;
+}
+
+.list time {
+  grid-row: 2;
+  grid-column: 3;
+}
+
+.details {
+  grid-row: 2;
+  grid-column: 2;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 58rem) {
+  .list {
+    padding: 0.75rem 1.75rem;
+  }
+
+  .list li {
+    grid-template-columns: 1.125rem 12rem 15rem minmax(0, 1fr) auto;
+    padding: 0.875rem 0;
+  }
+
+  .list i,
+  .result,
+  .details,
+  .list time {
+    grid-row: 1;
+  }
+
+  .result {
+    text-align: left;
+  }
+
+  .details {
+    grid-column: 4;
+  }
+
+  .list time {
+    grid-column: 5;
+  }
+}

@@ -30,7 +30,12 @@ export async function newPuzzle(request: PuzzleRequest): Promise<Puzzle> {
  */
 export async function freshPuzzle(request: PuzzleRequest): Promise<Puzzle> {
   const puzzle = await newPuzzle({ ...request, fresh: loadStock() });
+  takeFromStock(puzzle);
+  return puzzle;
+}
+
+/** The puzzle is about to be played; another one takes its place in the background. */
+export function takeFromStock(puzzle: Puzzle) {
   removeFromStock(formatGrid(puzzle.givens));
   fillStock();
-  return puzzle;
 }

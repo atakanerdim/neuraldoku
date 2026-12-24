@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameRecord } from '../game/events';
 import { formatTime } from '../ui/labels';
 import { handIn } from './game';
+import styles from './League.module.css';
 import { codeOf } from './server';
 import type { LeagueGame } from './server';
 import { hintCount, sentenceFor } from './words';
@@ -35,7 +36,7 @@ export function LeagueResult({ record }: { record: GameRecord }) {
 
   if (problem) {
     return (
-      <>
+      <div className={styles.result}>
         <p role="alert">{sentenceFor(problem)}</p>
         {PASSING.has(problem) && (
           <>
@@ -48,17 +49,23 @@ export function LeagueResult({ record }: { record: GameRecord }) {
             </button>
           </>
         )}
-      </>
+      </div>
     );
   }
-  if (!game) return <p role="status">Sending your game to the league.</p>;
+  if (!game)
+    return (
+      <p role="status" className={styles.result}>
+        Sending your game to the league.
+      </p>
+    );
   return (
-    <p role="status">
-      In the league: <strong className="by-player">{formatTime(game.ms!)}</strong> with{' '}
-      {hintCount(game.hints!)}.{' '}
-      {game.waiting
-        ? 'The game was unusually even or quick, so someone looks at it before it counts.'
-        : 'It counts for the ranking.'}
-    </p>
+    <div className={styles.result}>
+      <p role="status">
+        In the league: <strong>{formatTime(game.ms!)}</strong> with {hintCount(game.hints!)}.{' '}
+        {game.waiting
+          ? 'The game was unusually even or quick, so someone looks at it before it counts.'
+          : 'It counts for the ranking.'}
+      </p>
+    </div>
   );
 }

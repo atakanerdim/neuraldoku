@@ -149,7 +149,7 @@ function solve() {
 test('without a server in the build there is no league anywhere', async () => {
   vi.stubEnv('VITE_LEAGUE_URL', '');
   await open();
-  expect(screen.getByRole('heading', { name: 'Neuraldoku' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: /rival/ })).toBeInTheDocument();
   expect(screen.queryByText('League')).not.toBeInTheDocument();
   expect(server.asked).toEqual([]);
 });
@@ -237,7 +237,7 @@ test('a league game runs on the server’s clock and ends with the server’s re
   expect(sent!.moves).toHaveLength(PUZZLE.givens.filter((digit) => digit === 0).length);
   expect((await store.all())[0]).toMatchObject({ id: server.game, league: true });
 
-  await press('Back to the league');
+  fireEvent.click(await screen.findByRole('link', { name: 'Back to the league' }));
   expect(await screen.findByText('Solved in 12:34 with 1 hint.')).toBeInTheDocument();
   expect(server.bodies(`POST /games/${server.game}`)).toHaveLength(1);
 });
@@ -248,7 +248,7 @@ test('a game that ends without a connection is sent later', async () => {
   server.online = false;
   solve();
   expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached');
-  await press('Back to the league');
+  fireEvent.click(await screen.findByRole('link', { name: 'Back to the league' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached');
   server.online = true;
   await press('Try again');

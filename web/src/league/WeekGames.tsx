@@ -71,7 +71,7 @@ export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props
   };
 
   return (
-    <section aria-labelledby="week-games">
+    <section aria-labelledby="week-games" className={styles.section}>
       <h2 id="week-games" ref={heading} tabIndex={-1}>
         This week, {me.nick}
       </h2>
@@ -81,13 +81,17 @@ export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props
           const game = me.games.find((played) => played.slot === slot);
           const question = asking?.slot === slot ? asking.what : null;
           return (
-            <li key={level}>
+            <li key={level} className={`paper ${game?.state === 'solved' ? styles.solved : ''}`}>
               <div className={styles.game}>
-                <strong>{LEVEL_NAMES[level]}</strong>
-                <span>{stateOf(game)}</span>
+                <i className={styles.tile} aria-hidden="true" />
+                <span>
+                  <strong>{LEVEL_NAMES[level]}</strong>
+                  {stateOf(game)}
+                </span>
                 {!game && !question && (
                   <button
                     type="button"
+                    className="primary"
                     disabled={busy}
                     aria-label={`Play ${LEVEL_NAMES[level]}`}
                     onClick={() => setAsking({ slot, what: 'start' })}
@@ -96,7 +100,7 @@ export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props
                   </button>
                 )}
                 {game?.state === 'playing' && !question && (
-                  <span className="hint-actions">
+                  <span className="actions">
                     <button
                       type="button"
                       className="primary"
@@ -154,13 +158,13 @@ function Question({ text, yes, busy, onYes, onNo }: QuestionProps) {
   // Focus also scrolls the question into view when it opens below the edge of the screen.
   useEffect(() => section.current?.focus(), []);
   return (
-    <section ref={section} tabIndex={-1} className="confirm" aria-label={yes}>
+    <section ref={section} tabIndex={-1} className={styles.question} aria-label={yes}>
       <p>{text}</p>
-      <div className="hint-actions">
+      <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={onYes}>
           {yes}
         </button>
-        <button type="button" disabled={busy} onClick={onNo}>
+        <button type="button" className="text" disabled={busy} onClick={onNo}>
           Not now
         </button>
       </div>

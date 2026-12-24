@@ -1,0 +1,121 @@
+.board {
+  padding: 0.375rem;
+  border-radius: 0.875rem;
+}
+
+/* The digits that were there from the start step back. */
+.given {
+  color: var(--ink-soft);
+}
+
+.card {
+  perspective: 300px;
+}
+
+.card::before {
+  content: none;
+}
+
+.turn {
+  position: absolute;
+  inset: var(--between-tiles);
+  transform-style: preserve-3d;
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.3, 1.25);
+}
+
+.card:nth-child(3n + 1) .turn {
+  left: var(--around-boxes);
+}
+
+.card:nth-child(3n) .turn {
+  right: var(--around-boxes);
+}
+
+.row:nth-child(3n + 1) .turn {
+  top: var(--around-boxes);
+}
+
+.row:nth-child(3n) .turn {
+  bottom: var(--around-boxes);
+}
+
+.open .turn {
+  transform: rotateY(180deg);
+}
+
+.open.surprise {
+  z-index: 1;
+}
+
+.open.surprise .turn {
+  transform: rotateY(180deg) scale(1.1);
+}
+
+.open.asked .turn {
+  transform: rotateY(180deg) translateY(-8%) scale(1.14);
+}
+
+.back,
+.front {
+  position: absolute;
+  inset: 0;
+  border-radius: max(5px, 1.3cqi);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  forced-color-adjust: none;
+}
+
+.back {
+  border: 0.45cqi solid #ffe9a8;
+  background:
+    radial-gradient(circle, #8e1b4c 0 17%, transparent 19%) 50% 50% / 30% 30%,
+    #ffe9a8;
+  background-clip: padding-box, border-box;
+}
+
+.front {
+  display: grid;
+  place-items: center;
+  background: var(--apricot);
+  color: var(--dark);
+  transform: rotateY(180deg);
+}
+
+.surprise .front {
+  background: var(--mint);
+  box-shadow: 0 0 0 max(2px, 0.45cqi) var(--dark);
+}
+
+.mark {
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: 26%;
+  fill: var(--dark);
+}
+
+.surprise .front b {
+  transform: translate(-10%, 6%);
+}
+
+.card:focus-visible .turn {
+  border-radius: max(5px, 1.3cqi);
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.legend {
+  margin-top: 0.625rem;
+}
+
+.legend .mark {
+  position: static;
+  display: inline-block;
+  width: 0.5625rem;
+  margin-right: 0.25rem;
+  fill: currentColor;
+}
+
+.legend button {
+  margin-left: auto;
+}

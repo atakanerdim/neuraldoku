@@ -1,0 +1,83 @@
+.hint {
+  position: relative;
+  padding: 1.125rem 1.125rem 0.625rem;
+  animation: rise 0.22s ease-out;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.375rem;
+}
+
+.head h2 {
+  font-size: 1.25rem;
+}
+
+.proper {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.875rem;
+}
+
+.offer .buttons {
+  flex-wrap: nowrap;
+  gap: 1rem;
+  margin: 0;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(40%);
+  }
+}
+
+/* Over the game, a hint needs an edge of its own. */
+@media (max-width: 57.99rem), (max-height: 30rem) {
+  .hint {
+    box-shadow:
+      0 0 0 4px var(--table),
+      0 12px 34px rgb(43 7 24 / 0.6);
+  }
+}
+
+@media (min-width: 35rem) and (max-height: 30rem) {
+  .hint {
+    padding: 0.625rem 0.75rem 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.32;
+  }
+
+  .hint h2 {
+    font-size: 1.0625rem;
+  }
+
+  .buttons {
+    gap: 0 0.875rem;
+    margin-top: 0.25rem;
+  }
+
+  .buttons button {
+    min-height: 2.5rem;
+    padding-block: 0.375rem;
+  }
+}
