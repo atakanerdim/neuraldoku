@@ -17,8 +17,13 @@ async function openDaily(page: Page) {
 }
 
 test('the same date gives the same puzzle in every browser and time zone', async ({ browser }) => {
-  const puzzle = async (timezoneId: string) =>
-    openDaily(await (await browser.newContext({ timezoneId })).newPage());
+  const puzzle = async (timezoneId: string) => {
+    const context = await browser.newContext({ timezoneId });
+    const cells = await openDaily(await context.newPage());
+    // An open game keeps working, which slowed the next test down to a third of its speed.
+    await context.close();
+    return cells;
+  };
   const tokyo = await puzzle('Asia/Tokyo');
   expect(await puzzle('Europe/Istanbul')).toBe(tokyo);
   expect(await puzzle('America/Los_Angeles')).not.toBe(tokyo);
@@ -61,4 +66,5 @@ test('a solved daily puzzle gives a card to save and to copy', async ({ browser,
   await page.getByRole('link', { name: 'Neuraldoku' }).click();
   await page.getByRole('button', { name: /^Daily.*Solved/ }).click();
   await expect(card).toBeVisible();
+  await context.close();
 });

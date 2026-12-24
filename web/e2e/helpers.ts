@@ -5,8 +5,12 @@ import { solveUnique } from '../src/engine/solver';
 /** Collects everything that goes wrong on the page from now on. */
 export function errorsOf(page: Page): string[] {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  const keep = (text: string) => {
+    // Not from the page: Playwright's own script in Firefox, when a page with a worker is left.
+    if (!text.includes('chrome://juggler/')) errors.push(text);
+  };
+  page.on('pageerror', (error) => keep(error.message));
+  page.on('console', (message) => message.type() === 'error' && keep(message.text()));
   return errors;
 }
 
