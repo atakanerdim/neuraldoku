@@ -17,6 +17,7 @@ import { Glyph } from './Glyph';
 import styles from './Home.module.css';
 import { ScoreTiles } from './Score';
 import { formatMinutes, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
+import { isStill, useQueue, useSeen } from './motion';
 import { Guess, Holding, Slip } from './Slip';
 import { plural, standing } from './words';
 
@@ -294,10 +295,19 @@ function Score({ rounds }: { rounds: readonly Round[] }) {
   );
 }
 
-/** Its guesses: face down, or turned over with one on top that the player proved wrong. */
-function Pile({ cards, surprise }: { cards: number; surprise?: number }) {
+type PileProps = {
+  cards: number;
+  /** They are on the table; before that, Doku still holds them. */
+  laid: boolean;
+  /** The digit on the card on top, which the player proved wrong. */
+  surprise?: number;
+  turned?: boolean;
+};
+
+/** Its guesses, face down until they are turned over. */
+function Pile({ cards, laid, surprise, turned }: PileProps) {
   return (
-    <span className={`${styles.pile} ${surprise ? styles.turned : ''}`}>
+    <span className={`${styles.pile} ${laid ? '' : styles.held} ${turned ? styles.turned : ''}`}>
       {Array.from({ length: cards }, (_, i) => (
         <i key={i} style={{ '--i': i } as CSSProperties} />
       ))}
@@ -306,88 +316,135 @@ function Pile({ cards, surprise }: { cards: number; surprise?: number }) {
   );
 }
 
+type StepProps = {
+  title: string;
+  /** Gives each beat its turn, over all the steps. */
+  queue: (start: () => void) => void;
+  /** The picture before anything has happened (0), after its first beat and after its second. */
+  scene: (beat: number) => ReactNode;
+  children: ReactNode;
+};
+
+/** One part of a round. Its picture plays once, when someone sees it. */
+function Step({ title, queue, scene, children }: StepProps) {
+  const [picture, seen] = useSeen<HTMLDivElement>();
+  const [beat, setBeat] = useState(isStill() ? 2 : 0);
+  useEffect(() => {
+    if (!seen || isStill()) return;
+    for (const next of [1, 2]) queue(() => setBeat(next));
+  }, [seen, queue]);
+  return (
+    <li>
+      <div ref={picture} className={styles.scene} aria-hidden="true">
+        {scene(beat)}
+      </div>
+      <div>
+        <h3>{title}</h3>
+        <p>{children}</p>
+      </div>
+    </li>
+  );
+}
+
+const says = (words: string, on: boolean) => (
+  <span className={on ? styles.says : `${styles.says} ${styles.silent}`}>{words}</span>
+);
+
 function HowItGoes() {
+  const queue = useQueue(700);
   return (
     <section className={styles.section}>
       <h2>How a round goes</h2>
       <ol className={styles.steps}>
-        <li>
-          <div className={styles.scene} aria-hidden="true">
-            <Doku mood="hmm" look={{ x: 0.7, y: 0.5 }} />
-            <span className={styles.says}>I say 26 minutes.</span>
-            <Pile cards={1} />
-          </div>
-          <div>
-            <h3>It guesses</h3>
-            <p>Your time, and how each of your moves will go. Those guesses stay face down.</p>
-          </div>
-        </li>
-        <li>
-          <div className={styles.scene} aria-hidden="true">
-            <Doku mood="calm" look={{ x: -0.5, y: 0.7 }} />
-            <Pile cards={4} />
-          </div>
-          <div>
-            <h3>You play</h3>
-            <p>Beat its time. It watches, and teases you about your pace.</p>
-          </div>
-        </li>
-        <li>
-          <div className={styles.scene} aria-hidden="true">
-            <Doku mood="wow" look={{ x: 0, y: 0 }} />
-            <span className={styles.says}>I was wrong here!</span>
-            <Pile cards={2} surprise={4} />
-          </div>
-          <div>
-            <h3>It learns</h3>
-            <p>
-              Its guesses turn over, and every wrong one changes its mind about you.{' '}
-              <a href="#lab">See how</a>
-            </p>
-          </div>
-        </li>
+        <Step
+          title="It guesses"
+          queue={queue}
+          scene={(beat) => (
+            <>
+              <Doku mood="hmm" look={{ x: 0.7, y: beat > 1 ? 0.5 : -0.4 }} />
+              {says('I say 26 minutes.', beat > 0)}
+              <Pile cards={1} laid={beat > 1} />
+            </>
+          )}
+        >
+          Your time, and how each of your moves will go. Those guesses stay face down.
+        </Step>
+        <Step
+          title="You play"
+          queue={queue}
+          scene={(beat) => (
+            <>
+              <Doku mood="calm" look={{ x: beat === 1 ? 0.7 : -0.5, y: 0.7 }} />
+              <span className={beat > 0 ? `${styles.pace} ${styles.running}` : styles.pace}>
+                <i />
+                <i />
+              </span>
+              <Pile cards={4} laid={beat > 0} />
+            </>
+          )}
+        >
+          Beat its time. It watches, and teases you about your pace.
+        </Step>
+        <Step
+          title="It learns"
+          queue={queue}
+          scene={(beat) => (
+            <>
+              <Doku mood={beat > 1 ? 'wow' : 'calm'} look={{ x: beat > 1 ? 0 : 0.7, y: 0 }} />
+              {says('I was wrong here!', beat > 1)}
+              <Pile cards={2} laid surprise={4} turned={beat > 0} />
+            </>
+          )}
+        >
+          Its guesses turn over, and every wrong one changes its mind about you.{' '}
+          <a href="#lab">See how</a>
+        </Step>
       </ol>
     </section>
   );
 }
 
-/** A picture: some digits the network is sure of, and some cells where it still wavers. */
+/**
+ * Four looks at one box: the digits that the network thinks of in each cell, and their size. The
+ * surer it is, the larger. At the end every digit is there once.
+ */
+const LOOKS: readonly Record<number, readonly number[]>[] = [
+  { 7: [2.25, 2.25, 2.25, 2.25] },
+  { 2: [1.25, 0.875], 8: [0.8125, 1.25, 1.875, 2.125] },
+  { 4: [1.875, 2, 2.125, 2.25] },
+  { 1: [1, 1.125, 1.375, 2], 3: [1, 0.875], 6: [0.75, 0.75, 0.75] },
+  { 5: [2.25, 2.25, 2.25, 2.25] },
+  { 9: [1.375, 1.75, 2, 2.125], 1: [0.75] },
+  { 3: [1.75, 1.875, 2, 2.125] },
+  { 6: [1.125, 1.25, 1.875, 2.125], 8: [1, 0.75] },
+  { 2: [2.125, 2.125, 2.25, 2.25] },
+];
+
+/** The network at work, small. It starts when someone sees it. */
 function Thought() {
-  const cells: [string, number][][] = [
-    [['7', 2.25]],
-    [
-      ['2', 1.25],
-      ['8', 0.8125],
-    ],
-    [['4', 1.875]],
-    [
-      ['1', 1],
-      ['3', 1],
-      ['6', 0.75],
-    ],
-    [['5', 2.25]],
-    [
-      ['9', 1.375],
-      ['1', 0.75],
-    ],
-    [['3', 1.75]],
-    [
-      ['6', 1.125],
-      ['8', 1],
-    ],
-    [['2', 2.125]],
-  ];
+  const [board, seen] = useSeen<HTMLDivElement>();
+  const [look, setLook] = useState(0);
+  useEffect(() => {
+    if (!seen || look > 2 || isStill()) return;
+    const timer = setTimeout(() => setLook(look + 1), 900);
+    return () => clearTimeout(timer);
+  }, [seen, look]);
   return (
-    <div className={styles.thought} aria-hidden="true">
-      {cells.map((digits, i) => (
-        <span key={i} className={digits.length > 1 ? styles.unsure : undefined}>
-          {digits.map(([digit, size]) => (
-            <b key={digit} style={{ fontSize: `${size}rem` }}>
-              {digit}
-            </b>
-          ))}
-        </span>
-      ))}
+    <div ref={board} className={styles.thought} aria-hidden="true">
+      {LOOKS.map((digits, i) => {
+        const open = Object.entries(digits).filter(([, sizes]) => sizes[look]);
+        const settled = Object.values(digits).some((sizes) => sizes.length === look);
+        const className = open.length > 1 ? styles.unsure : settled ? styles.settled : undefined;
+        return (
+          <span key={i} className={className}>
+            {open.map(([digit, sizes]) => (
+              <b key={digit} style={{ fontSize: `${sizes[look]}rem` }}>
+                {digit}
+              </b>
+            ))}
+          </span>
+        );
+      })}
     </div>
   );
 }

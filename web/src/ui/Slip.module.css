@@ -69,6 +69,32 @@
   left: auto;
 }
 
+/* It comes up from behind the slip and takes hold of it. */
+.arriving .face {
+  animation: rise 0.65s cubic-bezier(0.2, 0.7, 0.3, 1.2) backwards;
+}
+
+.arriving .hand {
+  animation: grab 0.3s 0.4s cubic-bezier(0.3, 0, 0.3, 1.4) backwards;
+}
+
+.arriving .hand + .hand {
+  animation-delay: 0.52s;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(48%);
+  }
+}
+
+@keyframes grab {
+  from {
+    opacity: 0;
+    transform: translateY(-0.875rem) scale(0.8);
+  }
+}
+
 .guess {
   display: grid;
   gap: 0.25rem;

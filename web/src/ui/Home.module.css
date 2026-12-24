@@ -250,6 +250,15 @@ li:has(> .confirm) > button {
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
+  transform-origin: 1.75rem 130%;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 0, 0.3, 1.5),
+    opacity 0.1s;
+}
+
+.silent {
+  opacity: 0;
+  transform: scale(0.4);
 }
 
 .says::before {
@@ -262,6 +271,43 @@ li:has(> .confirm) > button {
   content: '';
 }
 
+/* The two lanes of the game, with the player ahead */
+.pace {
+  display: grid;
+  grid-row: 1;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.pace i {
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 0.1875rem;
+  background: var(--well);
+}
+
+.pace i::before {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mint);
+  transform: translateX(-94%);
+  transition: transform 1.4s cubic-bezier(0.4, 0.2, 0.4, 1);
+  content: '';
+}
+
+.pace i + i::before {
+  background: var(--apricot);
+}
+
+.running i::before {
+  transform: translateX(-20%);
+}
+
+.running i + i::before {
+  transform: translateX(-46%);
+}
+
 .pile {
   position: absolute;
   right: 0.75rem;
@@ -270,33 +316,81 @@ li:has(> .confirm) > button {
   height: 3.75rem;
 }
 
-.pile i {
+.pile > * {
   position: absolute;
   inset: 0;
   border-radius: 0.4375rem;
+}
+
+.pile i {
+  background: var(--apricot);
+  box-shadow: 0 1px 3px rgb(43 7 24 / 0.45);
+  transform: translateY(calc(var(--i) * -5px)) rotate(calc((var(--i) - 1.5) * 4deg));
+  transition:
+    translate 0.4s calc(var(--i) * 130ms) cubic-bezier(0.2, 0.7, 0.3, 1),
+    rotate 0.4s calc(var(--i) * 130ms) ease-out,
+    opacity 0.1s calc(var(--i) * 130ms);
+}
+
+/* Doku still has them. */
+.held i {
+  opacity: 0;
+  translate: -150% -30%;
+  rotate: -70deg;
+}
+
+/* The back of a card */
+.pile > ::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background:
     radial-gradient(circle, #8e1b4c 0 2.4px, transparent 2.8px) 0 0 / 11px 11px,
     #ffe9a8;
-  box-shadow: 0 1px 3px rgb(43 7 24 / 0.45);
-  transform: translateY(calc(var(--i) * -5px)) rotate(calc((var(--i) - 1.5) * 4deg));
+  content: '';
 }
 
-.turned i {
-  background: var(--apricot);
+.turned > ::after {
+  visibility: hidden;
+  transition: visibility 0s 0.22s;
 }
 
 /* As on the board after a game: green, with a ring. */
-.turned b {
-  position: absolute;
-  inset: 0;
+.pile b {
   display: grid;
   place-items: center;
-  border-radius: 0.4375rem;
   background: var(--mint);
   color: var(--dark);
   font-size: 1.5rem;
-  box-shadow: 0 0 0 2px var(--dark);
+  box-shadow: 0 1px 3px rgb(43 7 24 / 0.45);
+  transform: translateY(-10px) rotate(2deg);
+}
+
+.turned b {
+  box-shadow: 0 0 0 var(--ring, 2px) var(--dark);
   transform: translateY(-10px) rotate(7deg);
+  animation: turn 0.5s;
+}
+
+@keyframes turn {
+  from {
+    transform: translateY(-10px) rotate(2deg) perspective(20rem) rotateY(0);
+    animation-timing-function: ease-in;
+  }
+
+  45% {
+    transform: translateY(-16px) rotate(4deg) perspective(20rem) rotateY(90deg);
+    animation-timing-function: step-end;
+  }
+
+  45.1% {
+    transform: translateY(-16px) rotate(4deg) perspective(20rem) rotateY(-90deg);
+    animation-timing-function: ease-out;
+  }
+
+  to {
+    transform: translateY(-10px) rotate(7deg) perspective(20rem) rotateY(0);
+  }
 }
 
 /* The network that solves puzzles */
@@ -328,6 +422,7 @@ li:has(> .confirm) > button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.375rem;
+  justify-self: center;
   width: 13rem;
   forced-color-adjust: none;
 }
@@ -341,6 +436,21 @@ li:has(> .confirm) > button {
   color: var(--dark);
   font-weight: 700;
   line-height: 1;
+  transition: background-color 0.3s;
+}
+
+.thought b {
+  transition: font-size 0.45s cubic-bezier(0.3, 0, 0.3, 1.4);
+}
+
+.thought .settled {
+  animation: settle 0.45s cubic-bezier(0.3, 0, 0.3, 1.5);
+}
+
+@keyframes settle {
+  35% {
+    transform: scale(1.14);
+  }
 }
 
 .thought .unsure {
@@ -492,6 +602,15 @@ li:has(> .confirm) > button {
     font-size: 1.0625rem;
   }
 
+  .pace {
+    gap: 0.375rem;
+  }
+
+  .pace i {
+    height: 0.875rem;
+    border-radius: 0.3125rem;
+  }
+
   .says::before {
     left: 3rem;
     border-width: 0.5625rem 0.5rem 0;
@@ -505,9 +624,9 @@ li:has(> .confirm) > button {
     aspect-ratio: 3 / 4;
   }
 
-  .turned b {
+  .pile b {
+    --ring: 3px;
     font-size: 2.25rem;
-    box-shadow: 0 0 0 3px var(--dark);
   }
 
   .solver {
@@ -538,6 +657,12 @@ li:has(> .confirm) > button {
     margin-top: 0.75rem;
     padding: 0.625rem 0.875rem;
     white-space: normal;
+    transform-origin: -0.75rem 1.5rem;
+  }
+
+  .pace {
+    align-self: start;
+    margin-top: 0.75rem;
   }
 
   .says::before {
@@ -552,7 +677,7 @@ li:has(> .confirm) > button {
     right: 2.375rem;
   }
 
-  .says + .pile {
+  :is(.says, .pace) + .pile {
     bottom: 1.25rem;
     width: 3.875rem;
   }

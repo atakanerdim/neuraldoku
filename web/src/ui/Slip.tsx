@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
@@ -34,6 +34,9 @@ export function Slip({ title, level, held, children }: SlipProps) {
   );
 }
 
+/** The app has just been opened. Later, Doku comes along from the page before. */
+let opening = true;
+
 /** Doku looks over the edge of the slip it holds. It does not mind a poke. */
 export function Holding({
   mood,
@@ -45,8 +48,10 @@ export function Holding({
   children: ReactNode;
 }) {
   const [jumps, setJumps] = useState(0);
+  const [arriving] = useState(() => opening);
+  useEffect(() => void (opening = false), []);
   return (
-    <div className={`${styles.holding} ${className}`}>
+    <div className={`${styles.holding} ${arriving ? styles.arriving : ''} ${className}`}>
       <button
         type="button"
         className={styles.face}

@@ -91,6 +91,20 @@ test('the round on the slip is the one that is played, and its record says what 
   expect(games[0]!.choice).toMatchObject({ model: 'vote', target: 0.85 });
 });
 
+test('the pictures on the start page play when someone gets to them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  const wrong = page.getByText('I was wrong here!');
+  await expect(wrong).toHaveCSS('opacity', '0');
+  await page.getByRole('heading', { name: 'It learns' }).scrollIntoViewIfNeeded();
+  await expect(wrong).toHaveCSS('opacity', '1', { timeout: 15_000 });
+
+  // The small network ends with a box that has every digit once.
+  const solver = page.locator('section', { hasText: 'It solves sudoku, too' });
+  await expect(solver).not.toContainText('784159362');
+  await page.getByRole('link', { name: 'Code on GitHub' }).scrollIntoViewIfNeeded();
+  await expect(solver).toContainText('784159362', { timeout: 15_000 });
+});
+
 test('every page fits a narrow screen, with all its drawings', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   const fits = async (where: string) => {
