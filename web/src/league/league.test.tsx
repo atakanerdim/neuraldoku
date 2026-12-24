@@ -5,8 +5,11 @@ import { generate } from '../engine/generator';
 import { CELLS, formatGrid } from '../engine/grid';
 import { memoryStore } from '../game/storage';
 import type { GameStore } from '../game/storage';
+import { JOINING } from './joining';
 import { NOTICE } from './notice';
 import { CONSENT_VERSION, NEEDED } from './rules';
+import { TERMS } from './terms';
+import type { Text } from './texts';
 import type { LeagueGame, Me } from './server';
 
 const DAY = 24 * 3_600_000;
@@ -233,12 +236,13 @@ test('the owner can turn down a game that counts', async () => {
   await waitFor(() => expect(server.bodies('POST /owner/games/g1')).toEqual([{ counts: false }]));
 });
 
-test('joining needs five boxes, none of them ticked beforehand, and then a nickname', async () => {
+test('joining needs two boxes, none of them ticked beforehand, and then a nickname', async () => {
   await open();
   await press('Join the league');
   await press('Türkçe');
-  const text = NOTICE.tr;
-  expect(screen.getByRole('heading', { name: text.title })).toBeInTheDocument();
+  const text = JOINING.tr;
+  for (const title of [TERMS.tr.title, NOTICE.tr.title, text.consent.title])
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
   for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
   await press(text.signIn);
   expect(screen.getByRole('alert')).toHaveTextContent(text.missing);
@@ -252,11 +256,8 @@ test('joining needs five boxes, none of them ticked beforehand, and then a nickn
     {
       consent: {
         version: CONSENT_VERSION,
-        adult: true,
+        terms: true,
         notice: true,
-        league: true,
-        public: true,
-        abroad: true,
         models: false,
       },
     },
@@ -433,8 +434,11 @@ test('leaving the league asks first and forgets the session', async () => {
   expect(localStorage.getItem('neuraldoku-league-session')).toBeNull();
 });
 
-test('both languages of the notice say the same, part by part', () => {
-  const shape = ({ parts }: (typeof NOTICE)['en']) =>
+test.each([
+  ['terms', TERMS],
+  ['privacy notice', NOTICE],
+])('both languages of the %s say the same, part by part', (_, text) => {
+  const shape = ({ parts }: Text) =>
     parts.map(({ text, items, after }) => [!!text, items?.length, !!after]);
-  expect(shape(NOTICE.tr)).toEqual(shape(NOTICE.en));
+  expect(shape(text.tr)).toEqual(shape(text.en));
 });

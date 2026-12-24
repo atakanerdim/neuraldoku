@@ -82,14 +82,16 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(main.getByRole('cell', { name: LONGEST })).toBeVisible();
     await look('the ranking for a visitor');
     await button('Join the league').click();
-    await expect(main.getByRole('checkbox')).toHaveCount(6);
+    await expect(main.getByRole('checkbox')).toHaveCount(3);
     await look('joining');
+    for (const text of await main.locator('summary').all()) await text.click();
+    await look('joining with both texts open');
     await button('Türkçe').click();
     await look('joining in Turkish');
 
     const newcomer = `new-${colorScheme}`;
     await google(page, league, newcomer);
-    for (const box of (await main.getByRole('checkbox').all()).slice(0, 5)) await box.check();
+    for (const box of (await main.getByRole('checkbox').all()).slice(0, 2)) await box.check();
     await main.locator('button.primary').click();
     await choose(page, newcomer).click();
     await page.getByRole('textbox', { name: 'Nickname' }).fill(`Cem ${colorScheme}`);
@@ -125,5 +127,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await look('the owner’s page');
     await page.goto('/privacy.html');
     await look('the privacy notice');
+    await page.goto('/terms.html');
+    await look('the terms');
     expect(errors).toEqual([]);
   });

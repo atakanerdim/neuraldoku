@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import styles from './League.module.css';
-import { LanguageChoice, NoticeText, useLanguage } from './NoticeText';
+import { JOINING } from './joining';
+import type { Box } from './joining';
+import { LanguageChoice, LeagueText, useLanguage } from './LeagueText';
 import { NOTICE } from './notice';
-import type { Box } from './notice';
 import { CONSENT_VERSION, NEEDED } from './rules';
+import { TERMS } from './terms';
 import { ask, codeOf, goToGoogle, isSignedIn } from './server';
 import { sentenceFor } from './words';
 
 const NOTHING: Record<Box, boolean> = {
-  adult: false,
+  terms: false,
   notice: false,
-  league: false,
-  public: false,
-  abroad: false,
   models: false,
 };
 
@@ -25,7 +24,7 @@ export function JoinPage({ problem }: { problem?: string }) {
   const [failure, setFailure] = useState(problem);
   // Someone from an earlier season is signed in already and only agrees again.
   const known = isSignedIn();
-  const text = NOTICE[language];
+  const text = JOINING[language];
   const missing = NEEDED.some((box) => !boxes[box]);
 
   const go = async () => {
@@ -47,14 +46,30 @@ export function JoinPage({ problem }: { problem?: string }) {
   };
 
   const box = (id: Box) => (
-    <label key={id} className={styles.box}>
-      <input
-        type="checkbox"
-        checked={boxes[id]}
-        onChange={(event) => setBoxes({ ...boxes, [id]: event.target.checked })}
-      />
-      <span>{text.boxes[id]}</span>
-    </label>
+    <div key={id} role="group" aria-labelledby={`about-${id}`}>
+      <strong id={`about-${id}`}>{id === 'models' ? text.optional : text.needed}</strong>
+      <label className={styles.box}>
+        <input
+          type="checkbox"
+          checked={boxes[id]}
+          onChange={(event) => setBoxes({ ...boxes, [id]: event.target.checked })}
+        />
+        <span>{text.boxes[id]}</span>
+      </label>
+    </div>
+  );
+  // Each text with its own title and box: accepting terms, reading a notice and giving explicit
+  // consent are three different things and must not be mixed.
+  const toRead = (id: 'terms' | 'notice', full: typeof TERMS) => (
+    <section className={`paper ${styles.card} ${styles.boxes}`} lang={language}>
+      <h2>{full[language].title}</h2>
+      <p>{text[id].about}</p>
+      <details>
+        <summary>{text[id].read}</summary>
+        <LeagueText language={language} text={full} heading="h3" />
+      </details>
+      {box(id)}
+    </section>
   );
 
   return (
@@ -62,18 +77,14 @@ export function JoinPage({ problem }: { problem?: string }) {
       <h1>Join the league</h1>
       {failure && <p role="alert">{sentenceFor(failure)}</p>}
       <LanguageChoice language={language} onLanguage={setLanguage} />
-      <h2 lang={language}>{text.title}</h2>
-      <NoticeText language={language} heading="h3" />
-      <div className={`paper ${styles.card} ${styles.boxes}`} lang={language}>
-        {/* Not a fieldset: Safari does not break the lines of a legend here. */}
-        <div role="group" aria-labelledby="needed">
-          <strong id="needed">{text.needed}</strong>
-          {NEEDED.map(box)}
-        </div>
-        <div role="group" aria-labelledby="optional">
-          <strong id="optional">{text.optional}</strong>
-          {box('models')}
-        </div>
+      {toRead('terms', TERMS)}
+      {toRead('notice', NOTICE)}
+      <section className={`paper ${styles.card} ${styles.boxes}`} lang={language}>
+        <h2>{text.consent.title}</h2>
+        <p>{text.consent.about}</p>
+        {box('models')}
+      </section>
+      <div className={styles.boxes} lang={language}>
         {asked && missing && <p role="alert">{text.missing}</p>}
         <div className="actions">
           <button type="button" className="primary big" disabled={busy} onClick={() => void go()}>
@@ -81,11 +92,14 @@ export function JoinPage({ problem }: { problem?: string }) {
           </button>
         </div>
         {!known && (
-          <p>
-            <a href={`https://support.google.com/accounts/answer/27441?hl=${language}`}>
-              {text.noGmail}
-            </a>
-          </p>
+          <>
+            <p>{text.staysSignedIn}</p>
+            <p>
+              <a href={`https://support.google.com/accounts/answer/27441?hl=${language}`}>
+                {text.noGmail}
+              </a>
+            </p>
+          </>
         )}
       </div>
     </main>

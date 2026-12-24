@@ -9,12 +9,14 @@ const SENTENCES: Record<string, string> = {
   signed_out: 'You are signed out. Sign in again; your nickname and results are still there.',
   sign_in_expired: 'The sign-in took too long or was already used. Try again.',
   'not-signed-in': 'You were not signed in. Nothing was stored. You can try again.',
-  not_joined: 'This Google Account has not joined yet. To join, read the notice and agree to it.',
+  not_joined:
+    'This Google Account has not joined yet. To join, read the terms and the privacy notice first.',
   nothing_kept: 'The league keeps nothing about this Google Account.',
   left_this_season:
     'This Google Account has left the league. It can join again when the next season starts.',
-  old_consent: 'The notice has changed. Reload the page, read it and agree again.',
-  consent_missing: 'To play this season, read the notice and agree to it.',
+  old_consent:
+    'The terms or the privacy notice have changed. Reload the page, read them and agree again.',
+  consent_missing: 'To play this season, read the terms and the privacy notice and agree again.',
   bad_nick: 'Use 3 to 16 letters and digits. Spaces, dots and dashes may stand between them.',
   refused_nick:
     'This nickname cannot be used. Pick another, without a telephone number, a date of birth or a web address.',

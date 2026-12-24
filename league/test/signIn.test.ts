@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Env } from '../src/env';
 import { answer } from '../src/router';
+import { NEEDED } from '../../web/src/league/rules';
 import { CONSENT, DAY, League, MINUTE, START, WEEK } from './league';
 
 let league: League;
@@ -25,7 +26,7 @@ describe('signing in', () => {
   test('without consent nobody is admitted and nothing about them is kept', async () => {
     const before = await league.everything();
     expect(await league.signIn('google-Ada', null)).toMatchObject({ error: 'not_joined' });
-    for (const box of ['adult', 'notice', 'league', 'public', 'abroad']) {
+    for (const box of NEEDED) {
       const answer = await league.ask('POST /sign-in', {
         body: { consent: { ...CONSENT, [box]: false } },
       });

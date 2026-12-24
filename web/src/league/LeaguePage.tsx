@@ -132,10 +132,10 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
       )}
       {open && me && !me.joined && (
         <section className={`paper ${styles.card}`} aria-label="Agree again">
-          <p>To play this season, read the privacy notice and agree to it.</p>
+          <p>To play this season, read the terms and the privacy notice and agree again.</p>
           <div className="actions">
             <a href="#league/join" className="button primary">
-              Read the notice
+              Read and agree
             </a>
           </div>
         </section>
@@ -166,6 +166,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
       <p className={styles.links}>
         {me && <a href="#league/you">Your data and signing out</a>}
         {me?.owner && <a href="#league/owner">Games to look at</a>}
+        <a href="./terms.html">Terms</a>
         <a href="./privacy.html">Privacy notice</a>
       </p>
     </main>

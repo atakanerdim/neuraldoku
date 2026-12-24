@@ -37,7 +37,7 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
   await page.goto('/#league');
   await page.getByRole('button', { name: 'Join the league' }).click();
   const boxes = page.getByRole('group', { name: 'Needed to join' }).getByRole('checkbox');
-  await expect(boxes).toHaveCount(5);
+  await expect(boxes).toHaveCount(2);
   for (const box of await boxes.all()) await box.check();
   await expectToFit(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
@@ -84,12 +84,17 @@ test('joins, plays, comes back on another device and leaves', async ({ page, bro
   expect([...errors, ...phoneErrors]).toEqual([]);
 });
 
-test('the privacy notice has a page of its own, in both languages', async ({ page }) => {
-  const errors = errorsOf(page);
-  await page.goto('/privacy.html');
-  await expect(page.getByText('person@mail.example').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Türkçe' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yarışmanın aydınlatma metni');
-  await expectToFit(page);
-  expect(errors).toEqual([]);
-});
+for (const [path, title] of [
+  ['/terms.html', 'Katılım koşulları'],
+  ['/privacy.html', 'Yarışmanın aydınlatma metni'],
+] as const) {
+  test(`${path} has the text in both languages`, async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(path);
+    await expect(page.getByText('person@mail.example').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Türkçe' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expectToFit(page);
+    expect(errors).toEqual([]);
+  });
+}

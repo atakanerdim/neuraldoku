@@ -1,13 +1,13 @@
 /** What the pages and the league's server (league/ in this repo) both have to go by. */
 
-/** Goes up whenever the meaning of the text that players agree to (notice.ts) changes. */
-export const CONSENT_VERSION = 'draft-2';
+/** Goes up whenever the meaning of the terms, the notice or the boxes (terms.ts, notice.ts, joining.ts) changes. */
+export const CONSENT_VERSION = 'draft-3';
 
 /** The puzzles of a week, by their slot. */
 export const LEVELS = ['easy', 'easy-plus', 'medium'] as const;
 
 /** The boxes without which nobody can join. The one for measuring the models may stay empty. */
-export const NEEDED = ['adult', 'notice', 'league', 'public', 'abroad'] as const;
+export const NEEDED = ['terms', 'notice'] as const;
 
 /** A game that is not finished by then (ms) is over. */
 export const GAME_LASTS = 3 * 60 * 60 * 1000;

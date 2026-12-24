@@ -32,11 +32,8 @@ const MEASURES = PUZZLES.map(({ givens }) => JSON.stringify(measuresOf(givens)))
 
 export const CONSENT = {
   version: CONSENT_VERSION,
-  adult: true,
+  terms: true,
   notice: true,
-  league: true,
-  public: true,
-  abroad: true,
   models: false,
 };
 

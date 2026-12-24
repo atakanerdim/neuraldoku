@@ -1,10 +1,11 @@
 import '../styles';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PrivacyPage } from './PrivacyPage';
+import { NOTICE } from './notice';
+import { TextPage } from './TextPage';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PrivacyPage />
+    <TextPage text={NOTICE} />
   </StrictMode>,
 );

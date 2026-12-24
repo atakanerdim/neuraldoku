@@ -292,12 +292,11 @@
   border-radius: 0 0.5rem 0.5rem 0;
 }
 
-/* The privacy notice and the boxes */
+/* The terms, the privacy notice and the boxes */
 
 .notice {
   display: grid;
   gap: 1.25rem;
-  padding: 1.25rem;
 }
 
 .notice section {
@@ -318,6 +317,12 @@
   gap: 0.25rem;
   padding-left: 1.25rem;
   list-style: disc;
+}
+
+.boxes h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .boxes [role='group'] {
@@ -373,8 +378,7 @@
     grid-column: 2;
   }
 
-  .card,
-  .notice {
+  .card {
     padding: 1.625rem 1.75rem;
   }
 

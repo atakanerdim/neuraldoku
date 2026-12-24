@@ -3,7 +3,7 @@ import type { GameStore } from '../game/storage';
 import { saveFile } from '../platform/files';
 import { ComeBack } from './ComeBack';
 import styles from './League.module.css';
-import { NOTICE } from './notice';
+import { JOINING } from './joining';
 import { ask, codeOf, leaveLeague, signOut } from './server';
 import { useLeague } from './useLeague';
 import { sentenceFor } from './words';
@@ -51,7 +51,8 @@ export function YourData({ store }: { store: GameStore }) {
             ) : (
               'You have not picked a nickname yet.'
             )}{' '}
-            What is kept and for how long is in the <a href="./privacy.html">privacy notice</a>.
+            What is kept and for how long is in the <a href="./privacy.html">privacy notice</a>, the
+            rules are in the <a href="./terms.html">terms</a>.
           </p>
           <label className={`paper ${styles.card} ${styles.box}`}>
             <input
@@ -66,7 +67,7 @@ export function YourData({ store }: { store: GameStore }) {
                 });
               }}
             />
-            <span>{NOTICE.en.boxes.models}</span>
+            <span>{JOINING.en.boxes.models}</span>
           </label>
           <div className="actions">
             <button type="button" disabled={busy} onClick={() => void run(download)}>

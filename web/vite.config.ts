@@ -40,8 +40,10 @@ export default defineConfig(({ mode }) => ({
   // The libraries' licenses ask that their text goes along with every copy.
   build: {
     license: { fileName: 'licenses.md' },
-    // The league's privacy notice needs an address of its own.
-    ...(hasLeague(mode) && { rolldownOptions: { input: ['index.html', 'privacy.html'] } }),
+    // The league's terms and privacy notice need addresses of their own.
+    ...(hasLeague(mode) && {
+      rolldownOptions: { input: ['index.html', 'terms.html', 'privacy.html'] },
+    }),
   },
   assetsInclude: ['**/*.onnx'],
   define: {

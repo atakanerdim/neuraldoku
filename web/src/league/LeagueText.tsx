@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { NOTICE } from './notice';
-import type { Language } from './notice';
 import styles from './League.module.css';
+import type { Language, Text } from './texts';
 
 const NAMES: Record<Language, string> = { en: 'English', tr: 'Türkçe' };
 
@@ -12,7 +11,7 @@ type Props = { language: Language; onLanguage: (language: Language) => void };
 
 export function LanguageChoice({ language, onLanguage }: Props) {
   return (
-    <div className="actions" role="group" aria-label="Language of the notice">
+    <div className="actions" role="group" aria-label="Language of the texts">
       {(['en', 'tr'] as const).map((id) => (
         <button
           key={id}
@@ -28,12 +27,17 @@ export function LanguageChoice({ language, onLanguage }: Props) {
   );
 }
 
-type TextProps = { language: Language; /** One below the page's title. */ heading: 'h2' | 'h3' };
+type TextProps = {
+  language: Language;
+  text: Record<Language, Text>;
+  /** One below the page's title. */ heading: 'h2' | 'h3';
+};
 
-export function NoticeText({ language, heading: Heading }: TextProps) {
+/** The terms or the privacy notice, part by part, without the title. */
+export function LeagueText({ language, text, heading: Heading }: TextProps) {
   return (
-    <div className={`paper ${styles.notice}`} lang={language}>
-      {NOTICE[language].parts.map(({ title, text, items, after }) => (
+    <div className={styles.notice} lang={language}>
+      {text[language].parts.map(({ title, text, items, after }) => (
         <section key={title}>
           <Heading>{title}</Heading>
           {text && <p>{text}</p>}
