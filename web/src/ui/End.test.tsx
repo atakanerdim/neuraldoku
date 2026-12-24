@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { generate } from '../engine/generator';
 import { TECHNIQUES } from '../engine/techniques';
@@ -8,6 +8,7 @@ import { newRecord, replay } from '../game/state';
 import { memoryStore } from '../game/storage';
 import { playGhost } from '../predict/ghost';
 import { lessonOf, notesOf } from '../predict/lesson';
+import { useTurning } from './Cards';
 import { End } from './End';
 import { MOVES } from './words';
 
@@ -59,10 +60,16 @@ test('the notes say what the round changed, and own up to a round worse than exp
     });
 });
 
+/** Whatever would move really moves. */
+const allowMotion = () =>
+  vi
+    .spyOn(window, 'matchMedia')
+    .mockImplementation(
+      () => Object.assign(new EventTarget(), { matches: false }) as MediaQueryList,
+    );
+
 test('while the cards turn over, Doku talks about the latest surprise until the next one', () => {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    () => Object.assign(new EventTarget(), { matches: false }) as MediaQueryList,
-  );
+  allowMotion();
   vi.useFakeTimers();
   open();
   const heard = [bubble()];
@@ -78,4 +85,25 @@ test('while the cards turn over, Doku talks about the latest surprise until the 
   const between = heard.slice(1, -1).map((words) => words.split('. '));
   expect(new Set(between.map(([kind]) => kind))).toEqual(new Set(kinds));
   for (const [, words] of between) expect(words).toMatch(/^I (was sure|thought) you would/);
+});
+
+test('a slow device turns several cards at a time, but every surprise by itself', () => {
+  allowMotion();
+  vi.useFakeTimers();
+  const { calls } = lesson;
+  const steps: number[] = [];
+  renderHook(() => {
+    const { turned } = useTurning(calls);
+    if (turned !== steps.at(-1)) {
+      steps.push(turned);
+      // So long takes a picture here.
+      vi.advanceTimersByTime(200);
+    }
+  });
+  for (let i = 0; i < 2000 && steps.at(-1)! < calls.length; i++)
+    act(() => void vi.advanceTimersByTime(10));
+  expect(steps.at(-1)).toBe(calls.length);
+  expect(steps.length).toBeLessThan(0.7 * calls.length);
+  const surprises = calls.flatMap(({ surprise }, i) => (surprise ? [i + 1] : []));
+  expect(steps).toEqual(expect.arrayContaining(surprises));
 });

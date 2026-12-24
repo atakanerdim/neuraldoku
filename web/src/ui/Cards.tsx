@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ROWS } from '../engine/grid';
 import type { GameRecord } from '../game/events';
 import type { Call, Lesson } from '../predict/lesson';
@@ -14,9 +14,14 @@ const Arrow = ({ up }: { up: boolean }) => (
   </svg>
 );
 
+/** The time from one card to the next (ms). */
+const PACE = 45;
+
 /** The cards turn over in the order of the moves; at a wrong guess Doku needs a moment. */
 export function useTurning(calls: readonly Call[]) {
   const [turned, setTurned] = useState(() => (isStill() ? calls.length : 0));
+  /** When the last of them turned over. */
+  const since = useRef(0);
   /** How often the player has watched it again. */
   const [round, setRound] = useState(0);
   const over = turned >= calls.length;
@@ -25,8 +30,16 @@ export function useTurning(calls: readonly Call[]) {
     const surprises = calls.filter((call) => call.surprise).length;
     // Many surprises take less time each, so that it never drags on.
     const pause = Math.max(550, Math.min(1500, 7000 / surprises));
-    const wait = turned === 0 ? 900 : calls[turned - 1]!.surprise ? pause : 45;
-    const timer = setTimeout(() => setTurned(turned + 1), wait);
+    const passed = () => performance.now() - since.current;
+    const resting = turned === 0 || calls[turned - 1]!.surprise;
+    const wait = turned === 0 ? 900 : resting ? pause : Math.max(0, PACE - passed());
+    const timer = setTimeout(() => {
+      // A slow device turns several at a time instead of falling behind, but never past a surprise.
+      const due = turned + (resting ? 1 : Math.max(1, Math.round(passed() / PACE)));
+      const surprise = calls.findIndex((call, i) => i >= turned && call.surprise);
+      since.current = performance.now();
+      setTurned(Math.min(due, surprise < 0 ? calls.length : surprise + 1));
+    }, wait);
     return () => clearTimeout(timer);
   }, [turned, over, calls]);
   return {
