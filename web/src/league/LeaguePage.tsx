@@ -3,6 +3,7 @@ import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
+import { placeOf } from '../platform/install';
 import { ComeBack } from './ComeBack';
 import { JoinPage } from './JoinPage';
 import styles from './League.module.css';
@@ -112,6 +113,12 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
           </div>
         )}
         {!ranking && !failure && <p role="status">Loading the league.</p>}
+        {ranking && !me && placeOf() === 'inside-app' && (
+          <p>
+            This page is open inside another app, where Google may not let you sign in. To join,
+            open it in Chrome or Safari.
+          </p>
+        )}
         {ranking && !season && <p>No season is planned yet.</p>}
         {(open || isOver) && !me?.removed && (
           <div className={styles.host}>
