@@ -497,7 +497,6 @@ def test_lead_text_matches_the_report() -> None:
         assert phrase in text, phrase
 
     # What the text says in words, and in its summary.
-    assert 1 / 3 < of_answers < 0.4 and 0.2 < share(order, "+ counts") < 0.3
     ten, *_ = report["by_training_pupils"]
     assert ten["training_pupils"] == 10 and ten["short_vs_elo"]["high"] < 0
     # The same pupils and folds as in the comparison of all models, so the same losses.
@@ -506,6 +505,46 @@ def test_lead_text_matches_the_report() -> None:
     }
     assert report["alone"]["Elo"] == pytest.approx(of_all["Elo"])
     assert report["alone"]["Network"] == pytest.approx(of_all["DKT (GRU)"], abs=1e-4)
+
+
+def test_answers_with_equal_times_match_the_report() -> None:
+    report = load("equal-times.json")
+    by_answer, together = report["log_loss_by_area"].values()
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    vote = report["vote_minus_elo_equal_times_together"]
+    kept = report["vote_minus_elo_with_models_trained_on_the_stored_order"]
+    recent = report["recent_answers_add"]["equal times together"]
+    ten = report["short_formula_minus_elo_with_ten_pupils"]
+    for phrase in (
+        f"{100 * report['setup']['share_with_the_time_of_a_neighbour']:.0f}% of the answers have",
+        f"by area is gone, {signed(vote['by area'], 1, '.4f')}, and by skill "
+        f"{-vote['by skill']['value']:.4f} is left",
+        f"{-kept['by area']['value']:.4f} is left by area and nothing by skill",
+        f"it is {recent['question known']:.4f} instead of {recent['question unknown']:.4f}",
+        f"shrinks from {by_answer['elo'] - by_answer['net']:.4f} to "
+        f"{together['elo'] - together['net']:.4f}",
+        f"{-report['short_formula_minus_elo_equal_times_together']['value']:.4f} instead of 0.0100",
+        f"between {-ten['answer by answer']['worst']:.4f} and "
+        f"{-ten['answer by answer']['best']:.4f}",
+        f"in {ten['equal times together']['draws_where_formula_wins']} of the "
+        f"{ten['draws_of_ten']} draws",
+        "bring 18% of the lead instead of 36%, and the order of the exercises 44% instead of 27%",
+    ):
+        assert phrase in text, phrase
+
+    # The losses are rounded, so the shares follow from them only to a percentage point.
+    lead = together["elo"] - together["net"]
+    assert (together["own weights"] - together["+counts"]) / lead == pytest.approx(0.18, abs=0.01)
+    assert (together["+counts"] - together["+order"]) / lead == pytest.approx(0.44, abs=0.01)
+    assert vote["by area"]["low"] < 0 < vote["by area"]["high"]
+    assert vote["by skill"]["high"] < 0 and kept["by skill"]["high"] > 0
+    assert (
+        kept["by area"]["high"] < 0 and report["network_minus_elo_equal_times_together"]["high"] < 0
+    )
+    # Counted answer by answer, the second reading gives the numbers of this package.
+    ours = {row["step"]: row["log_loss"] for row in load("network-lead.json")["steps"]}
+    for step, theirs in (("Elo", "elo"), ("+ last answer", "+last"), ("+ counts", "+counts")):
+        assert by_answer[theirs] == pytest.approx(ours[step], abs=5e-4)
 
 
 def test_formula_table_matches_the_report() -> None:

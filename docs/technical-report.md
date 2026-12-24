@@ -13,10 +13,10 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   On simulated players the vote beats Elo alone wherever Elo's assumption fails, and gives away almost
   nothing where it holds.
 - No player model has been tested on people playing sudoku yet. On 2,000 school pupils answering maths
-  questions, the same models predict best in this order: the network, if it has about 40 pupils to
-  learn from, then the vote, then Elo alone.
-- Over a third of the network's lead over Elo on those pupils comes from their last few answers, and about
-  a quarter from the order of the exercises, which says nothing about the pupil. A formula of five
+  questions, the network predicts best, if it has about 40 pupils to learn from. The vote and Elo alone
+  are about equal there.
+- Part of the network's lead over Elo on those pupils comes from their last few answers, and part from the
+  order of the exercises, which says nothing about the pupil. A formula of five
   numbers beats Elo after learning from only ten pupils. On simulated sudoku players it does not help
   the vote, so the game does not use it.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
@@ -235,8 +235,8 @@ comparison, and the game uses it.
 
 ### The same models on real people, in another subject
 
-**On real people the network predicts best, then the vote, then Elo.** No records of people playing the
-game exist yet, so the same models were tested on 2,000 school pupils in China who answered maths
+**On real people the network predicts best, and the vote and Elo are about equal.** No records of people
+playing the game exist yet, so the same models were tested on 2,000 school pupils in China who answered maths
 questions online [17], 580,471 answers in all. A question takes the place of a move. What it is about
 takes the place of the technique: one of 1,222 *skills*, or one of 27 *areas*, which is closer to the
 game. **Maths is not sudoku**, so this does not show which model is best for the game. Log loss on the
@@ -256,8 +256,10 @@ same answers:
 - **The network needs enough people to learn from.** With ten pupils it is far behind Elo, with 40
   slightly ahead, and at 1,600 its lead is still growing. In sudoku it may take more people, because most
   moves are easy.
-- **The vote's lead over Elo is small**, 0.0020 per answer by area and 0.0004 by skill, but more than
-  chance.
+- **The vote's lead over Elo is small and depends on how answers are counted.** It is 0.0020 per answer by
+  area and 0.0004 by skill. But 71% of the answers have the same recorded start time as a neighbouring one,
+  so their order is not known. If all answers with one time are predicted before any of them is seen, the
+  lead by area is gone and 0.0003 is left by skill. The network stays clearly first.
 - **Of the three models in the game, Elo is clearly best on its own**, probably because only Elo has an
   overall ability.
 
@@ -265,8 +267,8 @@ same answers:
 
 ### Why does the network predict pupils better?
 
-**Over a third of its lead comes from the last few answers, and about a quarter from the order of the
-exercises, which says nothing about the pupil.** To find out, Elo was given one more kind of information
+**Part of its lead comes from the last few answers, and part from the order of the exercises, which says
+nothing about the pupil.** To find out, Elo was given one more kind of information
 at a time until it came close to the network:
 
 | What the model knows | Log loss | Share of the network's lead |
@@ -279,12 +281,18 @@ at a time until it came close to the network:
 | + the order of the exercises | 0.4518 | 83% |
 | + the network itself | 0.4476 | 107% |
 
+- **How large the parts are depends on how answers with the same start time are counted.** In the table each
+  answer is seen before the next: the last few answers and the counts bring 36% of the lead, the order 27%.
+  If all answers with one time are predicted before any of them is seen, it is 18% and 44%, and the lead
+  itself shrinks from 0.0179 to 0.0114.
 - The shares overlap, so they depend on the order in which things are added. Some of the lead stays
   unexplained: the network still improves the best formula by 0.0042.
 - Lessons follow a plan, so the areas so far give away which exercise probably comes next and how hard
   it is.
-- **A short formula of Elo's numbers and recent form beats Elo with only ten pupils to learn from.**
-  With 160 pupils the formula and the network are about equal, and with more the network wins.
+- **A short formula of Elo's numbers and recent form beats Elo with only ten pupils to learn its
+  weights from.** Which numbers go into it was chosen on 1,240 other pupils. With 160 pupils
+  the formula and the network are about equal, and with more the network wins. With equal times taken
+  together, the formula's lead over Elo is 0.0039 instead of 0.0100.
 
 This is still maths. For sudoku the formula was only a candidate, which the next part tests.
 
