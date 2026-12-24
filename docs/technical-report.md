@@ -484,6 +484,13 @@ set the paper reports 87.4%, with a larger network and far longer training. A la
 measured 79.5% for that network's released weights, and more than 99.9% for its own network of
 800,000 parameters.
 
+Few of the training puzzles need several advanced moves, so would harder ones teach more? Two runs
+continued the same early network, one with the usual puzzles and one in which half of them were made
+harder. At step 5,000 the usual puzzles had taught it to solve 83 of 100 Expert puzzles and the
+harder ones 72; on 300 of Sudoku-Extreme both reached 30%. The harder puzzles were not ahead at any
+measurement after the start. It was one run each, on a small network
+([`solver-training-mix.json`](../ml/reports/solver-training-mix.json)).
+
 Search solves every puzzle, in about a millisecond. The point of the network is that it was never
 told the rules. The arena also lists the results of language models in [7], which this project did
 not measure.

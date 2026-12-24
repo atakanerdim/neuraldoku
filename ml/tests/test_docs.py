@@ -251,6 +251,22 @@ def test_share_of_the_full_extreme_set_matches_the_report() -> None:
         assert f"{100 * share:.0f}% of 300" in text
 
 
+def test_harder_training_puzzles_match_the_report() -> None:
+    runs = load("solver-training-mix.json")["longer"]["share_solved_by_step"]
+    usual, harder = runs["current"], runs["harder"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    usual_end, harder_end = usual["5000"], harder["5000"]
+    assert (
+        f"solve {100 * usual_end['expert']:.0f} of 100 Expert puzzles and the harder ones "
+        f"{100 * harder_end['expert']:.0f};" in text
+    )
+    extreme = {round(100 * end["sudoku_extreme"]) for end in (usual_end, harder_end)}
+    assert extreme == {30}
+    assert "both reached 30%" in text
+    for step in ("2000", "3000", "4000", "5000"):
+        assert all(harder[step][name] <= share for name, share in usual[step].items())
+
+
 def test_human_time_tables_match_the_report() -> None:
     text = TECHNICAL_REPORT.read_text(encoding="utf-8")
     assert "\n".join(score_rows()) in text
