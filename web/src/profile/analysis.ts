@@ -108,3 +108,15 @@ export function calibration(predictions: readonly Prediction[], bins = 5): Compa
 /** Mean negative log of the chances given to the outcomes that happened. */
 export const logLoss = (predictions: readonly Prediction[]): number =>
   mean(predictions.map(({ attempt, chance }) => -Math.log(attempt.success ? chance : 1 - chance)));
+
+/**
+ * Whether one model really predicted better than another, or luck may explain the gap: on the same
+ * moves, the mean difference of their losses has to be more than two standard errors from 0.
+ */
+export function isClearGap(a: readonly Prediction[], b: readonly Prediction[]): boolean {
+  const loss = (prediction: Prediction) => logLoss([prediction]);
+  const gaps = a.map((prediction, i) => loss(prediction) - loss(b[i]!));
+  const center = mean(gaps);
+  const variance = mean(gaps.map((gap) => (gap - center) ** 2));
+  return Math.abs(center) > 2 * Math.sqrt(variance / gaps.length);
+}

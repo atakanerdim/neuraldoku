@@ -1,0 +1,37 @@
+/* `--mind` is for lines, on white by day and on berry by night; it was checked for color blindness.
+   `--face`, `--chin` and `--range` are for areas and stay the same. */
+.elo {
+  --mind: light-dark(#d9652a, #f58a4b);
+  --face: #ffb27a;
+  --chin: #e8874b;
+  --range: var(--face);
+}
+
+.bkt {
+  --mind: light-dark(#9b1fa8, #f3aef7);
+  --face: #e9aeee;
+  --chin: #b04cbc;
+  --range: var(--face);
+}
+
+.markov {
+  --mind: light-dark(#2f5bff, #6b8cff);
+  --face: #aabdff;
+  --chin: #4a70f7;
+  --range: var(--face);
+}
+
+.baseline {
+  --mind: light-dark(#8b7a84, #ab98a3);
+  --face: #dbcfd6;
+  --chin: #9c8a95;
+  --range: var(--face);
+}
+
+.face {
+  display: block;
+}
+
+.face svg {
+  width: 100%;
+}

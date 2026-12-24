@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
-import type { Technique } from '../engine/techniques';
-import type { GameRecord } from '../game/events';
-import { formatNumber } from '../lab/format';
-import { MODELS, trackPlayer } from '../predict';
-import { STARTING_PARAMETERS } from '../predict/parameters';
-import type { Previous } from '../predict/markov';
-import type { ModelId } from '../predict/types';
-import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
-import styles from './Profile.module.css';
-import { capital, usePerson } from './text';
-import type { Person } from './text';
+import type { Technique } from '../../engine/techniques';
+import type { GameRecord } from '../../game/events';
+import { formatNumber } from '../format';
+import { MODELS, trackPlayer } from '../../predict';
+import { STARTING_PARAMETERS } from '../../predict/parameters';
+import type { Previous } from '../../predict/markov';
+import type { ModelId } from '../../predict/types';
+import { formatPercent, TECHNIQUE_NAMES } from '../../ui/labels';
+import { capital, usePerson } from '../../profile/text';
+import type { Person } from '../../profile/text';
+import { MINDS } from './minds';
 
 type View = {
   explanation: ReactNode;
@@ -85,16 +85,18 @@ type Props = {
   modelId: ModelId;
   games: readonly GameRecord[];
   rows: readonly { technique: Technique }[];
+  /** Null while there are too few moves to judge it by. */
+  loss: string | null;
 };
 
-export function ModelDetails({ modelId, games, rows }: Props) {
+export function ModelDetails({ modelId, games, rows, loss }: Props) {
   const person = usePerson();
   const { explanation, columns, cells } = viewOf(modelId, games, person);
   return (
-    <details className={styles.details}>
-      <summary>Technical details: {MODELS[modelId].name}</summary>
+    <details>
+      <summary>The details of {MINDS[modelId].name}</summary>
       <p>{explanation}</p>
-      <div className={styles.scroll} role="group" aria-label="Model details table" tabIndex={0}>
+      <div className="table-wrap" role="group" aria-label="Model details table" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -120,21 +122,22 @@ export function ModelDetails({ modelId, games, rows }: Props) {
           </tbody>
         </table>
       </div>
+      {loss && (
+        <p>
+          Its mean log loss is {loss}, and its score is e to the power of minus that. Lower loss is
+          better.
+        </p>
+      )}
       {STARTING_PARAMETERS.source === 'assumed' && (
         <p>
           The models’ starting values were chosen by hand, not learned from player data. So some of
           the misses in {person.their} first games come from those values, not from {person.them}.
         </p>
       )}
-      {modelId !== 'baseline' && (
-        <p>
-          <a href="#lab">Change this model’s numbers in the lab</a> and see how its estimate moves.
-        </p>
-      )}
       <p>
-        The pink band is the 95% range of the success count, built from the chance the model gave
-        each move (Poisson binomial). With ten techniques side by side, a row can fall outside its
-        band by luck now and then even when the model is right.
+        A bar is the 95% range of the success count, built from the chance the model gave each move
+        (Poisson binomial). With ten kinds of moves side by side, a tile can fall outside its bar by
+        luck now and then even when the model is right.
       </p>
     </details>
   );

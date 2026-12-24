@@ -3,12 +3,13 @@
   forced-color-adjust: none;
 }
 
+/* `--face` and `--chin` give it another color. */
 .top {
-  fill: var(--apricot);
+  fill: var(--face, var(--apricot));
 }
 
 .edge {
-  fill: var(--rust);
+  fill: var(--chin, var(--rust));
 }
 
 .white {
@@ -20,7 +21,7 @@
 }
 
 .cover {
-  fill: #f79a5e;
+  fill: color-mix(in srgb, var(--face, var(--apricot)) 65%, var(--chin, var(--rust)));
 }
 
 .lash {

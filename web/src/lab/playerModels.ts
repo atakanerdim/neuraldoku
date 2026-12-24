@@ -76,7 +76,7 @@ export type Belief = {
 
 /** The belief before the first attempt and after each one: one more entry than there are results. */
 export function beliefs(
-  model: OpenModel,
+  model: ModelId,
   technique: Technique,
   settings: Settings,
   results: readonly boolean[],
@@ -114,12 +114,14 @@ export const beforeLearning = (known: number, learn: number) => (known - learn) 
 
 /** Longer histories would not fit the chart. */
 export const MAX_RESULTS = 40;
+/** So many of the player's own results are shown, which leaves room to add some. */
+export const OWN_RESULTS = 30;
 
 /** The player's latest results with one technique, oldest first. */
 export const resultsWith = (attempts: readonly Attempt[], technique: Technique): boolean[] =>
   attempts
     .filter((attempt) => attempt.technique === technique)
-    .slice(-MAX_RESULTS)
+    .slice(-OWN_RESULTS)
     .map(({ success }) => success);
 
 /**
@@ -140,7 +142,10 @@ export interface Case {
   id: string;
   title: string;
   question: string;
+  /** The model it is about. */
   model: OpenModel;
+  /** It is about how the others take the same results. */
+  compares?: boolean;
   results: readonly boolean[];
   changes: Partial<Settings>;
 }
@@ -154,8 +159,9 @@ export const CASES: readonly Case[] = [
     id: 'slip',
     title: 'One slip',
     question:
-      'Eight right in a row, then one miss. The Markov chain sees only the miss. Switch to the other two models: how hard does the same miss hit there?',
+      'Eight right in a row, then one miss. Goldfish sees only the miss. How hard does the same miss hit the others?',
     model: 'markov',
+    compares: true,
     results: parseResults('++++++++-'),
     changes: {},
   },
@@ -163,7 +169,7 @@ export const CASES: readonly Case[] = [
     id: 'guess',
     title: 'Lucky guess',
     question:
-      'Five misses, then one success. If half of all guesses work, how much does that success prove?',
+      'Five misses, then one success. If half of all guesses work, how much does that success prove to Detective?',
     model: 'bkt',
     results: parseResults('-----+'),
     changes: { guess: 0.5 },
@@ -172,7 +178,7 @@ export const CASES: readonly Case[] = [
     id: 'learn',
     title: 'Nobody ever learns',
     question:
-      'With learn at zero, you either knew it from the start or never will. How many successes does it take to change the model’s mind?',
+      'With learn at zero, you either knew it from the start or never will. How many successes does it take to change Detective’s mind?',
     model: 'bkt',
     results: parseResults('------++++++++++++'),
     changes: { learn: 0 },
@@ -181,7 +187,7 @@ export const CASES: readonly Case[] = [
     id: 'step',
     title: 'Overreacting',
     question:
-      'Hits and misses take turns, and every surprise moves the ratings four times as far as in the game. Does that make the predictions better?',
+      'Hits and misses take turns, and every surprise moves Doku four times as far as in the game. Does it guess better that way?',
     model: 'elo',
     results: parseResults('+-+-+-+-+-+-'),
     changes: { step: 1.6 },

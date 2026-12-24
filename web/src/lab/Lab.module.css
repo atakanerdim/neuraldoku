@@ -3,7 +3,41 @@
   margin-top: 0.75rem;
 }
 
+.lab > .lead {
+  margin-bottom: 2rem;
+}
+
 .lab > :global(.notice) {
   margin-bottom: 1.5rem;
   border-radius: 1rem;
+}
+
+/* Form fields (controls.tsx) */
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field select {
+  width: 100%;
+}
+
+.field small {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.sliderHead {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
 }

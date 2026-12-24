@@ -4,7 +4,15 @@ import { seededRandom } from '../engine/random';
 import { MODELS, predictionsFor } from '../predict';
 import type { Prediction } from '../predict';
 import type { Attempt } from '../predict/types';
-import { biggestMiss, calibration, compare, expectedRange, logLoss, skillRows } from './analysis';
+import {
+  biggestMiss,
+  calibration,
+  compare,
+  expectedRange,
+  isClearGap,
+  logLoss,
+  skillRows,
+} from './analysis';
 
 const constant = (chance: number, successes: number, attempts: number): Prediction[] =>
   Array.from({ length: attempts }, (_, i) => ({
@@ -76,4 +84,33 @@ test.each(['baseline', 'bkt', 'elo'] as const)(
 
 test('negative control: the band catches a player much weaker than the model says', () => {
   expect(share(verdicts('baseline', -0.35), 'overrated')).toBeGreaterThan(0.95);
+});
+
+test('a gap between two models is clear only if luck could hardly make it', () => {
+  const attempts = Array.from({ length: 60 }, (_, i) => i % 4 !== 0);
+  const saying = (chance: (i: number) => number) =>
+    attempts.map((success, i) => ({
+      attempt: { technique: 'hidden-single' as const, success },
+      chance: chance(i),
+    }));
+  const good = saying(() => 0.75);
+  expect(
+    isClearGap(
+      good,
+      saying(() => 0.2),
+    ),
+  ).toBe(true);
+  expect(
+    isClearGap(
+      good,
+      saying(() => 0.72),
+    ),
+  ).toBe(false);
+  // Better on one move only, however much better.
+  expect(
+    isClearGap(
+      good,
+      saying((i) => (i === 1 ? 0.01 : 0.75)),
+    ),
+  ).toBe(false);
 });

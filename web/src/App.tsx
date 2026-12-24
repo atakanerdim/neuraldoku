@@ -37,6 +37,8 @@ import { pickRound, useNextRound } from './ui/useNextRound';
 
 // Separate chunks: the code of these pages is downloaded only when one of them is opened.
 const LabPage = lazy(() => import('./lab/LabPage'));
+const ModelsPage = lazy(() => import('./lab/ModelsPage'));
+const TrainingPage = lazy(() => import('./lab/TrainingPage'));
 const SolverPage = lazy(() => import('./solver/SolverPage'));
 const ArenaPage = lazy(() => import('./arena/ArenaPage'));
 const BreakPage = lazy(() => import('./break/BreakPage'));
@@ -47,7 +49,9 @@ const TITLES: Record<string, string> = {
   '#profile': 'You',
   '#example': 'Example player',
   '#records': 'Your games',
-  '#lab': 'Lab',
+  '#lab': 'Inside Doku’s head',
+  '#models': 'Four opinions',
+  '#training': 'Train your own',
   '#solver': 'Watch it solve',
   '#break': 'Break the AI',
   '#arena': 'Arena',
@@ -240,6 +244,10 @@ export function App({ store, games }: Props) {
         );
       case '#lab':
         return <LabPage store={store} />;
+      case '#models':
+        return <ModelsPage store={store} />;
+      case '#training':
+        return <TrainingPage store={store} />;
       case '#solver':
         return (
           <SolverPage
