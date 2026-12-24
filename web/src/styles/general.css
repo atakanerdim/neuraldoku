@@ -1,0 +1,4 @@
+/* The general styles lie in a layer, so that those of a component always win over them. Otherwise
+   the order of the files decides, and the finished build puts them into another one. */
+@import './base.css' layer(general);
+@import './board.css' layer(general);

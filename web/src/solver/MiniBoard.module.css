@@ -1,0 +1,20 @@
+.board {
+  width: 100%;
+  forced-color-adjust: none;
+}
+
+.given {
+  fill: light-dark(#d5b2c2, #a9708b);
+}
+
+.empty {
+  fill: light-dark(#f8e6ed, #6c2a4c);
+}
+
+.answer {
+  fill: var(--apricot);
+}
+
+.broken {
+  fill: light-dark(#c8202f, #ff6b6b);
+}

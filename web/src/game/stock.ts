@@ -13,7 +13,7 @@ const KEY = 'neuraldoku-stock';
 /** The levels that need a search; easy and Easy+ puzzles are made on the spot. */
 export const STOCKED: readonly SearchedLevel[] = ['medium', 'hard', 'expert'];
 
-/** Puzzles kept per level: as many as "Pick for me" compares. */
+/** Puzzles kept per level: as many as the model compares when it picks the next round. */
 export const STOCK_SIZE = 3;
 
 function isFresh(item: unknown): item is FreshPuzzle {
@@ -91,4 +91,18 @@ export function fillStock() {
     else stop();
   };
   ask(first);
+}
+
+/** So long (ms) the search waits after a page has opened. */
+const REST = 8000;
+
+let waiting: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Fills the stock once the page has come to rest. The search keeps a processor busy, and a slow
+ * phone needs it for the motion.
+ */
+export function fillStockSoon() {
+  clearTimeout(waiting);
+  waiting = setTimeout(fillStock, REST);
 }

@@ -1,4 +1,4 @@
-/** The chart of ml/reports/simulation.json. Uses the app's color variables. */
+/** The chart of ml/reports/simulation.json, on a sheet of the app's paper. */
 type Interval = { value: number; low: number; high: number };
 type Row = { model: string; log_loss_vs_baseline: Interval };
 export type Report = {
@@ -23,6 +23,8 @@ const TOP = 132;
 const ROW = 40;
 const BOTTOM = TOP + ROW * MODELS.length;
 const STEPS = [0.005, 0.01, 0.02, 0.05];
+const OWN = 'var(--accent)';
+const OTHERS = '#a97b91';
 
 export function comparisonChart({ tables, stamp }: Report): string {
   const { players, games } = stamp.settings;
@@ -42,10 +44,10 @@ export function comparisonChart({ tables, stamp }: Report): string {
     const rows = MODELS.map((model, r) => {
       const { value, low, high } = gapOf(model);
       const y = TOP + ROW * (r + 0.5);
-      const color = model === own ? 'var(--model)' : 'var(--line-strong)';
+      const color = model === own ? OWN : OTHERS;
       return `
         <path d="M${x(high)} ${y}H${x(low)}" stroke="${color}" stroke-width="2"/>
-        <circle cx="${x(value)}" cy="${y}" r="7" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+        <circle cx="${x(value)}" cy="${y}" r="7" fill="${color}" stroke="var(--paper)" stroke-width="2"/>
         ${model === best ? `<text x="${x(high) - 12}" y="${y + 5}" text-anchor="end" font-weight="700">${(-value).toFixed(3)}</text>` : ''}`;
     });
     return `
@@ -53,7 +55,7 @@ export function comparisonChart({ tables, stamp }: Report): string {
       ${ticks
         .map(
           (tick) => `
-        <path d="M${x(-tick)} ${TOP}V${BOTTOM}" stroke="var(--line)"/>
+        <path d="M${x(-tick)} ${TOP}V${BOTTOM}" stroke="var(--tile-line)"/>
         <text x="${x(-tick)}" y="${BOTTOM + 22}" text-anchor="middle" class="soft">${Number(tick.toFixed(3))}</text>`,
         )
         .join('')}
@@ -63,15 +65,15 @@ export function comparisonChart({ tables, stamp }: Report): string {
   });
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BOTTOM + 64}" fill="var(--ink)" font-size="15" style="display:block;background:var(--surface);font-family:var(--font-text)">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BOTTOM + 64}" fill="var(--ink)" font-size="15" style="display:block;background:var(--paper);font-family:var(--font-text)">
       <style>.soft { fill: var(--ink-soft); font-size: 14px; }</style>
       <text x="24" y="38" font-size="22" font-weight="700">Each model beats the other two on its own kind of players; DKT, told no rule, keeps up</text>
-      <circle cx="31" cy="62" r="7" fill="var(--model)"/>
+      <circle cx="31" cy="62" r="7" fill="${OWN}"/>
       <text x="46" y="67">built on the rule the players follow</text>
-      <circle cx="301" cy="62" r="7" fill="var(--line-strong)"/>
+      <circle cx="301" cy="62" r="7" fill="${OTHERS}"/>
       <text x="316" y="67">other models</text>
       ${MODELS.map((model, r) => `<text x="24" y="${TOP + ROW * (r + 0.5) + 5}" font-weight="600">${model}</text>`).join('')}
       ${panels.join('')}
-      <text x="${LEFT}" y="${BOTTOM + 48}" class="soft">Log loss saved per move against always answering the technique average; right is better, lines are 95% intervals, scales differ. ${players} simulated players, ${games} games each.</text>
+      <text x="24" y="${BOTTOM + 48}" class="soft">Log loss saved per move against always answering the technique average; right is better, lines are 95% intervals, scales differ. ${players} simulated players, ${games} games each.</text>
     </svg>`;
 }

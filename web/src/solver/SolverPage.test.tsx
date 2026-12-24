@@ -1,8 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { generate } from '../engine/generator';
 import { bit, candidatesOf, parseGrid } from '../engine/grid';
 import { FakeWorker } from './fakeWorker';
 import SolverPage from './SolverPage';
+
+// The real one runs in a worker, and the only worker here is the stand-in for the network.
+vi.mock('../game/newPuzzle', () => ({
+  newPuzzle: () => Promise.resolve(generate('easy', 1)),
+}));
 
 const PUZZLE = '.9...12...3..284.6.6.....8..7....14..2..5.7....3.....2.1.9........7.5....872.6..4';
 const ANSWER = parseGrid(
@@ -19,17 +25,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const wait = (ms: number) => {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
 };
 const more = { solved: false, last: false };
+/** The first steps stay on the board for so long. */
+const FRAME = 1100;
+const says = () => screen.getByRole('status');
 
 function startThinking() {
   render(<SolverPage finished={PUZZLE} />);
-  click('Start thinking');
+  click('Watch it think');
   return FakeWorker.last;
 }
 
@@ -43,20 +52,34 @@ test('shows steps one by one even when the network is fast, and the verdict last
   worker.answer(WRONG, more);
   worker.answer(ANSWER, { solved: true, last: true });
   wait(0);
-  expect(screen.getByText(/^Step 1/)).toBeInTheDocument();
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  expect(screen.getByText('Step 1 of up to 16')).toBeInTheDocument();
+  expect(says()).toHaveTextContent(/^My first guess, all at once\. \d+ cells break a rule\.$/);
   expect(screen.getAllByRole('gridcell')[0]).toHaveAccessibleName(/, 9, breaks a rule$/);
 
-  wait(900);
-  expect(screen.getByText(/^Step 2/)).toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Solved: the answer at step 2');
+  wait(FRAME);
+  expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
+  expect(says()).toHaveTextContent('Solved. It took me 2 steps');
 });
 
-test('says so when it cannot solve the puzzle', () => {
+test('says so when it cannot solve the puzzle, which then goes to the player', () => {
   const worker = startThinking();
   worker.answer(WRONG, { solved: false, last: true });
   wait(0);
-  expect(screen.getByRole('status')).toHaveTextContent(/^Not solved: .* still break a rule/);
+  expect(says()).toHaveTextContent(/^Not solved\. .* break a rule\. This one goes to you\.$/);
+});
+
+test('says how often it changed its mind, and when it is stuck', () => {
+  const worker = startThinking();
+  worker.answer(WRONG, more);
+  worker.answer(WRONG.with(1, 1).with(2, 1), more);
+  worker.answer(WRONG.with(1, 1).with(2, 1), more);
+  wait(0);
+  wait(FRAME);
+  expect(says()).toHaveTextContent(
+    /^I changed my mind about 2 cells\. \d+ cells break a rule now\.$/,
+  );
+  wait(FRAME);
+  expect(says()).toHaveTextContent(/^I would leave it like this, but \d+ cells break a rule\.$/);
 });
 
 test('an unsure cell shows its likely digits until the puzzle is solved', () => {
@@ -66,35 +89,54 @@ test('an unsure cell shows its likely digits until the puzzle is solved', () => 
   expect(screen.getAllByRole('gridcell')[0]).toHaveAccessibleName(/, 9, unsure: 1, 9/);
 
   worker.answer(ANSWER, { solved: true, last: true }, 0.6);
-  wait(900);
+  wait(FRAME);
   expect(screen.getAllByRole('gridcell')[0]).toHaveAccessibleName(/, 5$/);
 });
 
-test('the slider goes back to an earlier step and stops playback', () => {
+test('a picture in the film goes back to its step and stops there', () => {
   const worker = startThinking();
   worker.answer(WRONG, more);
   worker.answer(ANSWER, { solved: true, last: true });
   wait(0);
-  wait(900);
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } });
+  wait(FRAME);
+  click(/^Step 1, \d+ cells break a rule$/);
   wait(5000);
-  expect(screen.getByText(/^Step 1/)).toBeInTheDocument();
-  click('Resume');
-  wait(900);
-  expect(screen.getByText(/^Step 2/)).toBeInTheDocument();
+  expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+  // The later picture is still there.
+  expect(
+    screen.getByRole('button', { name: 'Step 2, 1 cell changed, solved' }),
+  ).toBeInTheDocument();
+  click('Go on');
+  wait(FRAME);
+  expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
+  click('Watch again');
+  expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
 });
 
 test('can be retried when the network does not open', () => {
   const worker = startThinking();
   act(() => worker.onmessage?.({ data: { type: 'error' } }));
-  expect(screen.getByRole('status')).toHaveTextContent('could not be opened');
-  click('Start thinking');
+  expect(says()).toHaveTextContent('could not be opened');
+  click('Watch it think');
   expect(worker.requests).toHaveLength(2);
+});
+
+test('another puzzle takes the place of this one', async () => {
+  const worker = startThinking();
+  worker.answer(WRONG, { solved: false, last: true });
+  wait(0);
+  vi.useRealTimers();
+  click(/^Easy, solves\s*\d+%$/);
+  expect(await screen.findByRole('button', { name: 'Watch it think' })).toBeEnabled();
+  expect(says()).toHaveTextContent('Let me try this one');
+  click('Watch it think');
+  expect(worker.requests).toHaveLength(2);
+  expect(worker.requests[1]!.givens).not.toEqual(parseGrid(PUZZLE));
 });
 
 test('leaving the page stops the network', () => {
   const { unmount } = render(<SolverPage finished={null} />);
-  click('Start thinking');
+  click('Watch it think');
   unmount();
   expect(FakeWorker.last.terminated).toBe(true);
 });
@@ -115,13 +157,13 @@ test('shows the digits the network counts as possible, and where it is mistaken'
   const mind = possible.with(0, bit(4) | bit(5) | bit(8) | bit(9));
   worker.answer(WRONG, more, 1, mind);
   wait(0);
-  click('Its pencil marks');
+  fireEvent.click(screen.getByRole('radio', { name: 'Its notes' }));
   const cells = screen.getAllByRole('gridcell');
   expect(cells[0]).toHaveAccessibleName(/possible: 4, 5, 8, wrongly possible: 9, dropped: 7$/);
   expect(cells[1]).toHaveAccessibleName(/, 9, given$/);
   const total = 9 * possible.filter((mask) => mask !== 0).length;
   expect(screen.getByText(`On this board, ${total - 2} of ${total} digits match the clues.`));
 
-  click('Its answer');
+  fireEvent.click(screen.getByRole('radio', { name: 'Its answer' }));
   expect(screen.getAllByRole('gridcell')[0]).toHaveAccessibleName(/, 9, breaks a rule$/);
 });

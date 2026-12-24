@@ -1,6 +1,9 @@
 /** The Android app is a build of its own, so its code never reaches the site and the other way round. */
 const ANDROID = import.meta.env.MODE === 'android';
 
+/** Where a friend can open the game too. The Android app has no address. */
+export const HOME = ANDROID ? undefined : window.location.origin + window.location.pathname;
+
 export const canShare = () => ANDROID || 'share' in navigator;
 
 /** Resolves too when the player closes the share sheet. */

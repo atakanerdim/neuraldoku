@@ -69,7 +69,7 @@ describe('trying a technique the player has not met', () => {
   };
   const four = [1, 2, 3, 4].map((number) => played(number));
 
-  test('is due in every fifth "Pick for me" game; other games do not count', () => {
+  test('is due in every fifth game that the model picked; other games do not count', () => {
     expect(untriedFor([])).toEqual([]);
     expect(untriedFor(four.slice(1))).toEqual([]);
     const met = new Set(attemptsOf(four).map(({ technique }) => technique));

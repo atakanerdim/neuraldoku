@@ -1,0 +1,88 @@
+.rows {
+  container-type: inline-size;
+  display: grid;
+  gap: 1.125rem;
+  padding: 0;
+  list-style: none;
+}
+
+.early {
+  margin-bottom: 1rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: center;
+  line-height: 1.3;
+}
+
+.row > svg {
+  grid-row: 1 / 4;
+  align-self: center;
+  width: 100%;
+}
+
+/* What does not fit next to the name goes under it. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.numbers {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* In one piece where there is room. */
+.numbers > span {
+  display: inline-block;
+}
+
+/* Over the tracks, which start and end half a tile further in. */
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 -0.75rem 4rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+@container (max-width: 13rem) {
+  .axis > :nth-child(2) {
+    display: none;
+  }
+}
+
+.wrong {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--butter);
+  color: var(--dark);
+  font-weight: 600;
+}
+
+@container (min-width: 50rem) {
+  .row {
+    grid-template-columns: 3.25rem 12.5rem minmax(0, 1fr) 13.5rem;
+    column-gap: 1rem;
+  }
+
+  .axis {
+    margin: 0 14.5rem -0.75rem 17.75rem;
+  }
+
+  .row > svg {
+    grid-row: auto;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: start;
+  }
+}

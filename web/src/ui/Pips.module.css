@@ -1,0 +1,17 @@
+.pips {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.1875rem;
+  margin: 0.25rem 0 0.3125rem;
+  forced-color-adjust: none;
+}
+
+.pips i {
+  --kept: var(--accent);
+  --gained: light-dark(#0b6b5c, #7fe0c3);
+  --lost: light-dark(#e29ab5, #a35c7d);
+  --empty: light-dark(#f3d5e0, #6c2a4c);
+
+  height: 0.875rem;
+  border-radius: 0.25rem;
+}

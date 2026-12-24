@@ -1,0 +1,702 @@
+.stage,
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+/* The rookie and its button come first, then what they are about. */
+.stage {
+  gap: 0.875rem;
+}
+
+.charts {
+  margin-top: 1.5rem;
+}
+
+.sheet {
+  min-width: 0;
+  padding: 1.125rem 1rem 1rem;
+  scroll-margin-top: 0.75rem;
+}
+
+.sheet > p {
+  max-width: 62ch;
+  margin-top: 0.375rem;
+}
+
+.sheet legend {
+  margin-bottom: 0.625rem;
+}
+
+/* As high as the longest text, so that the plot does not jump when an experiment is over. */
+.sheet .question {
+  min-height: 5.7em;
+}
+
+.about {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+  max-width: 62ch;
+  margin-top: 0.625rem;
+}
+
+/* The plot */
+
+.plot {
+  position: relative;
+  margin: 0.5rem 0 0.625rem;
+  touch-action: pan-y;
+
+  --risky: light-dark(#e2641f, #ffa45f);
+  --safe: light-dark(#fbeaf0, #6a2849);
+}
+
+.plot > svg {
+  overflow: visible;
+}
+
+.plot text,
+.loss text,
+.network text,
+.weights text {
+  fill: var(--soft);
+  font-size: 0.875rem;
+}
+
+/* With large letters, the first and the last label need all the room. */
+@media (max-width: 19.99rem) {
+  .loss .between {
+    display: none;
+  }
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.tiles g {
+  forced-color-adjust: none;
+}
+
+.tiles rect {
+  stroke: #2b0718;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.tiles path {
+  fill: none;
+  stroke: #2b0718;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.studied {
+  fill: var(--mint);
+}
+
+.missed {
+  fill: #ffffff;
+}
+
+.exam {
+  fill: #ffd95e;
+  transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.4, 1.15);
+}
+
+.plot .pile {
+  fill: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Every line is drawn twice: a dark rim and the color on top of it. */
+.guessLine polyline,
+.twinLine polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.guessLine :first-child,
+.twinLine :first-child {
+  stroke: #2b0718;
+  stroke-width: 9.5;
+}
+
+.guessLine :last-child {
+  stroke: #ff9a56;
+  stroke-width: 5.5;
+}
+
+.twinLine :first-child {
+  stroke-width: 7.5;
+}
+
+.twinLine :last-child {
+  stroke: #d9cbd3;
+  stroke-width: 4;
+}
+
+.name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.name::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  height: calc(2.375rem + var(--extra));
+  background: var(--dark);
+}
+
+.name b {
+  position: absolute;
+  bottom: calc(1rem + var(--extra));
+  left: -1.5px;
+  padding: 0.25rem 0.5rem 0.3125rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--dark);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hanging::before {
+  top: 0;
+  bottom: auto;
+}
+
+.hanging b {
+  top: calc(1rem + var(--extra));
+  bottom: auto;
+}
+
+.head {
+  position: absolute;
+  top: -0.875rem;
+  left: -0.375rem;
+  width: 1.75rem;
+  pointer-events: none;
+}
+
+.head svg {
+  width: 100%;
+}
+
+.twinHead {
+  --face: #dbcfd6;
+  --chin: #9c8a95;
+}
+
+.asked {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.kinds {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: -2rem;
+}
+
+.kinds li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  font-size: 0.875rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.kinds svg {
+  width: 1.75rem;
+}
+
+/* On the narrowest phones "meets" would run into the next name. */
+@media (max-width: 23rem) {
+  .kinds li {
+    font-size: 0.75rem;
+  }
+
+  .kinds svg {
+    width: 1.5rem;
+  }
+}
+
+.told {
+  min-height: 2.9em;
+  margin: 0.625rem 0 0.25rem;
+}
+
+.studiedKey,
+.missedKey,
+.examKey,
+.twinKey {
+  border: 2px solid #2b0718;
+  forced-color-adjust: none;
+}
+
+.sheet .studiedKey {
+  background: var(--mint);
+}
+
+.sheet .missedKey {
+  background: #ffffff;
+}
+
+.sheet .examKey {
+  background: #ffd95e;
+}
+
+.sheet .twinKey {
+  background: #d9cbd3;
+}
+
+/* The rookie and what it says */
+
+.speaker {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 1.125rem;
+  align-items: end;
+  min-height: 8.25rem;
+  scroll-margin-top: 0.75rem;
+}
+
+.speech {
+  position: relative;
+  align-self: end;
+  margin-bottom: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: var(--dark);
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.speech::before {
+  content: '';
+  position: absolute;
+  bottom: 1.375rem;
+  left: -0.625rem;
+  border: 0.375rem solid transparent;
+  border-right: 0.75rem solid #ffffff;
+  border-left: 0;
+}
+
+.rookie {
+  position: relative;
+  display: block;
+  padding-top: 46%;
+}
+
+.rookie > svg:last-child {
+  width: 100%;
+}
+
+.sprout {
+  position: absolute;
+  top: 0;
+  left: 18%;
+  width: 64%;
+  overflow: visible;
+  forced-color-adjust: none;
+}
+
+.plant {
+  transform: scale(calc(0.55 + 0.45 * var(--grown)));
+  transform-origin: 50% 100%;
+  transition: transform 0.4s ease-out;
+}
+
+.stem {
+  fill: none;
+  stroke: #0b6b5c;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.leftLeaf,
+.rightLeaf {
+  fill: var(--mint);
+  stroke: #0b6b5c;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.leftLeaf {
+  transform-origin: 100% 100%;
+}
+
+.rightLeaf {
+  transform-origin: 0% 100%;
+}
+
+.petals {
+  fill: #ffd95e;
+  stroke: #b8651f;
+  stroke-width: 3;
+  transform: scale(0);
+  transform-origin: 60px 42px;
+  transition: transform 0.6s 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.petals circle {
+  fill: #e8874b;
+}
+
+.flower .petals {
+  transform: none;
+}
+
+.wilted .leftLeaf {
+  transform: rotate(-62deg);
+}
+
+.wilted .rightLeaf {
+  transform: rotate(68deg);
+}
+
+.wilted .leftLeaf,
+.wilted .rightLeaf {
+  fill: #b9d2a0;
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.stage .small button {
+  flex: 1 1 auto;
+  padding: 0.5rem 0.625rem;
+  font-size: 1rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  min-height: 9.5rem;
+  padding: 1rem 1.125rem 1.125rem;
+}
+
+.grade {
+  font-weight: 600;
+}
+
+.grade b {
+  font-family: var(--font-title);
+  font-size: 2.75rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.scale {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--groove);
+  forced-color-adjust: none;
+}
+
+.scale span {
+  height: 0.875rem;
+  min-width: 0.375rem;
+  border-radius: 0.3125rem;
+  transition: width 0.7s 0.1s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+.own {
+  background: #ff9a56;
+}
+
+.twins {
+  background: light-dark(#9c8a95, #d9cbd3);
+}
+
+.rule {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+/* The charts below */
+
+.loss {
+  margin-top: 0.875rem;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.line {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.studyLine {
+  stroke: light-dark(#d9652a, #f58a4b);
+}
+
+.examLine {
+  stroke: var(--text);
+  stroke-width: 2.75;
+  stroke-dasharray: 1 6.5;
+}
+
+.twinLoss {
+  stroke: light-dark(#8b7a84, #ab98a3);
+}
+
+.crosshair {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+}
+
+.readout {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.readout li {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.readout svg {
+  flex: none;
+}
+
+.readout b {
+  min-width: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.network {
+  margin-top: 0.875rem;
+}
+
+.network > svg {
+  overflow: visible;
+}
+
+.plus {
+  stroke: light-dark(#e2641f, #ffa45f);
+}
+
+.minus {
+  stroke: light-dark(#2f5bff, #8aa4ff);
+}
+
+.neuron {
+  fill: light-dark(#ffb27a, #ffb27a);
+  stroke: #2b0718;
+  stroke-width: 2;
+  forced-color-adjust: none;
+}
+
+.network .plusKey {
+  background: light-dark(#e2641f, #ffa45f);
+}
+
+.network .minusKey {
+  background: light-dark(#2f5bff, #8aa4ff);
+}
+
+.network figcaption {
+  margin-top: 0.75rem;
+}
+
+/* The pairs of twins */
+
+.twinsPart {
+  margin-top: 3rem;
+}
+
+.twinsPart h2 {
+  color: var(--title);
+}
+
+.twinsPart > p {
+  max-width: 62ch;
+  margin: 0.5rem 0 1rem;
+}
+
+.twinsPart ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.75rem;
+}
+
+.twinsPart button {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 0.875rem 1.125rem 1rem;
+  border-radius: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.twinsPart button b {
+  font-size: 1.1875rem;
+}
+
+/* Every setting */
+
+.build {
+  margin-top: 1.75rem;
+  padding: 0.5rem 1.125rem;
+}
+
+.build > summary {
+  font-size: 1.1875rem;
+}
+
+.build > * + * {
+  margin-top: 1.25rem;
+}
+
+.build > :last-child {
+  margin-bottom: 0.75rem;
+}
+
+.settings {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+}
+
+.settings fieldset {
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-content: start;
+}
+
+.settings legend {
+  margin-bottom: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.build tbody th {
+  font-weight: 400;
+  white-space: normal;
+}
+
+.build details p {
+  max-width: 70ch;
+}
+
+.build details p + p {
+  margin-top: 0.625rem;
+}
+
+.weights ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.weights svg {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.weights small {
+  color: var(--soft);
+}
+
+.bar {
+  fill: #ff9a56;
+}
+
+.before {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.weights .beforeKey {
+  border: 2px dashed var(--text);
+  background: none;
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    padding: 1.375rem 1.5rem 1.25rem;
+  }
+
+  .sheet .question {
+    min-height: 2.9em;
+  }
+
+  .settings fieldset {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .build {
+    padding: 0.5rem 1.5rem;
+  }
+}
+
+@media (min-width: 58rem) {
+  .stage {
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    column-gap: 2rem;
+  }
+
+  .stage > .sheet {
+    grid-row: 1 / span 4;
+    grid-column: 1;
+  }
+
+  .stage > :not(.sheet) {
+    grid-column: 2;
+  }
+
+  .speaker {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    min-height: 12.5rem;
+  }
+
+  .stage > .card {
+    align-self: start;
+  }
+
+  .charts {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+}
+
+@media (min-width: 70rem) {
+  .settings {
+    grid-template-columns: 1fr 1fr;
+  }
+}

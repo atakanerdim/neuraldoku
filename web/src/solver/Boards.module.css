@@ -1,0 +1,100 @@
+/* What it filled in has the color of Doku. */
+.answer {
+  color: var(--dark);
+}
+
+.answer:not(:global(.conflict))::before {
+  background: var(--apricot);
+}
+
+/* Solved: all tiles turn over, but the clues are still not its own. */
+:global(.board.solved) .given {
+  color: var(--ink);
+}
+
+:global(.board.solved) .given::before {
+  background: var(--tile);
+}
+
+/* Wrong ones stand out by their color; under small digits a wavy line is just noise. */
+.answer:global(.conflict) {
+  color: var(--on-error);
+  text-decoration: none;
+}
+
+/* A given digit is never wrong, but another one gets in its way. */
+.against::before {
+  box-shadow: inset 0 0 0 max(2px, 0.55cqi) var(--error);
+}
+
+/* The tiles it changed turn over, one a little after the other. */
+.changed::before {
+  animation: turn 0.34s calc(var(--turn) * 3ms) ease-out backwards;
+}
+
+.changed {
+  animation: appear 0.2s calc(120ms + var(--turn) * 3ms) backwards;
+}
+
+/* The more likely it finds a digit, the larger it is. */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.55cqi;
+  align-items: center;
+  place-content: center;
+  max-width: 86%;
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+.options > span {
+  font-size: calc(2cqi + 4cqi * var(--odds));
+}
+
+/* Its notes: the digits it counts as possible. Its tiles are as light by night as by day. */
+.known {
+  color: var(--dark);
+  font-weight: 700;
+}
+
+.wrong {
+  padding: 0 0.1em;
+  border-radius: 0.2em;
+  background: #c8202f;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dropped {
+  padding: 0 0.15em;
+  outline: 1px dashed var(--dark);
+  outline-offset: -1px;
+  color: var(--dark);
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(200px) rotateY(88deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .answer:global(.conflict) {
+    text-decoration: underline wavy 2px;
+  }
+
+  .wrong {
+    text-decoration: line-through;
+  }
+
+  .against::before {
+    border: 3px dashed CanvasText;
+  }
+}

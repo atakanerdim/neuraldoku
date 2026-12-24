@@ -1,65 +1,73 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { dailyRequest } from './daily/daily';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { saveBreaks } from './break/breaks';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
-import { saveBreaks } from './break/breaks';
-import { demandsOf, weakestDemand } from './engine/choose';
+import { puzzleOf } from './daily/useToday';
 import type { Puzzle } from './engine/generator';
 import { formatGrid } from './engine/grid';
-import type { GameRecord } from './game/events';
 import { randomSeed } from './engine/random';
-import { freshPuzzle, newPuzzle } from './game/newPuzzle';
-import { fillStock } from './game/stock';
+import type { GameRecord } from './game/events';
+import { freshPuzzle, takeFromStock } from './game/newPuzzle';
+import { finishTime } from './game/race';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
+import { fillStockSoon } from './game/stock';
 import type { GameStore } from './game/storage';
-import { chancesFor, DECISION_MODEL, loadTarget, saveTarget, untriedFor } from './predict/decision';
+import { chancesFor, loadTarget, saveTarget } from './predict/decision';
 import type { GameChoice } from './predict/decision';
 import { forecastTime } from './predict/forecast';
+import type { Forecast } from './predict/forecast';
 import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
 import { ExamplePage, ProfilePage } from './profile/ProfilePage';
+import { lazyPage } from './shell/lazyPage';
+import { Shell } from './shell/Shell';
+import { swap } from './shell/swap';
+import { usePlace } from './shell/usePlace';
+import { useRoute } from './shell/useRoute';
+import { End } from './ui/End';
 import { GameScreen } from './ui/GameScreen';
 import { Home } from './ui/Home';
 import { Records } from './ui/Records';
-import { SOLVER_PAGES } from './solver/SolverTabs';
-import logo from './ui/logo.svg';
+import { NextSlip } from './ui/Slip';
+import { pickRound, useNextRound } from './ui/useNextRound';
+import type { Offer } from './ui/useNextRound';
 
-// Separate chunk: the lab code is downloaded only when its page is opened.
-const LabPage = lazy(() => import('./lab/LabPage'));
+// Separate chunks: the code of these pages is downloaded only when one of them is opened.
+const LabPage = lazyPage(() => import('./lab/LabPage'));
+const ModelsPage = lazyPage(() => import('./lab/ModelsPage'));
+const TrainingPage = lazyPage(() => import('./lab/TrainingPage'));
+const SolverPage = lazyPage(() => import('./solver/SolverPage'));
+const ArenaPage = lazyPage(() => import('./arena/ArenaPage'));
+const BreakPage = lazyPage(() => import('./break/BreakPage'));
+const LearnPage = lazyPage(() => import('./learn/LearnPage'));
 
-// Separate chunk: the network's code is downloaded only when its page opens.
-const SolverPage = lazy(() => import('./solver/SolverPage'));
-
-const ArenaPage = lazy(() => import('./arena/ArenaPage'));
-const BreakPage = lazy(() => import('./break/BreakPage'));
+const LAZY = {
+  '#lab': LabPage,
+  '#pick': LabPage,
+  '#models': ModelsPage,
+  '#training': TrainingPage,
+  '#solver': SolverPage,
+  '#arena': ArenaPage,
+  '#break': BreakPage,
+  '#learn': LearnPage,
+};
 
 const TITLES: Record<string, string> = {
   '#game': 'Game',
-  '#profile': 'Profile',
-  '#example': 'Example player',
-  '#lab': 'ML lab',
-  '#solver': 'Solver',
-  '#break': 'Break the AI',
-  '#arena': 'Solver arena',
-  '#records': 'Records',
   '#daily': 'Daily puzzle',
+  '#learn': 'Sudoku in a minute',
+  '#profile': 'You',
+  '#example': 'Example player',
+  '#records': 'Your games',
+  '#lab': 'Inside Doku’s head',
+  '#pick': 'How Doku picks your next round',
+  '#models': 'Four opinions',
+  '#training': 'Train your own',
+  '#solver': 'Watch it solve',
+  '#break': 'Break the AI',
+  '#arena': 'Arena',
 };
-
-const subscribeHash = (listener: () => void) => {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-};
-
-const SOLVER_ROUTES = new Set<string>(SOLVER_PAGES.map((page) => page.route));
 
 /** Filled in when the app is built (vite.config.ts). */
 declare const APP_VERSION: string;
@@ -69,11 +77,16 @@ type OwnPuzzle = { puzzle: Puzzle; broke: string };
 
 type Props = { store: GameStore; games: GameRecord[] };
 
+/** A puzzle to play, with what the models said about the player and it before the game. */
+type Deal = { puzzle: Puzzle; choice?: GameRecord['choice']; forecast?: Forecast | null };
+
+const never = () => () => undefined;
+
 export function App({ store, games }: Props) {
-  const route = useSyncExternalStore(subscribeHash, () => window.location.hash);
+  const [route, go] = useRoute(LAZY);
   const player = useRef(games.at(-1)?.player);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [preparing, setPreparing] = useState(false);
+  const [starting, setStarting] = useState(false);
 
   const save = (record: GameRecord) => {
     store.save(record).catch(() => setSaveFailed(true));
@@ -85,74 +98,77 @@ export function App({ store, games }: Props) {
   const [pace, setPace] = useState(() => learnPace(games.filter(isFinished)));
   const active = session && !isFinished(session.record) ? session : null;
 
-  const daily = useDaily(store, games, route);
+  // The status alone: a move must not draw the whole app again.
+  const solved =
+    useSyncExternalStore(session?.subscribe ?? never, () => session?.state.status) === 'completed';
+  /** The id of the game whose board has had its moment, so that its end can be shown. */
+  const [ended, setEnded] = useState<string | null>(null);
+  const atEnd = route === '#game' && solved && ended === session?.record.id;
+
+  /** All of the player's records, read again whenever a game was left or has ended. */
+  const [past, setPast] = useState(games);
+  const inGame = route === '#game' && !!active;
+  useEffect(() => {
+    if (inGame) return;
+    let current = true;
+    store.all().then(
+      (all) => current && setPast(all),
+      () => undefined,
+    );
+    return () => void (current = false);
+  }, [store, inGame, route]);
+
+  const daily = useDaily(past);
   const [target, setTarget] = useState(loadTarget);
+  // Not before the records hold the game that has just ended: it changes the pick.
+  const recorded = past.some((g) => g.id === session?.record.id && isFinished(g));
+  const next = useNextRound(past, target, atEnd ? recorded : route !== '#game' && !active);
 
-  /** A puzzle that fits the player, given all of their records. A race never tries a technique. */
-  const personalPuzzle = async (wanted: 'personal' | 'race') => {
-    const past = await store.all().catch(() => games);
-    const chances = chancesFor(past);
-    const untried = wanted === 'personal' ? untriedFor(past) : [];
-    const puzzle = await freshPuzzle({ chances, target, untried, seed: randomSeed() });
-    const demands = demandsOf(puzzle.givens);
-    const trying = untried.filter((technique) => demands.has(technique));
-    const choice = {
-      model: DECISION_MODEL.id,
-      target,
-      ...weakestDemand(puzzle.givens, chances),
-      ...(trying.length > 0 && { trying }),
-    };
-    return { puzzle, choice };
-  };
-
-  const puzzleFor = async (
-    wanted: GameChoice | OwnPuzzle,
-  ): Promise<{ puzzle: Puzzle; choice?: GameRecord['choice'] }> => {
+  /** Uses the round shown on the slip, if there is one. */
+  const deal = async (wanted: GameChoice | OwnPuzzle, records: GameRecord[]): Promise<Deal> => {
     if (typeof wanted === 'object') return { puzzle: wanted.puzzle };
-    if (wanted === 'personal' || wanted === 'race') return personalPuzzle(wanted);
-    if (wanted === 'daily') return { puzzle: await newPuzzle(dailyRequest(daily.day)) };
-    return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
+    if (wanted === 'daily') return { puzzle: await puzzleOf(daily.day) };
+    if (wanted !== 'personal' && wanted !== 'race')
+      return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
+    const round = await (wanted === 'race' ? pickRound(records, target, true) : next.pick());
+    takeFromStock(round.puzzle);
+    return round;
   };
 
   const start = async (wanted: GameChoice | OwnPuzzle) => {
-    setPreparing(true);
-    const day = wanted === 'daily' ? daily.day : undefined;
-    const { puzzle, choice } = await puzzleFor(wanted);
-    active?.abandon();
+    setStarting(true);
+    const records = await store.all().catch(() => past);
+    const { puzzle, choice, forecast } = await deal(wanted, records);
     player.current ??= crypto.randomUUID();
-    const past = await store.all().catch(() => games);
     const givens = formatGrid(puzzle.givens);
     const record = newRecord(puzzle, {
       id: crypto.randomUUID(),
       player: player.current,
       startedAt: new Date(),
       version: APP_VERSION,
-      daily: day,
+      daily: wanted === 'daily' ? daily.day : undefined,
       broke: typeof wanted === 'object' ? wanted.broke : undefined,
       choice,
-      forecast: forecastTime({ givens, level: puzzle.rating.level }, past) ?? undefined,
+      forecast:
+        forecast ?? forecastTime({ givens, level: puzzle.rating.level }, records) ?? undefined,
     });
-    const pastPace = learnPace(past);
+    const newPace = learnPace(records);
     const game =
       wanted === 'race'
-        ? withGhost(record, { pace: pastPace, chances: chancesFor(past) }, randomSeed())
+        ? withGhost(record, { pace: newPace, chances: chancesFor(records) }, randomSeed())
         : record;
-    // The address first, so that the new game is not paused for being off the game screen.
-    window.location.hash = '#game';
-    setPace(pastPace);
-    setSession(new GameSession(game, save));
-    setPreparing(false);
+    go('#game', () => {
+      active?.abandon();
+      setPace(newPace);
+      setSession(new GameSession(game, save));
+      setStarting(false);
+    });
   };
 
-  useEffect(fillStock, []);
+  useEffect(fillStockSoon, []);
 
-  // A new screen opens at its top. One reached with the Back button has been marked before, and the
-  // browser returns it to where it was.
-  useLayoutEffect(() => {
-    if (window.history.state) return;
-    window.history.replaceState({ seen: true }, '');
-    window.scrollTo(0, 0);
-  }, [route]);
+  // The end of a game takes the place of its board, at the same address.
+  usePlace(atEnd ? `#end-${ended}` : route);
 
   useEffect(() => {
     const page = TITLES[route];
@@ -163,116 +179,139 @@ export function App({ store, games }: Props) {
     if (route !== '#game') session?.pause();
   }, [route, session]);
 
-  let screen;
-  if (route === '#game' && session) {
-    screen = (
-      <GameScreen
-        key={session.record.id}
-        session={session}
-        store={store}
-        pace={pace}
-        preparing={preparing}
-        onNewGame={(wanted) => void start(wanted)}
-      />
-    );
-  } else if (route === '#daily') {
-    screen = <DailyPage solved={daily.solved} store={store} />;
-  } else if (route === '#solver') {
-    screen = (
-      <Suspense fallback={null}>
-        <SolverPage
-          finished={session && isFinished(session.record) ? session.record.puzzle.givens : null}
+  const changeTarget = (value: number) => {
+    setTarget(value);
+    saveTarget(value);
+  };
+
+  const notice = (!store.persistent || saveFailed) && (
+    <p className="notice" role="status">
+      This browser does not allow saving. You can play, but the game is lost when you close the tab.
+    </p>
+  );
+
+  if (route === '#game' && session && !atEnd) {
+    return (
+      <>
+        {notice}
+        <GameScreen
+          key={session.record.id}
+          session={session}
+          pace={pace}
+          onDone={() => swap(() => setEnded(session.record.id))}
         />
-      </Suspense>
-    );
-  } else if (route === '#arena') {
-    const solved = session?.state.status === 'completed' ? session : null;
-    screen = (
-      <Suspense fallback={null}>
-        <ArenaPage
-          played={solved && { givens: solved.record.puzzle.givens, elapsed: solved.state.elapsed }}
-        />
-      </Suspense>
-    );
-  } else if (route === '#break') {
-    screen = (
-      <Suspense fallback={null}>
-        <BreakPage inGame={!!active} onPlay={(puzzle, broke) => void start({ puzzle, broke })} />
-      </Suspense>
-    );
-  } else if (route === '#lab') {
-    screen = (
-      <Suspense fallback={null}>
-        <LabPage store={store} />
-      </Suspense>
-    );
-  } else if (route === '#profile') {
-    screen = <ProfilePage store={store} target={target} />;
-  } else if (route === '#example') {
-    screen = <ExamplePage />;
-  } else if (route === '#records') {
-    screen = (
-      <Records
-        store={store}
-        onCleared={() => {
-          player.current = undefined;
-          setSession(null);
-          saveBreaks([]);
-        }}
-      />
-    );
-  } else {
-    screen = (
-      <Home
-        session={active}
-        preparing={preparing}
-        daily={daily}
-        target={target}
-        onTarget={(value) => {
-          setTarget(value);
-          saveTarget(value);
-        }}
-        onStart={(wanted) => void start(wanted)}
-        onContinue={() => {
-          active?.resume();
-          window.location.hash = '#game';
-        }}
-      />
+      </>
     );
   }
 
+  const goOn = () => {
+    active?.resume();
+    go('#game');
+  };
+
+  if (route === '#learn') {
+    return (
+      <Suspense fallback={null}>
+        <LearnPage
+          waiting={!!active}
+          starting={starting}
+          onPlay={() => (active ? goOn() : void start('easy'))}
+        />
+      </Suspense>
+    );
+  }
+
+  const offer: Offer = {
+    round: next.round,
+    target,
+    onTarget: changeTarget,
+    starting,
+    onPlay: () => void start('personal'),
+  };
+  const slip = <NextSlip past={past} {...offer} />;
+  const last = solved ? session!.record : past.findLast((g) => finishTime(g.events) !== null);
+  /** The puzzle the player solved last. In the lab, Doku and other programs try it, too. */
+  const played = last ? { givens: last.puzzle.givens, elapsed: finishTime(last.events)! } : null;
+  const page = () => {
+    switch (route) {
+      case '#game':
+        return (
+          session && (
+            <End
+              key={session.record.id}
+              record={session.record}
+              state={session.state}
+              past={past}
+              store={store}
+            >
+              {slip}
+            </End>
+          )
+        );
+      case '#daily':
+        return (
+          <DailyPage
+            {...daily}
+            games={past}
+            store={store}
+            inGame={!!active}
+            starting={starting}
+            onPlay={() => void start('daily')}
+          />
+        );
+      case '#profile':
+        return <ProfilePage store={store} target={target} round={next.round} />;
+      case '#example':
+        return <ExamplePage />;
+      case '#records':
+        return (
+          <Records
+            store={store}
+            onCleared={() => {
+              player.current = undefined;
+              setSession(null);
+              setPast([]);
+              saveBreaks([]);
+            }}
+          />
+        );
+      case '#lab':
+      case '#pick':
+        return <LabPage store={store} offer={offer} onBack={active && goOn} />;
+      case '#models':
+        return <ModelsPage store={store} />;
+      case '#training':
+        return <TrainingPage store={store} />;
+      case '#solver':
+        return <SolverPage finished={played?.givens ?? null} />;
+      case '#arena':
+        return <ArenaPage played={played} />;
+      case '#break':
+        return (
+          <BreakPage inGame={!!active} onPlay={(puzzle, broke) => void start({ puzzle, broke })} />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
-    <>
-      <nav aria-label="Main navigation">
-        <a href="#">
-          <img src={logo} alt="" />
-          Neuraldoku
-        </a>
-        <span className="nav-links">
-          <a
-            href="#profile"
-            aria-current={route === '#profile' ? 'page' : route === '#example' ? 'true' : undefined}
-          >
-            Profile
-          </a>
-          <a href="#lab" aria-current={route === '#lab' ? 'page' : undefined}>
-            Lab
-          </a>
-          <a href="#solver" aria-current={SOLVER_ROUTES.has(route) ? 'page' : undefined}>
-            Solver
-          </a>
-          <a href="#records" aria-current={route === '#records' ? 'page' : undefined}>
-            Records
-          </a>
-        </span>
-      </nav>
-      {(!store.persistent || saveFailed) && (
-        <p className="notice" role="status">
-          This browser does not allow saving. You can play, but the game is lost when you close the
-          tab.
-        </p>
-      )}
-      {screen}
-    </>
+    <Shell route={route}>
+      {notice}
+      <Suspense fallback={null}>
+        {page() ?? (
+          <Home
+            past={past}
+            session={active}
+            slip={slip}
+            thinking={!next.round}
+            starting={starting}
+            daily={daily}
+            onStart={(wanted) => void start(wanted)}
+            onContinue={goOn}
+          />
+        )}
+      </Suspense>
+    </Shell>
   );
 }

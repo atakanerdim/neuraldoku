@@ -34,3 +34,21 @@ export const dailyRequest = (day: string): PuzzleRequest & { level: Level } => (
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 export const formatDay = (day: string) => dayFormat.format(asUtc(day));
+
+/** The seven days of its week, Monday first. */
+export function weekOf(day: string): string[] {
+  const monday = asUtc(day);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(monday);
+    date.setUTCDate(monday.getUTCDate() + i);
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+const partFormat = (part: 'weekday' | 'month') => {
+  const format = new Intl.DateTimeFormat('en-GB', { [part]: 'short', timeZone: 'UTC' });
+  return (day: string) => format.format(asUtc(day));
+};
+export const weekdayOf = partFormat('weekday');
+export const monthOf = partFormat('month');

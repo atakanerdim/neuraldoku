@@ -3,8 +3,10 @@ import { createDataset, unscaled, type Dataset } from './data';
 import {
   batchGradient,
   createNetwork,
+  exampleLoss,
   meanLoss,
   predict,
+  sigmoid,
   type Activation,
   type InitId,
   type Network,
@@ -88,6 +90,10 @@ export function createRun(
 
 export const completedEpochs = (run: TrainingRun) => run.history.length - 1;
 
+/** How many examples it has looked at since the start; an epoch looks at each of them once. */
+export const examplesSeen = (run: TrainingRun) =>
+  completedEpochs(run) * run.dataset.train.length + run.seenInEpoch;
+
 /** Processes one batch: computes the gradient and updates the weights once. */
 export function advanceBatch(run: TrainingRun): TrainingRun {
   if (run.status !== 'running') return run;
@@ -132,11 +138,14 @@ export function advanceEpoch(run: TrainingRun): TrainingRun {
   return next;
 }
 
-export function runToEnd(run: TrainingRun): TrainingRun {
+/** Goes on until it has looked at so many examples, or until it ends. */
+export function advanceTo(run: TrainingRun, examples: number): TrainingRun {
   let next = run;
-  while (next.status === 'running') next = advanceEpoch(next);
+  while (next.status === 'running' && examplesSeen(next) < examples) next = advanceBatch(next);
   return next;
 }
+
+export const runToEnd = (run: TrainingRun): TrainingRun => advanceTo(run, Infinity);
 
 /** A regression output as a time: minutes for generated data, seconds for the player's moves. */
 export function toTime({ source, targetScale }: Dataset, output: number): number {
@@ -144,28 +153,49 @@ export function toTime({ source, targetScale }: Dataset, output: number): number
   return source === 'game' ? Math.exp(value) : value;
 }
 
-/** Mean error on validation data (as a time) for regression, accuracy for classification. */
+/**
+ * How well these outputs do on validation data. Regression: the mean error, as a time.
+ * Classification: the chance given to what really happened, as a geometric mean.
+ */
 function score(dataset: Dataset, output: (n: number) => number): number {
   const { task, targets, validation } = dataset;
-  const total = validation.reduce((sum, n) => {
-    if (task === 'regression') {
-      return sum + Math.abs(toTime(dataset, output(n)) - toTime(dataset, targets[n]!));
-    }
-    return sum + (output(n) > 0 === (targets[n] === 1) ? 1 : 0);
-  }, 0);
-  return total / validation.length;
+  const mean = (value: (n: number) => number) =>
+    validation.reduce((sum, n) => sum + value(n), 0) / validation.length;
+  return task === 'regression'
+    ? mean((n) => Math.abs(toTime(dataset, output(n)) - toTime(dataset, targets[n]!)))
+    : Math.exp(-mean((n) => exampleLoss(task, output(n), targets[n]!)));
 }
 
-/** Readable measure on validation data. */
 export const validationMetric = ({ dataset, network }: TrainingRun): number =>
   score(dataset, (n) => predict(network, dataset.inputs[n]!));
 
-/**
- * The same measure for a guess that never looks at the inputs: the training average, or the more
- * common class. A model that does not beat it has learned nothing useful.
- */
-export function guessMetric(dataset: Dataset): number {
-  const { task, targets, train } = dataset;
+/** The best answer without looking at the inputs: the training average, or how common a 1 is. */
+function constantOutput({ task, targets, train }: Dataset): number {
   const mean = train.reduce((sum, n) => sum + targets[n]!, 0) / train.length;
-  return score(dataset, () => (task === 'regression' ? mean : mean - 0.5));
+  return task === 'regression' ? mean : Math.log(mean / (1 - mean));
+}
+
+/** What that answer is, as a time or as the chance of a 1. */
+export const constantGuess = (dataset: Dataset): number =>
+  dataset.task === 'regression'
+    ? toTime(dataset, constantOutput(dataset))
+    : sigmoid(constantOutput(dataset));
+
+/** The same measure for that answer. A model that does not beat it has learned nothing useful. */
+export const guessMetric = (dataset: Dataset): number =>
+  score(dataset, () => constantOutput(dataset));
+
+/**
+ * An exam on validation data: 1 if every answer were right, 0 if they are worth no more than the
+ * constant answer, below 0 if they are worse. For regression this is R², for classification
+ * McFadden's pseudo-R².
+ */
+export function grade({ dataset, network }: TrainingRun): number {
+  const { task, inputs, targets, validation } = dataset;
+  const constant = constantOutput(dataset);
+  const worst =
+    validation.reduce((sum, n) => sum + exampleLoss(task, constant, targets[n]!), 0) /
+    validation.length;
+  const loss = meanLoss(network, task, inputs, targets, validation);
+  return worst > 0 ? 1 - loss / worst : 0;
 }

@@ -1,5 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 32 32">
-  <circle cx="11" cy="10" r="9" fill="#2746d8" />
-  <circle cx="21" cy="10" r="9" fill="#ff5fa8" />
-  <path d="M16 2.517a9 9 0 0 1 0 14.966a9 9 0 0 1 0-14.966" fill="#6b35b8" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <clipPath id="chin">
+    <path d="M10 206h94v94H10zM112 206h94v94h-94zM214 206h94v94h-94z" />
+  </clipPath>
+  <g fill="#e07a3c">
+    <rect x="10" y="14" width="94" height="94" rx="22" />
+    <rect x="112" y="14" width="94" height="94" rx="22" />
+    <rect x="214" y="14" width="94" height="94" rx="22" />
+    <rect x="10" y="116" width="94" height="94" rx="22" />
+    <rect x="112" y="116" width="94" height="94" rx="22" />
+    <rect x="214" y="116" width="94" height="94" rx="22" />
+    <rect x="10" y="218" width="94" height="94" rx="22" />
+    <rect x="112" y="218" width="94" height="94" rx="22" />
+    <rect x="214" y="218" width="94" height="94" rx="22" />
+  </g>
+  <g fill="#ffb27a">
+    <rect x="10" y="2" width="94" height="94" rx="22" />
+    <rect x="112" y="2" width="94" height="94" rx="22" />
+    <rect x="214" y="2" width="94" height="94" rx="22" />
+    <rect x="10" y="104" width="94" height="94" rx="22" />
+    <rect x="112" y="104" width="94" height="94" rx="22" />
+    <rect x="214" y="104" width="94" height="94" rx="22" />
+    <rect x="10" y="206" width="94" height="94" rx="22" />
+    <rect x="112" y="206" width="94" height="94" rx="22" />
+    <rect x="214" y="206" width="94" height="94" rx="22" />
+  </g>
+  <g fill="#fff">
+    <circle cx="57" cy="52" r="42" />
+    <circle cx="261" cy="52" r="42" />
+  </g>
+  <g fill="#2b0718">
+    <circle cx="67" cy="60" r="24" />
+    <circle cx="271" cy="60" r="24" />
+  </g>
+  <path d="M16.8 40a42 42 0 0 1 80.4 0zM220.8 40a42 42 0 0 1 80.4 0z" fill="#f0965e" />
+  <path d="M70 262Q190 296 262 218" fill="none" stroke="#2b0718" stroke-width="24" stroke-linecap="round" clip-path="url(#chin)" />
 </svg>

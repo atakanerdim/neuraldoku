@@ -1,0 +1,21 @@
+.news {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.news h2 {
+  color: var(--title);
+}
+
+.news p {
+  max-width: 62ch;
+}
+
+.news a {
+  white-space: nowrap;
+}
+
+.news .how {
+  color: var(--soft);
+}

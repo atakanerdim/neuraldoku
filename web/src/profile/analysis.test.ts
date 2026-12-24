@@ -4,7 +4,15 @@ import { seededRandom } from '../engine/random';
 import { MODELS, predictionsFor } from '../predict';
 import type { Prediction } from '../predict';
 import type { Attempt } from '../predict/types';
-import { biggestMiss, calibration, compare, expectedRange, logLoss, skillRows } from './analysis';
+import {
+  biggestMiss,
+  calibration,
+  compare,
+  expectedRange,
+  isClearGap,
+  logLoss,
+  skillRows,
+} from './analysis';
 
 const constant = (chance: number, successes: number, attempts: number): Prediction[] =>
   Array.from({ length: attempts }, (_, i) => ({
@@ -19,11 +27,25 @@ test('the expected range is the 95% range of a known binomial', () => {
   expect(expectedRange([1, 1, 0, 0])).toEqual({ low: 0.5, high: 0.5 });
 });
 
+test('the expected range is right and quick after years of play', () => {
+  // The exact quantiles of Binomial(50000, 0.5), from whole-number arithmetic. Counted without
+  // leaving out what is as good as impossible, this takes longer than a test may.
+  const range = expectedRange(Array(50_000).fill(0.5));
+  expect(range).toEqual({ low: 24_781 / 50_000, high: 25_219 / 50_000 });
+});
+
 test('below the band is overrated, above is underrated, inside matches; few attempts give no verdict', () => {
   expect(compare(constant(0.5, 5, 20)).verdict).toBe('overrated');
   expect(compare(constant(0.5, 6, 20)).verdict).toBe('match');
   expect(compare(constant(0.5, 15, 20)).verdict).toBe('underrated');
   expect(compare(constant(0.9, 0, 9)).verdict).toBe('few');
+});
+
+test('a miss that whole percents do not show is none', () => {
+  const { high, verdict } = compare(constant(0.95, 964, 1000));
+  expect(high).toBeLessThan(0.964);
+  expect(verdict).toBe('match');
+  expect(compare(constant(0.95, 966, 1000)).verdict).toBe('underrated');
 });
 
 test('rows run from easy to hard and the biggest miss is picked', () => {
@@ -76,4 +98,33 @@ test.each(['baseline', 'bkt', 'elo'] as const)(
 
 test('negative control: the band catches a player much weaker than the model says', () => {
   expect(share(verdicts('baseline', -0.35), 'overrated')).toBeGreaterThan(0.95);
+});
+
+test('a gap between two models is clear only if luck could hardly make it', () => {
+  const attempts = Array.from({ length: 60 }, (_, i) => i % 4 !== 0);
+  const saying = (chance: (i: number) => number) =>
+    attempts.map((success, i) => ({
+      attempt: { technique: 'hidden-single' as const, success },
+      chance: chance(i),
+    }));
+  const good = saying(() => 0.75);
+  expect(
+    isClearGap(
+      good,
+      saying(() => 0.2),
+    ),
+  ).toBe(true);
+  expect(
+    isClearGap(
+      good,
+      saying(() => 0.72),
+    ),
+  ).toBe(false);
+  // Better on one move only, however much better.
+  expect(
+    isClearGap(
+      good,
+      saying((i) => (i === 1 ? 0.01 : 0.75)),
+    ),
+  ).toBe(false);
 });

@@ -37,12 +37,12 @@ uv run python -m sudoku_ml.network_lead                     # what the network k
 
 ## Records of real players
 
-Put the files that players download from the Records page into `ml/records/people/`, in one folder per
-person, and run the last command above. A second phone, or the app on an iPhone's Home Screen next to
-the same site in Safari, has a player id of its own; `--by-folder` keeps them one person. Files sent
-twice do no harm: each game counts once, as it was in the latest file. `--invited` is the number of
-people asked to play, also those who never sent anything, and `--start 2026-01-31` leaves out what
-they played before the trial.
+Put the files that players download from the page "Your games" into `ml/records/people/`, in one
+folder per person, and run the last command above. A second phone, or the app on an iPhone's Home
+Screen next to the same site in Safari, has a player id of its own; `--by-folder` keeps them one
+person. Files sent twice do no harm: each game counts once, as it was in the latest file.
+`--invited` is the number of people asked to play, also those who never sent anything, and `--start
+2026-01-31` leaves out what they played before the trial.
 
 The report goes to `ml/records/report/`: how many people still play in their second week, which games
 are given up at which level and in which version of the app, which model predicts these players best,

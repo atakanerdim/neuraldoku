@@ -32,11 +32,16 @@ test('once installed, the whole site works without a server', async ({ page }) =
   await page.reload();
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
   await expect(page.getByRole('gridcell')).toHaveCount(81);
-  await page.getByRole('link', { name: 'Lab' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: 'Solver' }).click();
-  await page.getByRole('button', { name: 'Start thinking' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved):/, { timeout: 60_000 });
+  await page.getByRole('link', { name: 'Back to the start page' }).click();
+  await page.getByRole('link', { name: 'Lab', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inside Doku’s head');
+  // On a phone, a tab with the name of the half opens the same room.
+  await page
+    .getByRole('navigation', { name: 'Lab' })
+    .getByRole('link', { name: /^(Watch it solve|Solves sudoku)$/ })
+    .click();
+  await page.getByRole('button', { name: 'Watch it think' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 60_000 });
 });
 
 test('Chrome finds nothing that keeps the site from being installed', async ({

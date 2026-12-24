@@ -1,0 +1,81 @@
+/* A board whose digits can be picked off. */
+.puzzle :global(.cell) {
+  cursor: pointer;
+}
+
+.puzzle :global(.cell):not(.empty)::before {
+  box-shadow: 0 max(2px, 0.5cqi) 0 var(--tile-line);
+  transition: transform 0.12s ease-out;
+}
+
+/* A digit that was taken away falls off the board once, in front of the rows below. */
+.empty::before {
+  background: color-mix(in srgb, var(--tile) 45%, var(--paper));
+}
+
+.empty::after {
+  content: attr(data-digit);
+  position: absolute;
+  opacity: 0;
+}
+
+.taken {
+  z-index: 1;
+}
+
+.taken::after {
+  animation: fall 0.45s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+
+/* Nailed down: without this digit the puzzle would have a second answer. */
+.needed::before {
+  --nail: var(--ink-soft) max(1.2px, 0.36cqi), transparent max(1.8px, 0.46cqi);
+
+  background:
+    radial-gradient(circle at 15% 15%, var(--nail)),
+    radial-gradient(circle at 85% 15%, var(--nail)),
+    radial-gradient(circle at 15% 85%, var(--nail)),
+    radial-gradient(circle at 85% 85%, var(--nail)), var(--butter);
+}
+
+.needed {
+  --ink-soft: #7a4a12;
+
+  color: var(--dark);
+}
+
+@media (hover: hover) {
+  .puzzle :global(.cell):hover:not([aria-disabled='true'], .empty, .needed)::before {
+    transform: rotate(-5deg) scale(0.94);
+  }
+
+  .puzzle .empty:hover:not([aria-disabled='true'])::after {
+    opacity: 0.4;
+  }
+}
+
+.puzzle .empty:focus-visible::after {
+  opacity: 0.4;
+}
+
+.puzzle :global(.cell)[aria-disabled='true'] {
+  cursor: default;
+}
+
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(260%) rotate(38deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .needed::before {
+    border: 3px double CanvasText;
+  }
+}

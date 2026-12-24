@@ -4,12 +4,15 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { dailyRequest, dateKey } from './daily/daily';
 import { generate } from './engine/generator';
+import { CELLS, clash, DIGITS, formatGrid, parseGrid, sees } from './engine/grid';
 import { solveUnique } from './engine/solver';
 import { newRecord } from './game/state';
 import { memoryStore } from './game/storage';
 import type { GameStore } from './game/storage';
 import { FakeWorker } from './solver/fakeWorker';
 import { NETWORK_ID } from './solver/network';
+import { formatMinutes, formatTime } from './ui/labels';
+import { hasAlready, MOVES } from './ui/words';
 
 let store: GameStore;
 
@@ -21,7 +24,7 @@ beforeEach(() => {
 
 afterEach(() => void vi.useRealTimers());
 
-const open = async () => render(<App store={store} games={await store.all()} />);
+const open = () => act(async () => render(<App store={store} games={await store.all()} />));
 const key = (code: string, init = {}) =>
   fireEvent.keyDown(window, { code, key: code.replace('Digit', ''), ...init });
 const cells = () => screen.getAllByRole('gridcell');
@@ -41,37 +44,90 @@ async function solveByKeyboard() {
   });
 }
 
+/** The title of the end screen; nobody in these tests is slower than the forecast. */
+const endOfRound = () => screen.findByRole('heading', { name: /^You beat Doku by/ });
+const part = (name: string | RegExp) => screen.getByRole('region', { name });
+
 test('a game played entirely by keyboard ends on the result screen', async () => {
   await open();
   await startEasy();
   await solveByKeyboard();
 
-  expect(screen.getByRole('heading', { name: 'Solved' })).toBeInTheDocument();
+  const heading = await endOfRound();
+  // The focus moves a moment after the heading has appeared.
+  await waitFor(() => expect(heading).toHaveFocus());
   const [record] = await store.all();
   expect(record!.events.at(-1)?.type).toBe('complete');
   expect(record!.version).toMatch(/^\d+\.\d+\.\d+(\+[0-9a-f]+)?$/);
 });
 
-test('a game shows a forecast of its time, and afterwards whether it was right', async () => {
+test('Doku guesses the time of every game, and learns from how long it took', async () => {
   await open();
-  const { forecast } = await startEasy();
+  const { forecast, puzzle } = await startEasy();
   expect(forecast).toMatchObject({ games: 0, sameLevel: 0 });
-  const note = () => screen.getByText(/^Forecast/);
-  expect(note()).toHaveTextContent(`about ${forecast!.expected / 60_000} min, likely`);
-  expect(note()).toHaveTextContent('It does not know you yet.');
+  const left = [...puzzle.givens].filter((given) => given === '.').length;
+  const clock = formatTime(forecast!.expected);
+  expect(screen.getByText(`I say ${formatMinutes(forecast!.expected)}.`)).toBeInTheDocument();
+  expect(part('You and Doku')).toHaveTextContent(`Doku0 of ${left}${clock}`);
   await solveByKeyboard();
 
-  const result = screen.getByRole('region', { name: 'Time forecast' });
-  expect(result).toHaveTextContent('The time forecast was wrong: you were faster');
-  expect(result).toHaveTextContent('it guessed for a new player');
-  const again = screen.getByRole('button', { name: 'New easy game' });
-  expect(again).toHaveFocus();
-
-  fireEvent.click(again);
-  await waitFor(() => expect(note()).toHaveTextContent(/^Forecast for you/));
+  await endOfRound();
+  expect(
+    screen.getByRole('img', { name: /^Digits over time\. You had all \d+ after 00:0\d; Doku/ }),
+  ).toHaveAccessibleName(new RegExp(`Doku’s time was ${clock}\\.$`));
+  // The next round is on the same page, and it has learned from this one.
+  const slip = part('Round 2');
+  await waitFor(() => expect(slip).toHaveTextContent('is my guess for you.'));
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 2' }));
+  await screen.findByRole('grid');
   const next = (await store.all()).at(-1)!.forecast!;
-  expect(next).toMatchObject({ games: 1, sameLevel: 1 });
+  expect(next.games).toBe(1);
   expect(next.expected).toBeLessThan(forecast!.expected);
+}, 30_000);
+
+test('a digit taken back leaves Doku with its first words', async () => {
+  await open();
+  const { forecast, puzzle } = await startEasy();
+  const greeting = `I say ${formatMinutes(forecast!.expected)}.`;
+  const cell = puzzle.givens.indexOf('.');
+  fireEvent.click(cells()[cell]!);
+  key(`Digit${puzzle.solution[cell]}`);
+  expect(screen.queryByText(greeting)).not.toBeInTheDocument();
+  key('Backspace');
+  expect(screen.getByText(greeting)).toBeInTheDocument();
+});
+
+test('Doku says which rule a digit breaks, and notices what else the player does', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  const givens = parseGrid(puzzle.givens);
+  const put = (cell: number, digit: number) => {
+    fireEvent.click(cells()[cell]!);
+    key(`Digit${digit}`);
+  };
+  const [first, ...others] = CELLS.filter((cell) => givens[cell] === 0);
+  put(first!, Number(puzzle.solution[first!]));
+
+  // A cell whose digits are wrong in both ways: some break a rule, one does not.
+  const quiet = (cell: number) =>
+    DIGITS.find((d) => d !== Number(puzzle.solution[cell]) && !clash(givens, cell, d));
+  const cell = others.find((c) => !sees(first!, c) && quiet(c))!;
+  const loud = DIGITS.find((d) => clash(givens, cell, d))!;
+  put(cell, loud);
+  const { kind } = clash(givens, cell, loud)!;
+  expect(screen.getByText(`Hey, ${hasAlready(kind, loud)}`)).toBeInTheDocument();
+  key('Backspace');
+  expect(screen.getByText('Changed your mind?')).toBeInTheDocument();
+
+  // The other kind of mistake stays a secret until a hint is asked for.
+  put(cell, quiet(cell)!);
+  expect(screen.queryByText(/already|mind/)).toBeNull();
+
+  // After a break, what it said to the last digit is old news.
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  expect(screen.getByText('Wake me when you are back.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+  expect(screen.getByText('There you are. Your move.')).toBeInTheDocument();
 });
 
 test('focus goes to the board when the control in use disappears', async () => {
@@ -86,7 +142,7 @@ test('focus goes to the board when the control in use disappears', async () => {
   await screen.findByRole('grid');
   onBoard();
   press('Pause');
-  press('Resume');
+  press('Go on');
   onBoard();
 
   press('Hint');
@@ -106,8 +162,8 @@ test('every screen has its own page title', async () => {
   await open();
   expect(document.title).toBe('Neuraldoku');
   for (const [hash, title] of [
-    ['#records', 'Records – Neuraldoku'],
-    ['#profile', 'Profile – Neuraldoku'],
+    ['#records', 'Your games – Neuraldoku'],
+    ['#profile', 'You – Neuraldoku'],
     ['', 'Neuraldoku'],
   ] as const) {
     window.location.hash = hash;
@@ -187,6 +243,47 @@ test('a hint reveals its place, then the reason, then the digit, and places it o
   );
 });
 
+test('a hint marks the wrong digits until they are gone, and never a digit of the puzzle', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  const { givens, solution } = puzzle;
+  const free = [...givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
+  const put = (cell: number, digit: string) => {
+    fireEvent.click(cells()[cell]!);
+    key(`Digit${digit}`);
+  };
+  const named = (name: RegExp) =>
+    screen.queryAllByRole('gridcell', { name }).map((cell) => Number(cell.dataset.cell));
+
+  // Two digits that repeat a given one in their row.
+  const mistakes = free
+    .flatMap((cell) => {
+      const row = Math.floor(cell / 9) * 9;
+      const digit = [...givens.slice(row, row + 9)].find((given) => given !== '.');
+      return digit ? [{ cell, digit }] : [];
+    })
+    .filter(({ cell }, i, all) => i === 0 || (cell > 40 && all[i - 1]!.cell <= 40));
+  expect(mistakes).toHaveLength(2);
+  const [first, second] = mistakes as [(typeof mistakes)[0], (typeof mistakes)[0]];
+  put(free.at(-1)!, solution[free.at(-1)!]!);
+  put(first.cell, first.digit);
+  put(second.cell, second.digit);
+  expect(named(/breaks a rule$/).length).toBeGreaterThan(3);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+  expect(part('Hint')).toHaveTextContent('2 of your digits are wrong: the red ones.');
+  expect(named(/wrong$/)).toEqual([first.cell, second.cell]);
+  expect(named(/breaks a rule$/)).toEqual([]);
+
+  // Correcting one of them closes the hint. The other one is still wrong.
+  put(first.cell, solution[first.cell]!);
+  expect(screen.queryByRole('region', { name: 'Hint' })).toBeNull();
+  expect(named(/wrong$/)).toEqual([second.cell]);
+  fireEvent.click(cells()[second.cell]!);
+  key('Backspace');
+  expect(named(/wrong$/)).toEqual([]);
+});
+
 test('a long silence brings a hint offer; it can be declined or accepted', async () => {
   await open();
   const { puzzle } = await startEasy();
@@ -195,10 +292,10 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
   const cell = puzzle.givens.indexOf('.');
   // Remount the screen so that its clock runs on fake time.
   window.location.hash = '#records';
-  await screen.findByRole('table');
+  await screen.findByRole('heading', { name: 'Your games' });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
   window.location.hash = '#game';
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
 
   wait(10);
   expect(offer()).toBeNull();
@@ -211,7 +308,7 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
   fireEvent.click(cells()[cell]!);
   key(`Digit${puzzle.solution[cell]}`);
   wait(300);
-  fireEvent.click(within(offer()!).getByRole('button', { name: 'Show a hint' }));
+  fireEvent.click(within(offer()!).getByRole('button', { name: 'Yes, show a hint' }));
   expect(offer()).toBeNull();
   expect(screen.getByRole('region', { name: 'Hint' })).toBeInTheDocument();
   wait(300);
@@ -226,20 +323,43 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
   ]);
 });
 
+test('Doku says so when it goes past a player who is thinking', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  // Remount the screen so that its clock runs on fake time.
+  window.location.hash = '#records';
+  await screen.findByRole('heading', { name: 'Your games' });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+  window.location.hash = '#game';
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
+  const cell = puzzle.givens.indexOf('.');
+  fireEvent.click(cells()[cell]!);
+  key(`Digit${puzzle.solution[cell]}`);
+
+  const passed = () => screen.queryByText('I just passed you.');
+  const lanes = part('You and Doku');
+  for (let i = 0; i < 100 && !passed(); i++) {
+    expect(lanes).not.toHaveTextContent('Doku is');
+    act(() => void vi.advanceTimersByTime(1000));
+  }
+  expect(passed()).toBeInTheDocument();
+  expect(lanes).toHaveTextContent('Doku is 1 digit ahead');
+});
+
 test('a digit placed after an offer does not bring the offer straight back', async () => {
   await open();
   const { puzzle } = await startEasy();
   const offer = () => screen.queryByRole('region', { name: 'Hint offer' });
   const wait = (seconds: number) => act(() => void vi.advanceTimersByTime(seconds * 1000));
   window.location.hash = '#records';
-  await screen.findByRole('table');
+  await screen.findByRole('heading', { name: 'Your games' });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
   window.location.hash = '#game';
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
   // Pausing mid-second puts the once-a-second check out of step with the game's own seconds.
   wait(0.5);
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Resume' })[0]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
 
   wait(200);
   expect(offer()).toBeInTheDocument();
@@ -260,7 +380,7 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   window.location.hash = '';
 
   await open();
-  expect(screen.getByRole('region', { name: 'Current game' })).toBeInTheDocument();
+  expect(within(part('Your game is waiting')).getByRole('button', { name: 'Go on' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: /^Easy(?!\+)/ }));
   expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Leave it and start' }));
@@ -271,86 +391,162 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   expect(current!.events).toEqual([]);
 });
 
-test('records are listed, and deleted after confirmation', async () => {
+test('games are listed, and deleted after confirmation', async () => {
   await open();
   await startEasy();
   window.location.hash = '#records';
-  expect(await screen.findByRole('cell', { name: 'Easy' })).toBeInTheDocument();
-  const remove = screen.getByRole('button', { name: 'Delete records' });
+  const game = await screen.findByRole('listitem');
+  expect(game).toHaveTextContent(/^Easy.*Still open00:00, no mistakes$/);
+  const remove = screen.getByRole('button', { name: 'Delete all games' });
   remove.focus();
   fireEvent.click(remove);
   expect(await store.all()).toHaveLength(1);
   // The question neither drops keyboard focus nor puts it on the button that deletes.
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-  fireEvent.click(screen.getByRole('button', { name: 'Permanently delete 1 record' }));
-  await waitFor(() => expect(screen.getByText(/No records yet/)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 game for good' }));
+  expect(await screen.findByText(/There are no games yet/)).toBeInTheDocument();
   expect(await store.all()).toEqual([]);
 });
 
-test('"Pick for me" lets the model choose; the basis is recorded and shown', async () => {
+test('of many games the latest are listed, and the others on request', async () => {
+  const puzzle = generate('easy', 7);
+  for (let day = 1; day <= 12; day++) {
+    const startedAt = new Date(2026, 0, day, 12);
+    await store.save(newRecord(puzzle, { id: `day ${day}`, player: 'me', startedAt }));
+  }
+  window.location.hash = '#records';
   await open();
-  fireEvent.change(screen.getByRole('slider', { name: /Target success/ }), {
-    target: { value: '0.9' },
-  });
-  expect(screen.getByText('Target success: 90%')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Pick for me' }));
-  await screen.findByRole('grid', {}, { timeout: 20_000 });
+  const dates = () =>
+    screen.getAllByRole('listitem').map((row) => /Jan \d+/.exec(row.textContent)![0]);
+  await screen.findByRole('list');
+  expect(dates()).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((day) => `Jan ${day}`));
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 12 games' }));
+  expect(dates().slice(-3)).toEqual(['Jan 3', 'Jan 2', 'Jan 1']);
+  fireEvent.click(screen.getByRole('button', { name: 'Only the latest games' }));
+  expect(dates()).toHaveLength(10);
+});
 
-  const { puzzle, choice } = (await store.all())[0]!;
-  expect(puzzle.level).toBe('easy');
-  expect(choice).toMatchObject({ model: 'vote', target: 0.9, technique: 'hidden-single' });
-  expect(choice!.chance).toBeCloseTo(0.9, 10);
-
-  [...puzzle.givens].forEach((given, cell) => {
-    if (given !== '.') return;
-    fireEvent.click(cells()[cell]!);
-    key(`Digit${puzzle.solution[cell]}`);
+/** Saves a game that ended after one right digit. */
+async function playOneMove() {
+  const puzzle = generate('easy', 7);
+  const played = newRecord(puzzle, { id: 'old', player: 'me', startedAt: new Date(0) });
+  const cell = puzzle.givens.indexOf(0);
+  const place = { type: 'place', cell, digit: puzzle.solution[cell]!, correct: true } as const;
+  await store.save({
+    ...played,
+    events: [
+      { t: 5000, ...place, technique: 'hidden-single' },
+      { t: 6000, type: 'abandon' },
+    ],
   });
-  expect(screen.getByText(/Hardest technique for you.*Hidden single/)).toHaveTextContent('90%');
-  expect(screen.getByRole('button', { name: 'Pick another for me' })).toHaveClass('primary');
+}
+
+test('Doku and the arena try the puzzle that the player solved last, on any later day too', async () => {
+  const puzzle = generate('easy', 8);
+  const solved = newRecord(puzzle, { id: 'solved', player: 'me', startedAt: new Date(0) });
+  await store.save({ ...solved, events: [{ t: 125_000, type: 'complete' }] });
+  await playOneMove();
+  await open();
+  window.location.hash = '#solver';
+  expect(await screen.findByText('You have solved this one. Now let me try.')).toBeVisible();
+  const board = cells().map((cell) => cell.textContent || '.');
+  expect(board.join('')).toBe(formatGrid(puzzle.givens));
+  window.location.hash = '#arena';
+  expect(await screen.findByRole('region', { name: 'You' })).toHaveTextContent('Solved in 02:05');
+});
+
+test('the model picks the round, says why, and plays by how hard it should be', async () => {
+  await playOneMove();
+  await open();
+  const slip = part('Round 1');
+  expect(within(slip).getByRole('radio', { name: /^Kind/ })).toBeChecked();
+  await waitFor(() => expect(slip).toHaveTextContent('The trickiest move in it is'));
+  fireEvent.click(within(slip).getByRole('radio', { name: /^Mean/ }));
+  expect(slip).toHaveTextContent('Let me think');
+  await waitFor(() => expect(slip).toHaveTextContent('The trickiest move in it is'));
+  expect(within(slip).getByRole('link', { name: 'See how I pick' })).toBeVisible();
+  const shown = slip.textContent;
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
+
+  // The puzzle on the slip is the one that is played, and the record keeps why it was picked.
+  const { choice, forecast } = (await store.all()).at(-1)!;
+  expect(choice).toMatchObject({ model: 'vote', target: 0.5 });
+  expect(shown).toContain(formatMinutes(forecast!.expected));
+  expect(shown).toContain(MOVES[choice!.technique].one);
 }, 30_000);
 
-test('the fifth "Pick for me" game tries a technique the player has not met, and says so', async () => {
+test('the lab shows how the round is picked; it can be changed and played there', async () => {
+  await playOneMove();
+  await open();
+  window.location.hash = '#lab';
+  const section = { name: 'How it picks your next round' };
+  const pick = await screen.findByRole('region', section);
+  fireEvent.click(within(pick).getByRole('radio', { name: /^Mean/ }));
+  await waitFor(() => expect(pick).toHaveTextContent('The trickiest move in it is'));
+  expect(within(pick).queryByRole('link')).not.toBeInTheDocument();
+  fireEvent.click(within(pick).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
+  expect((await store.all()).at(-1)!.choice).toMatchObject({ target: 0.5 });
+
+  // While that game is open, the lab leads back to it.
+  window.location.hash = '#pick';
+  const again = await screen.findByRole('region', section);
+  fireEvent.click(within(again).getByRole('button', { name: 'Back to your game' }));
+  expect(await screen.findByRole('grid')).toBeInTheDocument();
+  expect((await store.all()).at(-1)!.events.at(-1)!.type).toBe('resume');
+}, 30_000);
+
+test('every fifth round tries a move the player has not met, and says so', async () => {
   const choice = { model: 'elo', target: 0.85, technique: 'hidden-single', chance: 0.9 } as const;
+  const puzzle = generate('easy', 0);
+  const cell = puzzle.givens.indexOf(0);
   for (let game = 0; game < 4; game++) {
-    const puzzle = generate('easy', game);
     const about = { id: `${game}`, player: 'me', startedAt: new Date(game), choice };
-    await store.save({ ...newRecord(puzzle, about), events: [{ t: 0, type: 'abandon' }] });
+    const place = { cell, digit: puzzle.solution[cell]!, correct: true } as const;
+    await store.save({
+      ...newRecord(puzzle, about),
+      events: [
+        { t: 5000, type: 'place', ...place, technique: 'naked-single' },
+        { t: 6000, type: 'abandon' },
+      ],
+    });
   }
   await open();
-  fireEvent.click(screen.getByRole('button', { name: 'Pick for me' }));
-  await screen.findByRole('grid', {}, { timeout: 20_000 });
+  const slip = part('Round 1');
+  const why = await within(slip).findByText(/to see you try something new: an only spot\.$/);
+  // Next to the words is the picture of an only spot: a full box with a 5 in it.
+  expect(why.previousElementSibling).toHaveTextContent(/^5$/);
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
 
   const { trying } = (await store.all()).at(-1)!.choice!;
   expect(trying).toContain('hidden-single');
-  expect(screen.getByText(/^New to you in this puzzle/)).toHaveTextContent('Hidden single');
-  await solveByKeyboard();
-  expect(screen.getByText(/picked to try something new to you: Hidden single/)).toBeInTheDocument();
+  expect(screen.getByText('New to you: only spot.')).toBeInTheDocument();
 }, 30_000);
 
-test('a race shows the ghost, keeps its game apart and ends with the outcome', async () => {
+test('in a race Doku plays the same puzzle, and the end says who was faster', async () => {
   await open();
-  fireEvent.click(screen.getByRole('button', { name: /^Race a ghost/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Race Doku/ }));
   await screen.findByRole('grid', undefined, { timeout: 20_000 });
   const { puzzle, race, choice } = (await store.all())[0]!;
   expect(race!.ghost.at(-1)!.type).toBe('complete');
   expect(race).toMatchObject({ slowness: 2, moves: 0 });
   expect(choice).toBeDefined();
 
-  const strip = screen.getByRole('region', { name: 'Race' });
+  const lanes = part('You and Doku');
   const empty = [...puzzle.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
-  expect(strip).toHaveTextContent(`You0 of ${empty.length}Ghost0 of ${empty.length}`);
+  expect(lanes).toHaveTextContent(`You0 of ${empty.length}00:00Doku0 of ${empty.length}`);
   for (const cell of empty) {
     fireEvent.click(cells()[cell]!);
     key(`Digit${puzzle.solution[cell]}`);
-    if (cell === empty[0]) expect(strip).toHaveTextContent(`You1 of ${empty.length}`);
+    if (cell === empty[0]) {
+      expect(lanes).toHaveTextContent(`You1 of ${empty.length}`);
+      expect(lanes).toHaveTextContent('You are 1 digit ahead');
+    }
   }
-
-  const result = screen.getByRole('region', { name: 'Race result' });
-  expect(result).toHaveTextContent(/You beat the ghost by/);
-  expect(result).toHaveTextContent('The ghost is a model, not a person');
-  expect(result).toHaveTextContent('no games of yours to go by');
-  expect(screen.getByRole('button', { name: 'Race again' })).toBeInTheDocument();
+  await endOfRound();
+  expect(screen.getByText(/^Doku, done at \d\d:\d\d$/)).toBeInTheDocument();
 }, 30_000);
 
 test('the daily puzzle is logged with its date, ends in a card and is played once', async () => {
@@ -365,31 +561,41 @@ test('the daily puzzle is logged with its date, ends in a card and is played onc
   // Going home and choosing it again goes on with the same game, without asking about leaving it.
   window.location.hash = '';
   fireEvent.click(await screen.findByRole('button', { name: /^Daily/ }));
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
-  [...puzzle.givens].forEach((given, cell) => {
-    if (given !== '.') return;
-    fireEvent.click(cells()[cell]!);
-    key(`Digit${puzzle.solution[cell]}`);
-  });
-  expect(await screen.findByRole('img', { name: /daily puzzle/ })).toBeInTheDocument();
+  await screen.findByRole('grid');
+  await solveByKeyboard();
+  await endOfRound();
+  expect(await screen.findByRole('img', { name: /^Neuraldoku, daily puzzle/ })).toBeInTheDocument();
 
   window.location.hash = '';
-  fireEvent.click(await screen.findByRole('button', { name: /^Daily.*solved/ }));
-  expect(await screen.findByRole('heading', { name: 'Daily puzzle' })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: /^Daily.*Solved/ }));
+  expect(await screen.findByRole('heading', { name: 'Solved for today' })).toBeInTheDocument();
   // jsdom has no clipboard, so the text is offered for copying by hand.
   fireEvent.click(await screen.findByRole('button', { name: 'Copy as text' }));
   expect(await screen.findByRole<HTMLTextAreaElement>('textbox')).toHaveTextContent(
-    /0 hints, 0 mistakes/,
+    /I beat Doku by \d+/,
   );
   expect(await store.all()).toHaveLength(1);
 }, 30_000);
+
+test('the page of the day has the guess that the game then logs', async () => {
+  window.location.hash = '#daily';
+  await open();
+  const slip = part('Round 1');
+  await waitFor(() => expect(slip).toHaveTextContent('is my guess for someone I never met.'));
+  const guess = slip.textContent;
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play it' }));
+  await screen.findByRole('grid');
+  const { daily, forecast } = (await store.all())[0]!;
+  expect(daily).toBe(dateKey(new Date()));
+  expect(guess).toContain(formatMinutes(forecast!.expected));
+});
 
 test('a puzzle that broke the network becomes a game, and its record says so', async () => {
   vi.stubGlobal('Worker', FakeWorker);
   window.location.hash = '#break';
   await open();
-  expect(screen.getByRole('link', { name: 'Solver' })).toHaveAttribute('aria-current', 'page');
-  fireEvent.click(await screen.findByRole('button', { name: 'Ask the network' }));
+  expect(screen.getByRole('link', { name: 'Lab' })).toHaveAttribute('aria-current', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask Doku' }));
   const { givens } = FakeWorker.last.requests[0]!;
   FakeWorker.last.answer(
     givens.map((digit) => digit || 1),
@@ -404,4 +610,15 @@ test('a puzzle that broke the network becomes a game, and its record says so', a
   const [record] = await store.all();
   expect(record!.broke).toBe(NETWORK_ID);
   expect(record!.events[0]).toMatchObject({ type: 'place', correct: true });
+});
+
+test('someone who never played learns the rules first, and goes on to an easy game', async () => {
+  await open();
+  const lesson = screen.getByRole('link', { name: /^Never played sudoku/ });
+  expect(lesson).toHaveAttribute('href', '#learn');
+  window.location.hash = '#learn';
+  expect(await screen.findByRole('group', { name: 'Digits' })).toBeInTheDocument();
+  expect(document.title).toBe('Sudoku in a minute – Neuraldoku');
+  // The lesson is no game: nothing about the player is learned from it.
+  expect(await store.all()).toEqual([]);
 });

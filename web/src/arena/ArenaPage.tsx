@@ -1,116 +1,113 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { formatGrid, parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
+import { solveUnique } from '../engine/solver';
 import { newPuzzle } from '../game/newPuzzle';
-import { SolverTabs } from '../solver/SolverTabs';
+import lab from '../lab/Lab.module.css';
+import { OtherRooms, Rooms } from '../lab/Rooms';
 import { formatTime } from '../ui/labels';
+import { bringUp } from '../ui/motion';
 import styles from './Arena.module.css';
-import { ContestantCard } from './ContestantCard';
+import { Contender, Player } from './Contender';
 import { CONTESTANTS } from './contestants';
-import type { Contestant } from './contestants';
 import { EXTREME, PUZZLE_SETS } from './puzzleSets';
 import type { PuzzleSet } from './puzzleSets';
 import { LanguageModels, Scoreboard } from './Scoreboard';
 import { SET_NAMES } from './text';
 import { useMatch } from './useMatch';
 
-const HOW: Record<Contestant, string> = {
-  search: 'Tries digits one by one and takes them back at every dead end.',
-  techniques: 'Reasons step by step like a person and never guesses. It also writes your hints.',
-  network: 'Learned from solved examples. Nobody told it the rules.',
-};
-
-/** The techniques get halfway through this one before they are stuck. */
+/** The rulebook gets halfway through this one before it is stuck. */
 const FIRST = EXTREME[53]!;
 
 type Props = {
-  /** The puzzle the player has just solved, and how long it took. */
+  /** The puzzle the player solved last, and how long it took. */
   played: { givens: string; elapsed: number } | null;
 };
 
+/** Doku's network against two programs that know the rules, on the same puzzle. */
 export default function ArenaPage({ played }: Props) {
-  const { results, percent, start, reset } = useMatch();
+  const { results, percent, start } = useMatch();
   const [puzzle, setPuzzle] = useState(played?.givens ?? FIRST);
-  const [set, setSet] = useState<PuzzleSet>('extreme');
   const [preparing, setPreparing] = useState(false);
+  const match = useRef<HTMLElement>(null);
   const givens = useMemo(() => parseGrid(puzzle), [puzzle]);
+  const own = played?.givens === puzzle ? played : null;
+  const answer = useMemo(() => (own ? solveUnique(givens) : null), [own, givens]);
   const running = !!results && CONTESTANTS.some((who) => results[who] === undefined);
+  const over = !!results && !running;
+  const disabled = preparing || running;
 
-  const replacePuzzle = async () => {
+  const begin = (next: string) => {
+    start(parseGrid(next));
+    bringUp(match.current);
+  };
+
+  const another = async (set: PuzzleSet) => {
     setPreparing(true);
     const next =
       set === 'extreme'
         ? EXTREME[randomSeed() % EXTREME.length]!
         : formatGrid((await newPuzzle({ level: set, seed: randomSeed() })).givens);
-    reset();
     setPuzzle(next);
     setPreparing(false);
+    begin(next);
   };
 
   return (
-    <main className={styles.page}>
-      <SolverTabs current="#arena" />
-      <h1>Solver arena</h1>
-      <p>
-        Three ways to solve a sudoku, on the same puzzle: brute force, human logic and a neural
-        network.
-      </p>
+    <main className={`page ${lab.lab}`}>
+      <Rooms current="#arena" />
+      <header className={lab.lead}>
+        <h1>The arena</h1>
+        <p>
+          {own
+            ? 'You have solved this puzzle. Now see how others do it: '
+            : 'The same puzzle goes to '}
+          brute force, human logic and Doku’s neural network.
+        </p>
+      </header>
 
-      <section className={styles.section} aria-label="Match">
-        {played?.givens === puzzle && (
-          <p>
-            This is the puzzle you just solved. It took you{' '}
-            <strong className="by-player">{formatTime(played.elapsed)}</strong>.
-          </p>
-        )}
-        <form
-          className={styles.choose}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void replacePuzzle();
-          }}
-        >
+      <section aria-label="Match" className={styles.match} ref={match}>
+        <div className={styles.start}>
           <button
             type="button"
-            className="primary"
-            disabled={preparing || running}
-            onClick={() => start(givens)}
+            className="primary big"
+            disabled={disabled}
+            onClick={() => begin(puzzle)}
           >
-            {running ? 'Solving' : results ? 'Run again' : 'Start the match'}
+            {running ? 'Solving' : over ? 'Run it again' : 'Start the match'}
           </button>
-          <label htmlFor="arena-set">Puzzles</label>
-          <select id="arena-set" value={set} onChange={(e) => setSet(e.target.value as PuzzleSet)}>
-            {PUZZLE_SETS.map((s) => (
-              <option key={s} value={s}>
-                {SET_NAMES[s]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={preparing || running}>
-            {preparing ? 'Preparing' : 'Another puzzle'}
-          </button>
-        </form>
-        <div className={styles.cards}>
+          <p role="status">
+            {over
+              ? 'The match is over. Your browser measured these times just now.'
+              : 'They all run right here, on your device.'}
+          </p>
+        </div>
+        <div className={styles.contenders} data-count={CONTESTANTS.length + (own ? 1 : 0)}>
+          {own && answer && <Player givens={givens} grid={answer} time={formatTime(own.elapsed)} />}
           {CONTESTANTS.map((who) => (
-            <ContestantCard
+            <Contender
               key={who}
               who={who}
               givens={givens}
               attempt={results?.[who]}
               started={!!results}
               percent={who === 'network' ? percent : null}
-            >
-              {HOW[who]}
-            </ContestantCard>
+            />
           ))}
         </div>
-        <p role="status" className={styles.soft}>
-          {results && !running && 'The match is over. Your browser measured these times just now.'}
-        </p>
+        <fieldset className={styles.again}>
+          <legend>Another match, with a puzzle that is</legend>
+          {PUZZLE_SETS.map((set) => (
+            <button key={set} type="button" disabled={disabled} onClick={() => void another(set)}>
+              {SET_NAMES[set]}
+            </button>
+          ))}
+        </fieldset>
       </section>
 
       <Scoreboard />
       <LanguageModels />
+      <OtherRooms current="#arena" />
     </main>
   );
 }
