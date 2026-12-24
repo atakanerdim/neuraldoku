@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { candidatesOf, digitsIn } from '../engine/grid';
-import { boardAfter, clash, LESSONS, SOLUTION } from './lessons';
+import { candidatesOf, clash, digitsIn } from '../engine/grid';
+import { boardAfter, LESSONS, SOLUTION } from './lessons';
 
 test('the rules leave exactly one right answer for every task', () => {
   LESSONS.forEach(({ lit, cell, digit, find }, i) => {
@@ -30,6 +30,6 @@ test('the board of the lessons is a real one', () => {
 test('a wrong digit is explained by the box, the row or the column', () => {
   const grid = boardAfter(0);
   const { cell } = LESSONS[0]!;
-  expect(clash(grid, cell, 7)).toMatchObject({ name: 'box', cell: 18 });
+  expect(clash(grid, cell, 7)).toMatchObject({ kind: 'box', cell: 18 });
   expect(clash(grid, cell, 5)).toBeNull();
 });

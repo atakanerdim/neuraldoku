@@ -95,6 +95,11 @@
   font-weight: 600;
 }
 
+/* The range stays in one piece. */
+.guess span span {
+  display: inline-block;
+}
+
 .why {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr);

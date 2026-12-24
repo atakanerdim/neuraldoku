@@ -2,6 +2,7 @@
  * Plain words for what the models say. The proper names of the techniques are in labels.ts; here
  * each has a name that says what it looks like, for people who have never read about sudoku.
  */
+import type { Unit } from '../engine/grid';
 import type { Technique } from '../engine/techniques';
 
 type Move = {
@@ -105,6 +106,10 @@ export function timesInTen(chance: number): string {
   if (times === 5) return 'about half the time';
   return times === 1 ? 'about once in 10 times' : `about ${times} times in 10`;
 }
+
+/** Why a digit breaks a rule: "this column has an 8 already." */
+export const hasAlready = (kind: Unit['kind'], digit: number): string =>
+  `this ${kind} has ${digit === 8 ? 'an' : 'a'} ${digit} already.`;
 
 /** Who is ahead in a round, as Doku puts it. `lead`: how many digits the player has more. */
 export const standing = (lead: number): string =>

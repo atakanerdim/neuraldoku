@@ -50,6 +50,7 @@ export function GameScreen({ session, pace, onDone }: Props) {
   const playing = state.status === 'playing';
   const done = state.status === 'completed';
   const full = playing && filled === total;
+  const wrong = [...caught].flatMap(([c, digit]) => (state.values[c] === digit ? [c] : []));
   useHintOffer(session, pace, playing && !full && !help);
 
   const views = help?.kind === 'steps' ? hintViews(help.steps) : [];
@@ -183,6 +184,7 @@ export function GameScreen({ session, pace, onDone }: Props) {
           rival={rival}
           filled={filled}
           selected={selected}
+          wrong={wrong}
           about={help ? 'hint' : full ? 'full' : null}
           offer={offered && { onAccept: askHelp, onDecline: () => session.decline() }}
         />
@@ -229,7 +231,7 @@ export function GameScreen({ session, pace, onDone }: Props) {
             state={state}
             selected={selected}
             onSelect={setSelected}
-            wrong={[...caught].flatMap(([c, digit]) => (state.values[c] === digit ? [c] : []))}
+            wrong={wrong}
             highlight={highlight}
             solved={done}
           />

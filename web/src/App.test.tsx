@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { dailyRequest, dateKey } from './daily/daily';
 import { generate } from './engine/generator';
+import { CELLS, clash, DIGITS, parseGrid, sees } from './engine/grid';
 import { solveUnique } from './engine/solver';
 import { newRecord } from './game/state';
 import { memoryStore } from './game/storage';
@@ -11,7 +12,7 @@ import type { GameStore } from './game/storage';
 import { FakeWorker } from './solver/fakeWorker';
 import { NETWORK_ID } from './solver/network';
 import { formatMinutes, formatTime } from './ui/labels';
-import { MOVES } from './ui/words';
+import { hasAlready, MOVES } from './ui/words';
 
 let store: GameStore;
 
@@ -94,6 +95,33 @@ test('a digit taken back leaves Doku with its first words', async () => {
   expect(screen.queryByText(greeting)).not.toBeInTheDocument();
   key('Backspace');
   expect(screen.getByText(greeting)).toBeInTheDocument();
+});
+
+test('Doku says which rule a digit breaks, and notices when it is taken back', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  const givens = parseGrid(puzzle.givens);
+  const put = (cell: number, digit: number) => {
+    fireEvent.click(cells()[cell]!);
+    key(`Digit${digit}`);
+  };
+  const [first, ...others] = CELLS.filter((cell) => givens[cell] === 0);
+  put(first!, Number(puzzle.solution[first!]));
+
+  // A cell whose digits are wrong in both ways: some break a rule, one does not.
+  const quiet = (cell: number) =>
+    DIGITS.find((d) => d !== Number(puzzle.solution[cell]) && !clash(givens, cell, d));
+  const cell = others.find((c) => !sees(first!, c) && quiet(c))!;
+  const loud = DIGITS.find((d) => clash(givens, cell, d))!;
+  put(cell, loud);
+  const { kind } = clash(givens, cell, loud)!;
+  expect(screen.getByText(`Hey, ${hasAlready(kind, loud)}`)).toBeInTheDocument();
+  key('Backspace');
+  expect(screen.getByText('Changed your mind?')).toBeInTheDocument();
+
+  // The other kind of mistake stays a secret until a hint is asked for.
+  put(cell, quiet(cell)!);
+  expect(screen.queryByText(/already|mind/)).toBeNull();
 });
 
 test('focus goes to the board when the control in use disappears', async () => {

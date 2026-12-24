@@ -1,7 +1,7 @@
 /** Doku during the game: it watches the board and comments on the pace. */
 import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
-import { colOf, rowOf } from '../engine/grid';
+import { clash, colOf, rowOf } from '../engine/grid';
 import type { GameRecord } from '../game/events';
 import type { Progress } from '../game/race';
 import type { GameSession } from '../game/session';
@@ -12,11 +12,11 @@ import type { Pace, Tempo } from '../predict/stuck';
 import styles from './GameScreen.module.css';
 import { formatMinutes, formatRange } from './labels';
 import { useClock } from './Lanes';
-import { MOVES, plural, standing } from './words';
+import { hasAlready, MOVES, plural, standing } from './words';
 
 /**
- * About the pace of the last move only. A word about right or wrong would give a mistake away, and
- * who is ahead in the whole game is another matter.
+ * About the pace of the last move only. A word about right or wrong would give a mistake away, so
+ * there is one only for a digit that the board already marks. Who is ahead is another matter.
  */
 const LINES: Record<Tempo, readonly string[]> = {
   quick: [
@@ -69,16 +69,20 @@ type Props = {
   filled: number;
   /** The cell it looks at. */
   selected: number;
+  /** Cells whose digit a hint has shown to be wrong. */
+  wrong: readonly number[];
   /** What else is on the screen: an open hint, or a full board with mistakes. */
   about: 'hint' | 'full' | null;
   /** The player looks stuck, and these answer its offer. */
   offer: OfferProps | false;
 };
 
-export function Watcher({ session, pace, rival, filled, selected, about, offer }: Props) {
+export function Watcher(props: Props) {
+  const { session, pace, rival, filled, selected, wrong, about, offer } = props;
   const elapsed = useClock(session);
   const { record, state } = session;
-  const last = record.events.findLast(({ type }) => type === 'place');
+  const placed = record.events.filter((event) => event.type === 'place');
+  const last = placed.at(-1);
   const sealed = attemptsInGame(record).length;
   const [greeting, note] = opening(record);
 
@@ -92,11 +96,16 @@ export function Watcher({ session, pace, rival, filled, selected, about, offer }
     const itsTime = rivalTime(record);
     if (itsTime !== null && elapsed >= itsTime && last.t < itsTime)
       return ['smug', record.race ? 'I am done! Take your time.' : 'That was my guess. Go on.'];
+    if (state.values[last.cell] !== last.digit) return ['hmm', 'Changed your mind?'];
+    // As on the board, a digit known to be wrong is to blame for its clashes itself.
+    const known = state.values.map((digit, cell) => (wrong.includes(cell) ? 0 : digit));
+    const problem = clash(known, last.cell, last.digit);
+    if (problem) return ['hmm', `Hey, ${hasAlready(problem.kind, last.digit)}`];
     const lead = leadAt(record, rival, filled, elapsed);
     if (filled % 5 === 0 && lead !== null && Math.abs(lead) > 1)
       return [lead > 0 ? 'hmm' : 'smug', standing(lead)];
     const tempo = lastTempo(record, pace) ?? 'usual';
-    return [MOODS[tempo], LINES[tempo][filled % LINES[tempo].length]!];
+    return [MOODS[tempo], LINES[tempo][placed.length % LINES[tempo].length]!];
   };
   const [mood, line] = say();
 

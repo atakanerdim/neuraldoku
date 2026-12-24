@@ -82,8 +82,8 @@ export function Guess({
 export function TimeGuess({ forecast, known }: { forecast?: Forecast | null; known: boolean }) {
   return (
     <Guess large={forecast ? formatMinutes(forecast.expected) : 'No idea'}>
-      is my guess for {known ? 'you' : 'someone I never met'}.
-      {forecast && ` Likely ${formatRange(forecast.low, forecast.high)}.`}
+      is my guess for {known ? 'you' : 'someone I never met'}.{' '}
+      {forecast && <span>Likely {formatRange(forecast.low, forecast.high)}.</span>}
     </Guess>
   );
 }

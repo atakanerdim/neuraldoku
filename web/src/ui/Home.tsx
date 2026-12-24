@@ -329,7 +329,7 @@ function HowItGoes() {
           </div>
           <div>
             <h3>You play</h3>
-            <p>Beat its time. It watches your pace, and says nothing about mistakes.</p>
+            <p>Beat its time. It watches, and teases you about your pace.</p>
           </div>
         </li>
         <li>

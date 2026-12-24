@@ -62,6 +62,16 @@ export function candidatesOf(grid: Grid): number[] {
   });
 }
 
+/** Why a digit cannot go into a cell: the box, row or column that has it already, and where. */
+export function clash(grid: Grid, cell: number, digit: number) {
+  for (const { kind, cells } of UNITS) {
+    if (!cells.includes(cell)) continue;
+    const other = cells.find((c) => c !== cell && grid[c] === digit);
+    if (other !== undefined) return { kind, cells, cell: other };
+  }
+  return null;
+}
+
 /** Cells whose digit repeats within a unit. */
 export function conflictsIn(grid: Grid): Set<number> {
   return new Set(
