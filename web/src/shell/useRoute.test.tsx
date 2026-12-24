@@ -1,4 +1,5 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { lazyPage } from './lazyPage';
 import { PATIENCE } from './swap';
@@ -121,4 +122,16 @@ test('a page whose code does not come says what to do', async () => {
   render(<Page />);
   expect(screen.getByRole('alert')).toHaveTextContent('Check your connection');
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+});
+
+test('an address that changes while the first page is being drawn is not missed', async () => {
+  // The event of the change before this test.
+  await new Promise((resolve) => setTimeout(resolve));
+  const { result } = renderHook(() => {
+    // Before the page listens, so that no event tells it.
+    useLayoutEffect(() => window.history.replaceState(null, '', '#records'), []);
+    return useRoute({});
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, PATIENCE + 50)));
+  expect(result.current[0]).toBe('#records');
 });

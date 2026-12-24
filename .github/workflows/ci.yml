@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # On main this puts the site online again, for example with changed variables.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,9 +35,14 @@ jobs:
       - run: npm run test:e2e
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
+          # The site has a league once these variables are set in the repository (league/README.md).
+          VITE_LEAGUE_URL: ${{ vars.LEAGUE_URL }}
+          VITE_LEAGUE_CONTROLLER: ${{ vars.LEAGUE_CONTROLLER }}
+          VITE_LEAGUE_CONTACT: ${{ vars.LEAGUE_CONTACT }}
+          VITE_LEAGUE_IN_MENU: ${{ vars.LEAGUE_IN_MENU }}
       # The files the browser test has just tried are the ones that go online.
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         with:
           path: web/dist
 
@@ -54,8 +61,32 @@ jobs:
       - run: uv run --locked mypy
       - run: uv run --locked pytest
 
+  league:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: league
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            league/package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      # The pages in a browser, with this server behind them.
+      - run: npm ci
+        working-directory: web
+      - run: npm run test:e2e
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+
   site:
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main'
     needs: [web, ml]
     runs-on: ubuntu-latest
     timeout-minutes: 15

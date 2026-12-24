@@ -9,6 +9,8 @@ import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { filledIn } from '../game/race';
 import type { GameSession } from '../game/session';
+import { clockOf } from '../league/game';
+import { leagueInMenu } from '../league/server';
 import { attemptsOf } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
 import { leadAt, rivalProgress, roundsOf } from '../predict/rounds';
@@ -72,7 +74,13 @@ export function Home(props: Props) {
     (starting ? (
       <p role="status">Dealing the board.</p>
     ) : (
-      session && <LeaveQuestion onLeave={() => onStart(choice)} onCancel={cancel} />
+      session && (
+        <LeaveQuestion
+          league={session.record.league}
+          onLeave={() => onStart(choice)}
+          onCancel={cancel}
+        />
+      )
     ));
   const chooseDaily = () => {
     if (daily.solved) window.location.hash = '#daily';
@@ -118,6 +126,21 @@ export function Home(props: Props) {
           </button>
           {answer('race')}
         </li>
+        {leagueInMenu() && (
+          <li>
+            <a href="#league" className={`${styles.way} ${styles.league}`}>
+              <span className={`${styles.picture} ${styles.podium}`} aria-hidden="true">
+                <i>2</i>
+                <i>1</i>
+                <i>3</i>
+              </span>
+              <span>
+                <strong>League</strong>
+                Three puzzles a week, the same for everyone, and a public ranking.
+              </span>
+            </a>
+          </li>
+        )}
       </ul>
       <h3>Or pick the level yourself</h3>
       <ul className={styles.levels}>
@@ -230,7 +253,7 @@ function WaitingSlip({ session, starting, onContinue, children }: WaitingProps) 
       level={race ? LEVEL_NAMES[puzzle.level] : gameName(record)}
       held
     >
-      <Guess large={formatTime(session.elapsed())}>
+      <Guess large={formatTime(clockOf(session))}>
         on your clock, {left === 0 ? 'and the board is full' : `${plural(left, 'digit')} to go`}.{' '}
         {said}
       </Guess>
@@ -247,7 +270,14 @@ function WaitingSlip({ session, starting, onContinue, children }: WaitingProps) 
   );
 }
 
-function LeaveQuestion({ onLeave, onCancel }: { onLeave: () => void; onCancel: () => void }) {
+type LeaveProps = {
+  /** The current game is a league game. */
+  league?: boolean;
+  onLeave: () => void;
+  onCancel: () => void;
+};
+
+function LeaveQuestion({ league, onLeave, onCancel }: LeaveProps) {
   const section = useRef<HTMLElement>(null);
   // The question can open below the edge of the screen. Focus alone can leave a part of it there,
   // as in Firefox.
@@ -263,7 +293,10 @@ function LeaveQuestion({ onLeave, onCancel }: { onLeave: () => void; onCancel: (
       className={styles.confirm}
       aria-label="Leave the current game"
     >
-      <p>The game you left open would end unfinished. What Doku learned from its moves stays.</p>
+      <p>
+        The game you left open would end unfinished. What Doku learned from its moves stays.
+        {league && ' In the league it counts as given up, and you cannot play it again.'}
+      </p>
       <div className="actions">
         <button type="button" className="primary" onClick={onLeave}>
           Leave it and start

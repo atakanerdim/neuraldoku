@@ -97,6 +97,11 @@
   background: var(--apricot);
 }
 
+.league {
+  background: var(--mint);
+  text-decoration: none;
+}
+
 .way strong {
   display: block;
   font-family: var(--font-title);
@@ -141,6 +146,38 @@
   background: #ffffff;
 }
 
+.podium {
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  align-items: end;
+  align-content: center;
+  justify-content: center;
+}
+
+.podium i {
+  width: 1.375rem;
+  height: 2.25rem;
+  padding-top: 0.25rem;
+  border-radius: 0.3125rem;
+  background: var(--dark);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.podium i:nth-child(2) {
+  height: 3.5rem;
+  background: #ffffff;
+  color: var(--dark);
+}
+
+.podium i:nth-child(3) {
+  height: 1.625rem;
+}
+
 .levels {
   display: grid;
   gap: 0.5rem;
@@ -177,7 +214,7 @@ li:has(> .confirm) > button {
 }
 
 @media (hover: hover) {
-  .way:hover:enabled,
+  .way:hover:not(:disabled),
   .level:hover:enabled {
     transform: translateY(-3px);
   }

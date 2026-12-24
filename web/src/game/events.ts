@@ -78,6 +78,11 @@ export type GameRecord = {
    * moves need not fit its level.
    */
   broke?: string;
+  /**
+   * Set if the game was played in the league (src/league/): `id` is then the server's id of the
+   * game, and `startedAt` is when the server's clock started. That clock does not stop for breaks.
+   */
+  league?: true;
   puzzle: {
     /** 81 characters, '.' for an empty cell. */
     givens: string;

@@ -6,6 +6,7 @@ import type { Mood } from '../doku/Doku';
 import type { GameRecord } from '../game/events';
 import type { GameState } from '../game/state';
 import type { GameStore } from '../game/storage';
+import { LeagueResult } from '../league/LeagueResult';
 import { lessonOf, notesOf, shiftOf } from '../predict/lesson';
 import type { Call, Change, Lesson } from '../predict/lesson';
 import { outcomeOf } from '../predict/forecast';
@@ -38,7 +39,9 @@ function titleOf(ending: Ending | null): string {
 }
 
 /** Its words before the cards turn over. */
-function opening({ race, forecast }: GameRecord, time: number): string {
+function opening({ race, forecast, league }: GameRecord, time: number): string {
+  // The server's time is on the screen already, and it can differ by a second.
+  if (league) return 'Now let us see what I had guessed about your moves.';
   const took = `You took ${formatTime(time)}`;
   if (race || !forecast) return `${took}. Now let us see what I had guessed about your moves.`;
   const { expected, low, high } = forecast;
@@ -159,10 +162,13 @@ export function End({ record, state, past, store, children }: Props) {
           {titleOf(ending)}
         </h1>
         <dl className={styles.facts}>
-          <div>
-            <dt>Time</dt>
-            <dd>{formatTime(state.elapsed)}</dd>
-          </div>
+          {/* In the league the server's time counts. */}
+          {!record.league && (
+            <div>
+              <dt>Time</dt>
+              <dd>{formatTime(state.elapsed)}</dd>
+            </div>
+          )}
           <div>
             <dt>Mistakes</dt>
             <dd>{state.mistakes}</dd>
@@ -172,6 +178,7 @@ export function End({ record, state, past, store, children }: Props) {
             <dd>{state.hints}</dd>
           </div>
         </dl>
+        {record.league && <LeagueResult record={record} />}
       </div>
 
       <div className={styles.verdict}>
