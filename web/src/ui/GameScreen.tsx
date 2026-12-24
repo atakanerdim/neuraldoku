@@ -150,6 +150,8 @@ export function GameScreen({ session, pace, onDone }: Props) {
     const onHide = () => {
       if (document.hidden) session.pause();
     };
+    // The player may have looked away while the board was being dealt.
+    onHide();
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [session]);

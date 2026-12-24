@@ -391,6 +391,14 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   expect(current!.events).toEqual([]);
 });
 
+test('a game that opens while the player looks away waits for them', async () => {
+  await open();
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: /^Easy(?!\+)/ }));
+  expect(await screen.findByRole('button', { name: 'Resume' })).toBeInTheDocument();
+  hidden.mockRestore();
+});
+
 test('games are listed, and deleted after confirmation', async () => {
   await open();
   await startEasy();
