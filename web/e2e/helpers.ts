@@ -17,9 +17,12 @@ export const overflow = (page: Page) =>
 /** Opens a hint, reads it to its end and places its digit. */
 export async function placeWithHint(page: Page) {
   const next = page.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
+  const place = page.getByRole('button', { name: /^Place \d$/ });
   await page.getByRole('button', { name: 'Hint', exact: true }).click();
   while (await next.isVisible()) await next.click();
-  await page.getByRole('button', { name: /^Place \d$/ }).click();
+  await place.click();
+  // Whoever reads the board next has to find the digit there.
+  await place.waitFor({ state: 'hidden' });
 }
 
 /** Fills the board with the keyboard alone until `rest` cells are empty. */

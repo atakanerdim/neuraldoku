@@ -11,7 +11,7 @@ test('the time to beat is on screen from the start, and stays the same after a r
   const text = await says.textContent();
   const lanes = page.getByRole('region', { name: 'You and Doku' });
   await expect(lanes).toBeInViewport({ ratio: 1 });
-  await expect(lanes).toContainText(/Doku\s*0 of \d+\s*\d+:00/);
+  await expect(lanes).toContainText(/Doku\s*0 of \d+\s*[\d:]+:00/);
 
   // Nothing has been played yet, so the game does not wait behind a pause.
   await page.reload();
