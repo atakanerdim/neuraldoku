@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { generate } from '../../web/src/engine/generator';
 import { formatGrid } from '../../web/src/engine/grid';
@@ -26,6 +27,30 @@ test('a new season can be loaded and played', async () => {
     expect(await league.begin(ada, slot)).toMatchObject({ level });
   }
   expect(await league.play(ada, 0)).toMatchObject({ state: 'solved', waiting: false });
+});
+
+test('the trial of the owner leaves nothing but the owner', async () => {
+  const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+  await league.makeOwner('Ada');
+  await league.play(ada, 0);
+  await league.play(bob, 0);
+  await league.ask('POST /report', { session: ada, body: { nick: 'Bob' } });
+  expect(await league.nicks()).toHaveLength(2);
+  const startsAt = START + WEEK;
+  await league.addSeason(2, startsAt);
+  const script = readFileSync(new URL('../scripts/end-trial.sql', import.meta.url), 'utf8');
+  const db = await league.db();
+  const statements = script.replace(/--.*$/gm, '').split(';');
+  await db.batch(statements.filter((sql) => sql.trim()).map((sql) => db.prepare(sql)));
+
+  for (const table of ['game', 'report', 'ranking'])
+    expect(await league.all(`SELECT * FROM ${table}`)).toEqual([]);
+  expect(await league.all('SELECT nick, season FROM player')).toEqual([{ nick: 'Ada', season: 2 }]);
+  // The page says when the season starts, and nobody can join yet.
+  expect(await league.ask('GET /ranking')).toMatchObject({ season: { startsAt }, rows: [] });
+  expect(await league.signIn('google-Eve')).toMatchObject({ error: 'no_season' });
+  league.now = startsAt + 1000;
+  expect(await league.play(ada, 0)).toMatchObject({ state: 'solved' });
 });
 
 test('league games become records that the models can be measured on', async () => {

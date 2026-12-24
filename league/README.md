@@ -40,9 +40,10 @@ This costs nothing on Cloudflare's free plan. When a limit of the plan is reache
    - Audience: External, then Publish app.
    - Clients: a client of the type Web application with the redirect address `https://<the Worker's address>/sign-in/back`. Download its JSON file at once; Google shows the secret only then.
 6. `npm run make-secrets -- <the JSON file>`, then `npx wrangler secret bulk private/secrets.json`. Keep a copy of `FINGERPRINT_KEY` in a password manager and delete both files. If the key is lost or changed, nobody finds their nickname again.
-7. `npm run make-season -- 1 <first day>`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git.
+7. Try it yourself for a week: `npm run make-season -- 1 <today> 1`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git.
 8. The owner signs in at `#league`, chooses a nickname and is made owner: `npx wrangler d1 execute neuraldoku-league --remote --command "UPDATE player SET owner = 1 WHERE nick = '<nickname>'"`
-9. When everything works, set the variable `LEAGUE_IN_MENU` to `1` and run the workflow again. Now everyone sees the league.
+9. When everything works, load the first season, `npm run make-season -- 2 <first day>` and `private/season-2.sql` as in step 7. Then run `scripts/end-trial.sql` in the same way: it deletes the trial and keeps the owner. A season starts at midnight UTC.
+10. Set the variable `LEAGUE_IN_MENU` to `1` and run the workflow again. Now everyone sees the league, and until the first day when it starts.
 
 To take the league off the site, delete the variable `LEAGUE_URL` and run the workflow again.
 
