@@ -1,7 +1,7 @@
 /** Picks a puzzle: by level, or by the player's chance of success with each technique. */
 import type { Level } from './difficulty';
 import { LEVELS, rate, wavesOf } from './difficulty';
-import { generate } from './generator';
+import { generate, generateRare, isRare } from './generator';
 import type { Puzzle } from './generator';
 import { parseGrid } from './grid';
 import type { Grid } from './grid';
@@ -103,8 +103,16 @@ function pickFor(request: PersonalRequest): Puzzle {
     );
     const found = freshPuzzles(level, request.fresh);
     return found.length > 0 ? found : seeds.map((s) => generate(level, s));
-  }).map((puzzle) => ({ puzzle, demands: demandsOf(puzzle.givens) }));
-  return choosePuzzle(candidates, request).candidate.puzzle;
+  });
+  // Without these, a new technique that is rare would almost never be among the candidates.
+  const rare = (request.untried ?? [])
+    .filter(isRare)
+    .map((technique) => generateRare(technique, Math.floor(random() * 2 ** 32)));
+  const compared = [...candidates, ...rare].map((puzzle) => ({
+    puzzle,
+    demands: demandsOf(puzzle.givens),
+  }));
+  return choosePuzzle(compared, request).candidate.puzzle;
 }
 
 export const producePuzzle = (request: PuzzleRequest): Puzzle =>
