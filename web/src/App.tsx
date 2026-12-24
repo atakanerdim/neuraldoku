@@ -295,19 +295,18 @@ export function App({ store, games }: Props) {
   const page = () => {
     switch (route) {
       case '#game':
-        return (
-          atEnd && (
-            <End
-              key={session.record.id}
-              record={session.record}
-              state={session.state}
-              past={past}
-              store={store}
-            >
-              {slip}
-            </End>
-          )
-        );
+        // Without a game to show, null leads to the start page.
+        return atEnd ? (
+          <End
+            key={session.record.id}
+            record={session.record}
+            state={session.state}
+            past={past}
+            store={store}
+          >
+            {slip}
+          </End>
+        ) : null;
       case '#daily':
         return (
           <DailyPage

@@ -391,6 +391,12 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   expect(current!.events).toEqual([]);
 });
 
+test('the address of a game that is over leads to the start page after a reload', async () => {
+  window.location.hash = '#game';
+  await open();
+  expect(screen.getByRole('button', { name: /^Easy(?!\+)/ })).toBeInTheDocument();
+});
+
 test('a game that opens while the player looks away waits for them', async () => {
   await open();
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
