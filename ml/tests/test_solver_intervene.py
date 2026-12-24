@@ -27,6 +27,7 @@ from sudoku_ml.solver.puzzles import generate
 
 REPORTS = Path(__file__).parents[1] / "reports"
 PUZZLES = Puzzles(*generate(20, seed=21))
+WRONG, RIGHT = "cross out a wrong digit that is possible", "cross out the right digit"
 
 
 class ListKeeper(Solver):
@@ -74,6 +75,28 @@ def test_tells_a_network_that_uses_its_list_from_one_that_does_not(uses_list: bo
             assert change < -0.05
         else:
             assert change > 0.05
+
+
+def test_more_draws_change_other_digits_of_the_same_puzzles() -> None:
+    network, probe = ListKeeper(uses_list=True), list_reader()
+    once, thrice = (
+        measure(network, probe, PUZZLES, draws, report=lambda _: None)["changes"]
+        for draws in (1, 3)
+    )
+    for one, three in zip(once, thrice, strict=True):
+        assert (one["aim"], one["changed"]) == (three["aim"], three["changed"])
+        assert three["chance_moved"]["value"] == pytest.approx(
+            one["chance_moved"]["value"], abs=0.1
+        )
+    # There is only one right digit in a cell, so every draw crosses out the same one.
+    same = [
+        [row["chance"] for row in rows if (row["aim"], row["changed"]) == (RIGHT, "list")]
+        for rows in (once, thrice)
+    ]
+    assert same[0] == pytest.approx(same[1])
+    first, second = (targets(PUZZLES, draw) for draw in (0, 1))
+    assert (first[WRONG][0] != second[WRONG][0]).any()
+    assert (first[RIGHT][0] == second[RIGHT][0]).all()
 
 
 def test_each_change_moves_what_it_should_and_nothing_else() -> None:
@@ -139,12 +162,21 @@ def test_average_counts_only_the_target() -> None:
     assert 1 <= result.low < 3 < result.high <= 5
 
 
-def test_the_network_comes_back_from_its_file_and_the_report_belongs_to_it() -> None:
-    again = "uv run python -m sudoku_ml.solver.intervene reports/<log of the network>.json"
-    weights = NETWORK.with_name("probe.json")
-    stamp = json.loads((REPORTS / "solver-intervention.json").read_text(encoding="utf-8"))["stamp"]
-    assert stamp["network_sha256"] == hashlib.sha256(NETWORK.read_bytes()).hexdigest(), again
-    assert stamp["probe_sha256"] == hashlib.sha256(weights.read_bytes()).hexdigest(), again
+@pytest.mark.parametrize(
+    ("network", "weights", "report"),
+    [
+        ("network.onnx", "probe.json", "solver-intervention.json"),
+        ("trained.onnx", "probe-trained.json", "solver-intervention-trained.json"),
+    ],
+)
+def test_the_network_comes_back_from_its_file_and_the_report_belongs_to_it(
+    network: str, weights: str, report: str
+) -> None:
+    again = f"run sudoku_ml.solver.intervene again for {network}, see the solver's README"
+    file, probe = NETWORK.with_name(network), NETWORK.with_name(weights)
+    stamp = json.loads((REPORTS / report).read_text(encoding="utf-8"))["stamp"]
+    assert stamp["network_sha256"] == hashlib.sha256(file.read_bytes()).hexdigest(), again
+    assert stamp["probe_sha256"] == hashlib.sha256(probe.read_bytes()).hexdigest(), again
     log = json.loads((REPORTS / stamp["network_log"]).read_text(encoding="utf-8"))
-    read_back(NETWORK, Config(**log["config"]))  # stops if it does not answer like the file
-    load_probe(weights, NETWORK)
+    read_back(file, Config(**log["config"]))  # stops if it does not answer like the file
+    load_probe(probe, file)

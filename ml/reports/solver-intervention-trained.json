@@ -1,0 +1,229 @@
+{
+ "stamp": {
+  "tool": "sudoku_ml.solver.intervene",
+  "version": "0.0.0",
+  "source_md5": "46ab3b4b0bd41dc04a134605f1c61d5f",
+  "network_sha256": "61d510f42f5599746d8b8a37f25f2cde13802698b787674227dc65bd366dabab",
+  "probe_sha256": "2ebb345c482513b881ae97fa135d5e4f8de8bbb0017ea3d9103b70717c0af5e9",
+  "network_log": "solver-trained.json",
+  "python": "3.13.18",
+  "torch": "2.16.0",
+  "settings": {
+   "puzzles": 100,
+   "from": "Sudoku-Extreme, as in the arena",
+   "draws": 5,
+   "steps": 4,
+   "resamples": 500
+  }
+ },
+ "untouched": {
+  "solved": 0.51,
+  "state_size": 22.62741
+ },
+ "changes": [
+  {
+   "aim": "cross out a wrong digit that is possible",
+   "changed": "list",
+   "read_as_possible_before": 0.97764,
+   "chance_before": 0.11174,
+   "size": 2.23234,
+   "reading_moved": -15.13763,
+   "score_moved": -0.0,
+   "read_as_possible": 0.01487,
+   "chance": 0.10341,
+   "chance_moved": {
+    "value": -0.00834,
+    "low": -0.0244,
+    "high": 0.0074
+   },
+   "solved": 0.532
+  },
+  {
+   "aim": "cross out a wrong digit that is possible",
+   "changed": "draft",
+   "read_as_possible_before": 0.97764,
+   "chance_before": 0.11174,
+   "size": 2.23234,
+   "reading_moved": 0.0,
+   "score_moved": -1.91934,
+   "read_as_possible": 0.97084,
+   "chance": 0.08765,
+   "chance_moved": {
+    "value": -0.02409,
+    "low": -0.04076,
+    "high": -0.00824
+   },
+   "solved": 0.576
+  },
+  {
+   "aim": "cross out a wrong digit that is possible",
+   "changed": "neither",
+   "read_as_possible_before": 0.97764,
+   "chance_before": 0.11174,
+   "size": 2.23234,
+   "reading_moved": 0.0,
+   "score_moved": 0.0,
+   "read_as_possible": 0.97707,
+   "chance": 0.11418,
+   "chance_moved": {
+    "value": 0.00243,
+    "low": -0.01304,
+    "high": 0.01766
+   },
+   "solved": 0.5
+  },
+  {
+   "aim": "cross out a wrong digit that is possible",
+   "changed": "list, draft not held",
+   "read_as_possible_before": 0.97764,
+   "chance_before": 0.11174,
+   "size": 2.11404,
+   "reading_moved": -15.13763,
+   "score_moved": -0.84151,
+   "read_as_possible": 0.01264,
+   "chance": 0.07982,
+   "chance_moved": {
+    "value": -0.03192,
+    "low": -0.04704,
+    "high": -0.01627
+   },
+   "solved": 0.618
+  },
+  {
+   "aim": "cross out the right digit",
+   "changed": "list",
+   "read_as_possible_before": 0.966,
+   "chance_before": 0.69526,
+   "size": 2.2322,
+   "reading_moved": -15.13763,
+   "score_moved": -0.0,
+   "read_as_possible": 0.3795,
+   "chance": 0.67964,
+   "chance_moved": {
+    "value": -0.01563,
+    "low": -0.06639,
+    "high": 0.04772
+   },
+   "solved": 0.5
+  },
+  {
+   "aim": "cross out the right digit",
+   "changed": "draft",
+   "read_as_possible_before": 0.966,
+   "chance_before": 0.69526,
+   "size": 2.2322,
+   "reading_moved": 0.0,
+   "score_moved": -1.9198,
+   "read_as_possible": 0.96887,
+   "chance": 0.58855,
+   "chance_moved": {
+    "value": -0.10671,
+    "low": -0.15573,
+    "high": -0.06203
+   },
+   "solved": 0.38
+  },
+  {
+   "aim": "cross out the right digit",
+   "changed": "neither",
+   "read_as_possible_before": 0.966,
+   "chance_before": 0.69526,
+   "size": 2.2322,
+   "reading_moved": -0.0,
+   "score_moved": -0.0,
+   "read_as_possible": 0.97395,
+   "chance": 0.68997,
+   "chance_moved": {
+    "value": -0.00529,
+    "low": -0.05523,
+    "high": 0.0437
+   },
+   "solved": 0.498
+  },
+  {
+   "aim": "cross out the right digit",
+   "changed": "list, draft not held",
+   "read_as_possible_before": 0.966,
+   "chance_before": 0.69526,
+   "size": 2.11385,
+   "reading_moved": -15.13763,
+   "score_moved": -0.8415,
+   "read_as_possible": 0.26785,
+   "chance": 0.57482,
+   "chance_moved": {
+    "value": -0.12044,
+    "low": -0.17267,
+    "high": -0.06517
+   },
+   "solved": 0.35
+  },
+  {
+   "aim": "write in an impossible digit",
+   "changed": "list",
+   "read_as_possible_before": 0.01303,
+   "chance_before": 0.00013,
+   "size": 2.2319,
+   "reading_moved": 15.13763,
+   "score_moved": 0.0,
+   "read_as_possible": 0.94138,
+   "chance": 0.00016,
+   "chance_moved": {
+    "value": 3e-05,
+    "low": 1e-05,
+    "high": 5e-05
+   },
+   "solved": 0.508
+  },
+  {
+   "aim": "write in an impossible digit",
+   "changed": "draft",
+   "read_as_possible_before": 0.01303,
+   "chance_before": 0.00013,
+   "size": 2.2319,
+   "reading_moved": -0.0,
+   "score_moved": 1.92112,
+   "read_as_possible": 0.02412,
+   "chance": 0.00022,
+   "chance_moved": {
+    "value": 9e-05,
+    "low": 6e-05,
+    "high": 0.00012
+   },
+   "solved": 0.468
+  },
+  {
+   "aim": "write in an impossible digit",
+   "changed": "neither",
+   "read_as_possible_before": 0.01303,
+   "chance_before": 0.00013,
+   "size": 2.2319,
+   "reading_moved": -0.0,
+   "score_moved": -0.0,
+   "read_as_possible": 0.01424,
+   "chance": 0.00012,
+   "chance_moved": {
+    "value": -1e-05,
+    "low": -3e-05,
+    "high": 1e-05
+   },
+   "solved": 0.524
+  },
+  {
+   "aim": "write in an impossible digit",
+   "changed": "list, draft not held",
+   "read_as_possible_before": 0.01303,
+   "chance_before": 0.00013,
+   "size": 2.11362,
+   "reading_moved": 15.13763,
+   "score_moved": 0.84099,
+   "read_as_possible": 0.94503,
+   "chance": 0.00022,
+   "chance_moved": {
+    "value": 9e-05,
+    "low": 6e-05,
+    "high": 0.00012
+   },
+   "solved": 0.474
+  }
+ ]
+}

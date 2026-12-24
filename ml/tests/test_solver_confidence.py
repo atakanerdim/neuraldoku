@@ -8,11 +8,19 @@ from typing import Any
 import numpy as np
 import pytest
 
-from sudoku_ml.solver.confidence import STUCK, confidence, measure, slowest, solve, waits
+from sudoku_ml.solver.confidence import (
+    STUCK,
+    confidence,
+    extreme_puzzles,
+    measure,
+    slowest,
+    solve,
+    waits,
+)
 from sudoku_ml.solver.probe import NETWORK, STEPS, Floats, Puzzles
-from sudoku_ml.solver.puzzles import BOX, COLUMN, ROW, generate
+from sudoku_ml.solver.puzzles import BOX, COLUMN, ROW, generate, solved
 
-REPORT = Path(__file__).parents[1] / "reports" / "solver-confidence.json"
+REPORTS = Path(__file__).parents[1] / "reports"
 PUZZLES = Puzzles(*generate(200, seed=31))
 
 
@@ -137,7 +145,21 @@ def test_slowest_takes_the_longest_times() -> None:
     assert not slowest(np.array([3.0, 9.0]), 0).any()
 
 
-def test_the_report_belongs_to_the_network_in_the_app() -> None:
-    stamp = json.loads(REPORT.read_text(encoding="utf-8"))["stamp"]
-    again = "uv run python -m sudoku_ml.solver.confidence"
-    assert stamp["network_sha256"] == hashlib.sha256(NETWORK.read_bytes()).hexdigest(), again
+def test_the_extreme_puzzles_come_with_their_solutions() -> None:
+    puzzles = extreme_puzzles()
+    assert len(puzzles.grids) == 100
+    assert solved(puzzles.grids, puzzles.solutions).all()
+
+
+@pytest.mark.parametrize(
+    ("network", "report"),
+    [
+        ("network.onnx", "solver-confidence.json"),
+        ("trained.onnx", "solver-confidence-trained.json"),
+    ],
+)
+def test_the_report_belongs_to_the_network_in_the_app(network: str, report: str) -> None:
+    stamp = json.loads((REPORTS / report).read_text(encoding="utf-8"))["stamp"]
+    again = f"run sudoku_ml.solver.confidence again for {network}, see the solver's README"
+    weights = NETWORK.with_name(network).read_bytes()
+    assert stamp["network_sha256"] == hashlib.sha256(weights).hexdigest(), again

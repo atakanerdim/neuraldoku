@@ -590,6 +590,23 @@ within a single update, where nothing was changed. The result agrees with a stud
 of a related design, where removing what such probes found changed the answers no more than removing
 random directions did [8].
 
+**The trained network.** On new puzzles this experiment says little about it: after four steps it is
+almost always 100% sure, so there is hardly any chance left to move. So it was tested on the 100 puzzles
+from Sudoku-Extreme that the arena uses, 51% of which it solves within four steps. To get more out of so
+few puzzles, the experiment ran five times, each time with other digits crossed out:
+
+| What is changed in the trained network | A wrong digit that is possible | The right digit |
+|---|---|---|
+| Nothing | 11.2% | 69.5% |
+| The digit is crossed out on the list | 10.3% | 68.0% |
+| Neither the list nor the draft, by the same amount | 11.4% | 69.0% |
+| The digit's score in the draft, by the same amount | 8.8% | 58.9% |
+| The digit is crossed out, and the draft may move along | 8.0% | 57.5% |
+
+The pattern is the same: only the changes that reach the draft have a clear effect. But the answer is less
+firm. Crossing out a wrong digit moves its chance by −0.8 points, with a 95% interval from −2.4 to +0.7. That
+includes no effect, and also one as large as the draft's (−2.4 points).
+
 ### What is hard for it, and does it know?
 
 Two sets of puzzles answer this: the 1,533 puzzles that people were timed on (section 5), and 1,000 new
@@ -633,6 +650,29 @@ confidence in its answer. A network that knows itself is right as often as it sa
    a wrong one 77% of the time on the timed puzzles and 74% on the new ones.
 3. **It is too sure when it is wrong.** The good match in the second row for the timed puzzles is an
    average of two errors: too little confidence on the boards it solves, too much on the others.
+
+**The trained network** solves all 1,533 timed puzzles and all 1,000 new ones, so they no longer show what is
+hard for it. The 100 puzzles from Sudoku-Extreme that the arena uses do:
+
+| Sudoku-Extreme, after 16 steps | First network | Trained network |
+|---|---|---|
+| Boards solved | 9 of 100 | 79 of 100 |
+| All empty cells: says | 79.4% | 90.2% |
+| All empty cells: is right | 47.7% | 86.8% |
+| Boards it gets wrong: says | 78.1% | 54.0% |
+| Boards it gets wrong: is right | 42.7% | 38.4% |
+| The less confident weakest cell is on the wrong board | 95.5% | 100.0% |
+| A right cell gets more confidence than a wrong one on the same board | 65.2% | 64.7% |
+
+1. **It knows when it has failed.** On each of the 79 boards it solves, every cell is above 90%. On each of
+   the 21 it gets wrong, at least one cell is below 50%. With only 21 such boards, up to 13% of its
+   failures could still look sure without one showing up here (95% bound).
+2. **It is much less sure of its wrong boards than the first network**, but still surer than it should be.
+3. **Where the mistake is, it knows no better.** A larger network and more training did not help with
+   that.
+4. **What makes a puzzle hard for it is less clear.** For 95 of the 100 puzzles singles are not enough, so
+   the length of the chain cannot tell them apart. The more digits are possible per empty cell, the harder:
+   of a failed and a solved puzzle, the failed one has more of them 77% of the time (95% interval 65% to 88%).
 
 The app does not need any of this to catch a mistake. A puzzle has one solution, so a check of the
 rules finds every wrong board.

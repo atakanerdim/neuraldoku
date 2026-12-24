@@ -41,6 +41,11 @@ uv run python -m sudoku_ml.solver.probe reports/solver-trained.json --network ..
   --report reports/solver-probe-trained.json --weights ../web/src/solver/probe-trained.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json   # after the probe
 uv run python -m sudoku_ml.solver.confidence
+uv run python -m sudoku_ml.solver.intervene reports/solver-trained.json --network ../web/src/solver/trained.onnx \
+  --weights ../web/src/solver/probe-trained.json --puzzles extreme --draws 5 \
+  --report reports/solver-intervention-trained.json                     # after the probe
+uv run python -m sudoku_ml.solver.confidence --network ../web/src/solver/trained.onnx \
+  --report reports/solver-confidence-trained.json
 uv run python -m sudoku_ml.solver.difficulty                            # needs npm ci in web/
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json    # needs npm ci in web/
 cd ../web && npm run measure-arena   # the arena shows measured results; a test fails until this is done
@@ -55,10 +60,13 @@ network: a test fails if the network changes and the probe is not fitted again.
 
 `intervene` needs the probe of the same network and also takes about two minutes. It writes
 `ml/reports/solver-intervention.json`; a test fails if the network or the probe changes and it has not
-run again.
+run again. The trained network is almost always 100% sure of new puzzles, so it is tested on the
+hundred Sudoku-Extreme puzzles of the arena (`--puzzles extreme`), several times with other digits
+(`--draws`). That takes about 15 minutes.
 
 `confidence` needs only the network and takes under two minutes. It writes
-`ml/reports/solver-confidence.json`; a test fails if the network changes and it has not run again.
+`ml/reports/solver-confidence.json`; a test fails if the network changes and it has not run again. With
+the trained network it takes about 17 minutes.
 
 `difficulty` takes about 7 minutes on four cores with the early network, and longer with a larger one. It
 writes `ml/reports/solver-difficulty.json`; a test fails if the network changes and it has not run
@@ -73,7 +81,8 @@ it with `--network`, and a place for the result with `--report`.
 with three seeds each (see the top of `ablation.py`). It belongs to the design of the early network, not
 to its weights, so it does not have to run again when the network is replaced.
 
-When the trained network is replaced, its log goes to `ml/reports`, and the probe, `measure`, `version_draws`
-(with `--network` and `--report`) and the arena run again with it; the numbers in the main README and in `docs/technical-report.md` (section 7)
-change with it (`tests/test_docs.py` checks them), and `cd web && npm run readme:images` redraws the
-pictures. The other studies belong to the first network, which stays as it is.
+When the trained network is replaced, its log goes to `ml/reports`, and the probe, `intervene`,
+`confidence`, `measure`, `version_draws` (with `--network` and `--report`) and the arena run again with it;
+the numbers in the main README and in `docs/technical-report.md` (section 7) change with it
+(`tests/test_docs.py` checks them), and `cd web && npm run readme:images` redraws the pictures. The other
+studies belong to the first network, which stays as it is.

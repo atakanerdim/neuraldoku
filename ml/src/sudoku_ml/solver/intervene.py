@@ -21,6 +21,10 @@ left alone. Four changes, all of the same size in the same cell:
 
 Needs the probe of the same network (web/src/solver/probe.json). Writes
 reports/solver-intervention.json.
+
+A network that is already certain cannot show an effect of any change. For one that solves every new
+puzzle, `--puzzles extreme` takes the much harder ones of Sudoku-Extreme that the arena in the app
+uses. There are only 100 of them, so `--draws 5` changes them five times, each time other digits.
 """
 
 import argparse
@@ -42,6 +46,7 @@ from onnx import numpy_helper
 from torch import Tensor
 
 from sudoku_ml.evaluation import Interval
+from sudoku_ml.solver.confidence import extreme_puzzles
 from sudoku_ml.solver.export import TOLERANCE, largest_difference
 from sudoku_ml.solver.model import Config, Solver
 from sudoku_ml.solver.probe import DIGITS, NETWORK, RESAMPLES, ROOT, Flags, Floats, Probe, Puzzles
@@ -137,17 +142,20 @@ def one_each(flags: Flags, seed: int) -> Flags:
     return chosen
 
 
-def targets(puzzles: Puzzles) -> dict[str, tuple[Flags, int]]:
+def targets(puzzles: Puzzles, draw: int = 0) -> dict[str, tuple[Flags, int]]:
     """Which digit is changed in every empty cell, and whether it is written in or crossed out."""
     empty = puzzles.empty[..., None]
     right = puzzles.solutions[..., None] == DIGITS
     return {
         "cross out a wrong digit that is possible": (
-            one_each(empty & puzzles.possible & ~right, seed=1),
+            one_each(empty & puzzles.possible & ~right, seed=1 + 10 * draw),
             -1,
         ),
         "cross out the right digit": (empty & right, -1),
-        "write in an impossible digit": (one_each(empty & ~puzzles.possible, seed=2), 1),
+        "write in an impossible digit": (
+            one_each(empty & ~puzzles.possible, seed=2 + 10 * draw),
+            1,
+        ),
     }
 
 
@@ -164,8 +172,13 @@ def average(values: Floats, target: Flags, seed: int = 0) -> Interval:
 
 
 def measure(
-    solver: Solver, probe: Probe, puzzles: Puzzles, report: Callable[[str], None] = print
+    solver: Solver,
+    probe: Probe,
+    puzzles: Puzzles,
+    draws: int = 1,
+    report: Callable[[str], None] = print,
 ) -> dict[str, Any]:
+    """`draws`: how often every puzzle is changed, each time at other digits."""
     chances, state = think(solver, puzzles.grids)
     readings = probe.read(state).numpy()
     empty, possible = puzzles.empty, puzzles.possible
@@ -177,29 +190,40 @@ def measure(
         answers = chances.argmax(-1).numpy() + 1
         return float(((answers == puzzles.solutions) | ~empty).all(1).mean())
 
+    def one_draw(target: Flags, sign: int, kind: str, seed: int) -> tuple[dict[str, Floats], float]:
+        """For every digit what happened to it, and the share of puzzles solved."""
+        change = changer.make(kind, torch.from_numpy(target).float() * sign * gap, seed)
+        after, seen = think(solver, puzzles.grids, change)
+        values = {
+            "size": change.norm(dim=-1, keepdim=True).expand(after.shape),
+            "reading_moved": change @ changer.marks,
+            "score_moved": change @ changer.scores,
+            "read_as_possible": (probe.read(seen) > 0).float(),
+            "chance": after,
+            "chance_moved": after - chances,
+        }
+        return {name: value.numpy() for name, value in values.items()}, solved(after)
+
+    aims = [targets(puzzles, draw) for draw in range(draws)]
     rows = []
-    for name, (target, sign) in targets(puzzles).items():
-        moves = torch.from_numpy(target).float() * sign * gap
-        cells = target.any(-1)
+    for name, (_, sign) in aims[0].items():
+        # The draws of a puzzle stand side by side, so that the intervals still draw whole puzzles.
+        target = np.concatenate([aim[name][0] for aim in aims], axis=1)
+        before = {
+            "read_as_possible_before": np.tile(readings > 0, (1, draws, 1)),
+            "chance_before": np.tile(chances.numpy(), (1, draws, 1)),
+        }
         for kind in CHANGES:
-            change = changer.make(kind, moves)
-            after, seen = think(solver, puzzles.grids, change)
-            rows.append(
-                {
-                    "aim": name,
-                    "changed": kind,
-                    "size": float(change.norm(dim=-1).numpy()[cells].mean()),
-                    "reading_moved": float((change @ changer.marks).numpy()[target].mean()),
-                    "score_moved": float((change @ changer.scores).numpy()[target].mean()),
-                    "read_as_possible_before": float((readings > 0)[target].mean()),
-                    "read_as_possible": float((probe.read(seen).numpy() > 0)[target].mean()),
-                    "chance_before": float(chances.numpy()[target].mean()),
-                    "chance": float(after.numpy()[target].mean()),
-                    "chance_moved": asdict(average((after - chances).numpy(), target)),
-                    "solved": solved(after),
-                }
-            )
-            row = rows[-1]
+            parts = [one_draw(aim[name][0], sign, kind, seed) for seed, aim in enumerate(aims)]
+            values = before | {
+                key: np.concatenate([part[key] for part, _ in parts], axis=1) for key in parts[0][0]
+            }
+            moved = values.pop("chance_moved")
+            row: dict[str, Any] = {"aim": name, "changed": kind}
+            row |= {key: float(value[target].mean()) for key, value in values.items()}
+            row["chance_moved"] = asdict(average(moved, target))
+            row["solved"] = float(np.mean([share for _, share in parts]))
+            rows.append(row)
             report(f"{name}, {kind}: {row['chance_before']:.3f} -> {row['chance']:.3f}")
     return {
         "untouched": {
@@ -217,7 +241,7 @@ def load_probe(path: Path, network: Path) -> Probe:
     return Probe(torch.tensor(stored["weights"])[None], torch.tensor(stored["bias"]))
 
 
-def tool_stamp(network: Path, weights: Path, log: Path) -> dict[str, Any]:
+def tool_stamp(network: Path, weights: Path, log: Path, settings: dict[str, Any]) -> dict[str, Any]:
     folder = Path(__file__).parent
     digest = hashlib.md5(usedforsecurity=False)
     for name in ("intervene.py", "model.py", "probe.py", "puzzles.py"):
@@ -232,7 +256,7 @@ def tool_stamp(network: Path, weights: Path, log: Path) -> dict[str, Any]:
         "network_log": log.name,
         "python": platform.python_version(),
         "torch": version("torch"),
-        "settings": {"puzzles": PUZZLES, "seed": SEED, "steps": STEPS, "resamples": RESAMPLES},
+        "settings": settings,
     }
 
 
@@ -250,15 +274,27 @@ def main() -> None:
     parser.add_argument("--network", type=Path, default=NETWORK)
     parser.add_argument("--weights", type=Path, default=NETWORK.with_name("probe.json"))
     parser.add_argument("--report", type=Path, default=ROOT / "ml/reports/solver-intervention.json")
+    parser.add_argument("--puzzles", choices=("new", "extreme"), default="new")
+    parser.add_argument("--draws", type=int, default=1, help="changes of every puzzle")
     args = parser.parse_args()
 
     config = Config(**json.loads(args.log.read_text(encoding="utf-8"))["config"])
+    new = args.puzzles == "new"
+    puzzles = Puzzles(*generate(PUZZLES, SEED)) if new else extreme_puzzles()
     results = measure(
         read_back(args.network, config),
         load_probe(args.weights, args.network),
-        Puzzles(*generate(PUZZLES, SEED)),
+        puzzles,
+        args.draws,
     )
-    stamp = tool_stamp(args.network, args.weights, args.log)
+    settings = {
+        "puzzles": len(puzzles.grids),
+        "from": f"generator, seed {SEED}" if new else "Sudoku-Extreme, as in the arena",
+        "draws": args.draws,
+        "steps": STEPS,
+        "resamples": RESAMPLES,
+    }
+    stamp = tool_stamp(args.network, args.weights, args.log, settings)
     report = json.dumps({"stamp": stamp, **rounded(results)}, indent=1)
     args.report.write_text(report + "\n", encoding="utf-8")
 

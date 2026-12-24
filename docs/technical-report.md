@@ -30,6 +30,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - The first network keeps track of the digits that are still possible in each cell, although it was never
   told to. A simple formula reads them from its inner state; from an untrained network it reads
   nothing.
+- The trained network knows when it has failed. On 100 puzzles from Sudoku-Extreme, it was more than
+  90% sure of every cell on all the boards it solved and on none of those it got wrong.
 - Long chains, in which one digit has to wait for many others, are hard for the network and slow for
   people. Beyond that the two find different puzzles hard.
 - When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
@@ -603,6 +605,11 @@ said yes.
 The network may still use the possible digits in a form that this probe does not read, or work them out and
 use them within a single update, where nothing was changed.
 
+**The trained network gives the same answer, less firmly.** It is too sure of new puzzles for this
+experiment, so it was tested on 100 from Sudoku-Extreme. Crossing out a wrong digit takes its chance from
+11.2% to 10.3%, a difference that may be luck; the same change to the draft takes it to 8.8%. With so few
+puzzles, an effect of the list as large as that cannot be ruled out.
+
 [The controls, and a likely reason](technical-report-details.md#does-it-use-that-list)
 
 ### What is hard for it, and does it know?
@@ -626,6 +633,11 @@ of them keep extra clues, which makes them easier.
 wrong one has the less confident weakest cell 99.4% of the time on the timed puzzles. On a wrong board, a
 right cell gets more confidence than a wrong one only 77% of the time. And it is too sure when it is wrong:
 on the timed puzzles it gets wrong, it says 83.8% and is right in 70.9% of the empty cells.
+
+**The trained network solves all of these puzzles, and it knows when it fails on harder ones.** Of 100
+puzzles from Sudoku-Extreme it gets 21 wrong. On every board it solves, it is above 90% sure of each cell; on
+every board it gets wrong, it is below 50% sure of at least one. Where the mistake is, it knows no better
+than the first network does on these puzzles.
 
 [Confidence in full, and the new puzzles](technical-report-details.md#what-is-hard-for-it-and-does-it-know)
 
@@ -746,10 +758,11 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
 - Each solver network was trained once. How many puzzles the first one's design solves was measured on
-  three more trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
-  hard for it, how that compares with people, and how much it gains from other versions of a puzzle
-  were measured on that network too. How it compares with people was measured with one random draw of
+  three more trainings (section 7). The other findings hold for the network they were measured on, and some
+  were measured on the first one only. How it compares with people was measured with one random draw of
   versions.
+- Whether the trained network uses its list, and whether it knows when it is wrong, was measured on only
+  100 puzzles, because it solves every easier one it was tried on.
 
 ## 10. Reproducing the numbers
 

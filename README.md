@@ -122,7 +122,8 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   12.5% of them; the rest comes from looking again. Nobody told it to keep track of the digits that are
   still possible in a cell, but it does: a simple formula that reads its inner state tells a possible
   digit from an impossible one 99% of the time; from an untrained network it gets 50%, the same as
-  guessing.
+  guessing. The trained network also knows when it has failed: on 100 puzzles from Sudoku-Extreme, it was
+  more than 90% sure of every cell on all the boards it solved and on none of those it got wrong.
 - **No model is right about everyone, so three of them vote.** On simulated players, each model beats
   the others where its own assumption about people holds, as the chart shows. The vote gives more
   weight to the models that predicted your moves well. It does better than Elo alone where Elo's
