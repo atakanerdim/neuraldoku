@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { lazyPage } from './lazyPage';
 import { PATIENCE } from './swap';
@@ -19,7 +19,11 @@ function open() {
   const pages = { '#lab': page('#lab'), '#arena': page('#arena') };
   const { result } = renderHook(() => useRoute(pages));
   return {
-    arrive: (hash: string) => act(async () => arrive[hash]!()),
+    arrive: (hash: string) =>
+      act(async () => {
+        arrive[hash]!();
+        await Promise.resolve();
+      }),
     route: () => result.current[0],
     go: (...to: Parameters<(typeof result.current)[1]>) => act(() => result.current[1](...to)),
   };
@@ -70,7 +74,7 @@ test('the Back button does not wait', async () => {
   expect(route()).toBe('#lab');
 });
 
-test('what belongs to a page changes together with it', async () => {
+test('what belongs to a page changes together with it', () => {
   const { go, route } = open();
   const change = vi.fn();
   go('#game', change);
@@ -80,7 +84,9 @@ test('what belongs to a page changes together with it', async () => {
 });
 
 test('a page opens at once when its code is there', async () => {
-  const Page = lazyPage(async () => ({ default: ({ who }: { who: string }) => <p>{who}</p> }));
+  const Page = lazyPage(() =>
+    Promise.resolve({ default: ({ who }: { who: string }) => <p>{who}</p> }),
+  );
   await Page.download();
   // Without waiting for anything after the first drawing.
   render(<Page who="Doku" />);
@@ -89,8 +95,9 @@ test('a page opens at once when its code is there', async () => {
 
 test('a page whose code does not come says what to do', async () => {
   vi.spyOn(console, 'warn').mockReturnValue();
-  const Page = lazyPage(() => Promise.reject(new Error('offline')));
-  await act(async () => render(<Page />));
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Check your connection'));
+  const Page = lazyPage<object>(() => Promise.reject(new Error('offline')));
+  await Page.download();
+  render(<Page />);
+  expect(screen.getByRole('alert')).toHaveTextContent('Check your connection');
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
 });

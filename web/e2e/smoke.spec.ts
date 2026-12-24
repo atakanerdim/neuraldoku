@@ -5,6 +5,7 @@ import type { LogExport } from '../src/game/events';
 import {
   errorsOf,
   fillByKeyboard,
+  namedTwice,
   onEveryPage,
   overflow,
   placeWithHint,
@@ -88,6 +89,7 @@ test('every page fits a narrow screen, with all its drawings', async ({ page }) 
   const fits = async (where: string) => {
     expect(await overflow(page), `${where} is too wide`).toBe(0);
     expect(await squashed(page), `drawings squashed on ${where}`).toEqual([]);
+    expect(await namedTwice(page), `named twice on ${where}`).toEqual([]);
   };
   await fits('the start page');
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();

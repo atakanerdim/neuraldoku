@@ -62,6 +62,19 @@ export const squashed = (page: Page) =>
       .map((drawing) => drawing.closest('li, p, a, button, section, main')?.textContent),
   );
 
+/**
+ * Names that more than one part of the page has for the move to the next page. The browser then
+ * leaves the whole motion out.
+ */
+export const namedTwice = (page: Page) =>
+  page.evaluate(() => {
+    const names = [...document.querySelectorAll('*')]
+      .filter((part) => part.checkVisibility())
+      .map((part) => getComputedStyle(part).getPropertyValue('view-transition-name'))
+      .filter((name) => name && name !== 'none');
+    return names.filter((name, i) => names.indexOf(name) !== i);
+  });
+
 /** Puts games into the browser's storage. The app reads it when the page is loaded again. */
 export const saveGames = (page: Page, games: readonly GameRecord[]) =>
   page.evaluate(

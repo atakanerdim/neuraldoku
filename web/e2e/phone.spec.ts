@@ -132,3 +132,15 @@ test('a screen opens at its top when the one before was scrolled down', async ({
   await page.evaluate(() => (window.location.hash = '#lab'));
   await expect(lab).toBeInViewport();
 });
+
+test('the Back button returns to the old place on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 568 });
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Round 1' })).toContainText('is my guess for');
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.getByRole('link', { name: 'Lab', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Inside Doku’s head' })).toBeInViewport();
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: /rival that studies/ })).toBeAttached();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+});
