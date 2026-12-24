@@ -68,4 +68,4 @@ behind the model that generated the data. `study-size.json` counts how often a s
 `real-students.json` is about real people, but in school maths: 2,000 pupils from
 [XES3G5M](data/xes3g5m/README.md). DKT is best there if it learns from 40 pupils or more, then the vote, then Elo.
 `network-lead.json` adds one kind of information at a time to Elo, to see where the network's lead comes from. `formula.json` tests the short formula that came out of it on simulated players: it does not help the vote.
-`long-run.json` asks whether the game still follows a player who changes after many games: slowly, and no remedy passed the rule yet.
+`long-run.json` asks whether the game still follows a player who changes after many games: slowly, and no remedy passed the rule. The game uses the one that came closest, a smallest step for Elo, all the same.

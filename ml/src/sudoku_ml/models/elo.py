@@ -4,6 +4,9 @@
 
 A surprising outcome moves the ratings a lot, an expected one a little. Steps shrink as
 attempts build up: step size = step / (1 + decay * number of attempts).
+
+A player's own ratings can have a smallest step. Without one, a player who changes after thousands
+of moves is followed ever more slowly. `fit` does not choose it; in the game it is set by hand.
 """
 
 import math
@@ -23,6 +26,7 @@ class Elo:
     def __init__(self) -> None:
         self.step = 0.4
         self.decay = 0.05
+        self.smallest_step = 0.0
         self.difficulty: dict[str, float] = {}
         self.usual_difficulty = 0.0
 
@@ -62,6 +66,9 @@ class Elo:
     def step_size(self, seen: float) -> float:
         return self.step / (1 + self.decay * seen)
 
+    def player_step_size(self, seen: float) -> float:
+        return max(self.smallest_step, self.step_size(seen))
+
     def start_player(self) -> "EloTracker":
         return EloTracker(self)
 
@@ -82,8 +89,9 @@ class EloTracker:
     def observe(self, attempt: Attempt) -> None:
         technique = attempt.question.technique
         surprise = attempt.success - self.predict(attempt.question)
-        self.ability += self.model.step_size(self.seen) * surprise
-        self.skill[technique] += self.model.step_size(self.seen_skill[technique]) * surprise
+        self.ability += self.model.player_step_size(self.seen) * surprise
+        step = self.model.player_step_size(self.seen_skill[technique])
+        self.skill[technique] += step * surprise
         self.seen += 1
         self.seen_skill[technique] += 1
 

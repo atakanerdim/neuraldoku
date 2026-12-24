@@ -50,6 +50,7 @@ def to_browser(models: BrowserModels) -> dict[str, Any]:
         "elo": {
             "step": elo.step,
             "decay": elo.decay,
+            "smallestStep": elo.smallest_step,
             "usualDifficulty": elo.usual_difficulty,
             "difficulty": elo.difficulty,
         },
@@ -70,6 +71,7 @@ def from_browser(parameters: dict[str, Any]) -> BrowserModels:
     models.bkt.overall = SkillParameters(**bkt["overall"])
     models.bkt.skills = {t: SkillParameters(**skill) for t, skill in bkt["techniques"].items()}
     models.elo.step, models.elo.decay = elo["step"], elo["decay"]
+    models.elo.smallest_step = elo["smallestStep"]
     models.elo.usual_difficulty = elo["usualDifficulty"]
     models.elo.difficulty = elo["difficulty"]
     return models
