@@ -68,12 +68,15 @@ export function compare(predictions: readonly Prediction[]): Comparison {
   const actual = mean(predictions.map(({ attempt }) => Number(attempt.success)));
   const { low, high } = expectedRange(chances);
   const attempts = predictions.length;
+  // Judged in whole percent, as the pages show it: after many moves the band is so thin that a
+  // miss could otherwise be too small to see.
+  const whole = (share: number) => Math.round(share * 100);
   const verdict =
     attempts < MIN_ATTEMPTS
       ? 'few'
-      : actual < low
+      : whole(actual) < whole(low)
         ? 'overrated'
-        : actual > high
+        : whole(actual) > whole(high)
           ? 'underrated'
           : 'match';
   return { attempts, expected: mean(chances), low, high, actual, verdict };

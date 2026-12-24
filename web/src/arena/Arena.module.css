@@ -79,6 +79,13 @@
   font-weight: 600;
 }
 
+@media (max-width: 22rem) {
+  .scores thead th {
+    font-size: 0.6875rem;
+    letter-spacing: -0.01em;
+  }
+}
+
 /* On a phone the name stands above its row of columns. */
 .scores tr {
   display: grid;

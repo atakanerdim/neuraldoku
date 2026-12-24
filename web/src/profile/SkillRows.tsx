@@ -37,11 +37,15 @@ export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; vo
       {rows.map(({ technique, low, high, actual, attempts, verdict }) => (
         <li key={technique} className={styles.row}>
           <Glyph technique={technique} />
-          <strong>{MOVES[technique].name}</strong>
-          <span
-            className={verdict === 'overrated' || verdict === 'underrated' ? styles.wrong : 'soft'}
-          >
-            {VERDICTS[voice][verdict]}
+          <span className={styles.head}>
+            <strong>{MOVES[technique].name}</strong>{' '}
+            <span
+              className={
+                verdict === 'overrated' || verdict === 'underrated' ? styles.wrong : 'soft'
+              }
+            >
+              {VERDICTS[voice][verdict]}
+            </span>
           </span>
           <Track
             low={low}

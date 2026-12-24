@@ -34,6 +34,13 @@ test('below the band is overrated, above is underrated, inside matches; few atte
   expect(compare(constant(0.9, 0, 9)).verdict).toBe('few');
 });
 
+test('a miss that whole percents do not show is none', () => {
+  const { high, verdict } = compare(constant(0.95, 964, 1000));
+  expect(high).toBeLessThan(0.964);
+  expect(verdict).toBe('match');
+  expect(compare(constant(0.95, 966, 1000)).verdict).toBe('underrated');
+});
+
 test('rows run from easy to hard and the biggest miss is picked', () => {
   const swap = (list: Prediction[], technique: Technique) =>
     list.map(({ attempt, chance }) => ({ attempt: { ...attempt, technique }, chance }));
