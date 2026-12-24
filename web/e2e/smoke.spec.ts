@@ -91,6 +91,8 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
+    // Playwright's iPhone keeps the old height of the page until it is loaded again.
+    await page.reload();
     await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
     await expect(page.getByRole('grid')).toBeVisible();
     await page.getByRole('link', { name: 'Back to the start page' }).click();
