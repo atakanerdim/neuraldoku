@@ -1082,6 +1082,22 @@ def test_draws_of_versions_match_the_report() -> None:
     assert f"{solved} of them, {sum(expert) / 10:.1f} on average" in text
 
 
+def test_draws_for_the_trained_network_match_the_report() -> None:
+    sets = load("solver-version-draws-trained.json")["sets"]
+    assert all(sets[name]["solved_at_once"] == 100 for name in PUZZLE_SETS if name != "extreme")
+    extreme = sets["extreme"]
+    drafts, versions = (extreme["solved_by_draw"][way] for way in ("new drafts", "versions"))
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"solves {extreme['solved_at_once']} of the 100 Sudoku-Extreme puzzles in its first 16",
+        f"raise that to {sum(drafts) / 10:.1f} on average over ten draws, seven new versions to "
+        f"{sum(versions) / 10:.1f}",
+        f"{sum(drafts) / 10:.1f} on average ({min(drafts)} to {max(drafts)})",
+        f"{sum(versions) / 10:.1f} ({min(versions)} to {max(versions)})",
+    ):
+        assert phrase in text, phrase
+
+
 def test_probe_numbers_match_the_report() -> None:
     names = {
         "inner state": "Inner state",

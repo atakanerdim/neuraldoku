@@ -78,3 +78,9 @@ def test_the_report_belongs_to_the_network_in_the_app() -> None:
             result["solved_at_once"]
             == 100 * once["sets"][name]["solved"]["versions"]["16"]["value"]
         )
+
+
+def test_the_second_report_belongs_to_the_trained_network() -> None:
+    report = json.loads((REPORTS / "solver-version-draws-trained.json").read_text(encoding="utf-8"))
+    network = hashlib.sha256(NETWORK.with_name("trained.onnx").read_bytes()).hexdigest()
+    assert report["stamp"]["network_sha256"] == network

@@ -34,7 +34,7 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   people. Beyond that the two find different puzzles hard.
 - When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
   versions solve about 87 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
-  one solves 27.
+  one solves 27. The trained network needs no other version: from a new random draft it does about as well.
 
 ## 1. The question
 
@@ -680,8 +680,10 @@ The versions are drawn at random, and the 94 on Expert puzzles was a lucky draw.
   has its own.
 - **The network alone did not do this.** Someone who knows sudoku has to say which changes keep a puzzle
   the same, and checking the answers uses the rules.
-- In a larger network, trained for much longer, thinking on and new drafts recovered most failures on
-  Sudoku-Extreme [13], so the picture may change with more training. The app still shows the network each puzzle once.
+- **After more training, a new draft is enough.** The trained network solves 79 of the 100 Sudoku-Extreme
+  puzzles in its first 16 steps. Seven new drafts raise that to 94.9 on average over ten draws, seven new
+  versions to 95.7. In an earlier study of a larger network, new drafts recovered most failures too [13]. The
+  app gives the network one try per puzzle.
 
 [Agreement between versions, and related work](technical-report-details.md#does-it-help-to-show-it-the-same-puzzle-in-another-version)
 
