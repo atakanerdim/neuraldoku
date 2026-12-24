@@ -2,7 +2,7 @@
  * The land as layers of cut paper, seen from above. Every sheet has a hole, and through it one sees
  * the sheet below: the edges are contour lines, and the lightest sheet is the deepest.
  */
-import { placeOf } from './ground';
+import { FARTHEST, placeOf } from './ground';
 import type { Ground, Place } from './ground';
 
 /** From the top sheet to the lowest one. */
@@ -33,7 +33,7 @@ function edge(ground: Ground, level: number): Place[] {
       u: middle.u + du * distance,
       v: middle.v + dv * distance,
     });
-    let [near, far] = [0, 3.2];
+    let [near, far] = [0, FARTHEST];
     for (let k = 0; k < 18; k++) {
       const distance = (near + far) / 2;
       if (ground.height(along(distance)) < level) near = distance;

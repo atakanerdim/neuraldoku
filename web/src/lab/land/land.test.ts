@@ -6,6 +6,7 @@ import type { Attempt } from '../../predict/types';
 import { playGames } from '../ml/testGames';
 import { FILMED, filmOf } from './film';
 import { frameAround, groundOf, middleOf, placeOf, spotAt } from './ground';
+import type { Place } from './ground';
 import type { Journey } from './journey';
 import { journeyOf } from './journey';
 import { curvatures, isQuick, landOf, lossAt, sharesAt, slopeAt } from './land';
@@ -93,6 +94,19 @@ describe('the ground', () => {
     );
     expect(Math.max(...rim)).toBeCloseTo(1);
     expect(Math.min(...rim)).toBeGreaterThan(0.2);
+  });
+
+  test('the heights it reads off are those of the land', () => {
+    const land = landOf(mixed);
+    const ground = groundOf(land, frameAround(land.best, [[0, 0]], 0.34));
+    const above = (place: Place) => lossAt(land, spotAt(ground, place)) - land.floor;
+    const side = { u: 0.9, v: 0 };
+    const depth = above(side) / ground.height(side) ** (1 / 0.7);
+    for (let u = -1.5; u <= 1.5; u += 0.05)
+      for (let v = -1.5; v <= 1.5; v += 0.05) {
+        const exact = Math.min(1.15, (Math.max(0, above({ u, v })) / depth) ** 0.7);
+        expect(Math.abs(ground.height({ u, v }) - exact)).toBeLessThan(0.01);
+      }
   });
 });
 

@@ -342,10 +342,11 @@ export type MoveKind = 'box-single' | 'line-single' | 'naked-single' | 'advanced
 
 /** `advanced`: something has to be eliminated first, or the techniques here are not enough. */
 export function easiestMove(candidates: Candidates): MoveKind {
-  const hidden = findSteps(candidates, 'hidden-single');
-  if (hidden.some((step) => step.units[0]!.kind === 'box')) return 'box-single';
-  if (hidden.length > 0) return 'line-single';
-  return findSteps(candidates, 'naked-single').length > 0 ? 'naked-single' : 'advanced';
+  // Only the first one is looked for, and the search begins with the boxes.
+  const [hidden] = hiddenSingles(candidates);
+  if (hidden) return hidden.units[0]!.kind === 'box' ? 'box-single' : 'line-single';
+  const [naked] = nakedSingles(candidates);
+  return naked ? 'naked-single' : 'advanced';
 }
 
 export function eliminate(candidates: Candidates, eliminations: readonly CellDigit[]): number[] {

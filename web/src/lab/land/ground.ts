@@ -1,5 +1,5 @@
 /** The part of the land worth looking at, and its height between 0 (the lowest spot) and 1. */
-import { lossAt } from './land';
+import { lossAlong, lossAt } from './land';
 import type { Land, Spot } from './land';
 
 /** A place in the frame; both numbers go from -1 to 1. */
@@ -37,6 +37,21 @@ export function frameAround(middle: Spot, spots: readonly Spot[], margin: number
   return { center: middle, half: Math.max(0, ...reach) + margin };
 }
 
+/** Nobody asks for a height farther from the lowest spot than this. */
+export const FARTHEST = 3.2;
+/** A painting asks for tens of thousands of heights. They are read off between so many known ones. */
+const KNOWN = 512;
+
+function readOff(value: (at: number) => number, from: number, to: number) {
+  const step = (to - from) / (KNOWN - 1);
+  const known = Float64Array.from({ length: KNOWN }, (_, i) => value(from + i * step));
+  return (at: number) => {
+    const place = Math.max(0, Math.min(KNOWN - 1, (at - from) / step));
+    const i = Math.min(KNOWN - 2, Math.floor(place));
+    return known[i]! + (place - i) * (known[i + 1]! - known[i]!);
+  };
+}
+
 export function groundOf(land: Land, frame: Frame): Ground {
   // The highest spot on a circle that fills the frame.
   const rim = Array.from({ length: 48 }, (_, i) => {
@@ -44,11 +59,18 @@ export function groundOf(land: Land, frame: Frame): Ground {
     return lossAt(land, spotAt(frame, { u: Math.cos(angle), v: Math.sin(angle) }));
   });
   const depth = Math.max(...rim) - land.floor;
+  const [quick, tricky] = ([0, 1] as const).map((axis) => {
+    const [middle, reach] = [frame.center[axis], (1 + FARTHEST) * frame.half];
+    return readOff((at) => lossAlong(land, axis, at), middle - reach, middle + reach);
+  });
   return {
     ...frame,
     land,
-    // The root lifts the bottom of the hole, which would otherwise look flat.
-    height: (place) =>
-      Math.min(1.15, (Math.max(0, lossAt(land, spotAt(frame, place)) - land.floor) / depth) ** 0.7),
+    height: (place) => {
+      const spot = spotAt(frame, place);
+      const above = Math.max(0, quick!(spot[0]) + tricky!(spot[1]) - land.floor);
+      // The root lifts the bottom of the hole, which would otherwise look flat.
+      return Math.min(1.15, (above / depth) ** 0.7);
+    },
   };
 }

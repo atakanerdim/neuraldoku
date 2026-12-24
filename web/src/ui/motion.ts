@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 /** The visitor asked their device for less motion. What would move is then simply there. */
 export const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,6 +56,20 @@ export function useSeen<T extends Element>() {
   return [ref, seen] as const;
 }
 
+/** Whether an element has come close to the screen. Work for what lies far below can wait. */
+export function useNear(ref: RefObject<Element | null>): boolean {
+  const [near, setNear] = useState(() => !('IntersectionObserver' in window));
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => setNear(entry!.isIntersecting), {
+      rootMargin: '200px 0px',
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [near, ref]);
+  return near;
+}
+
 /** A number on its way from one value to another. It sets out when `go` is true. */
 export function useGlide(from: number, to: number, go: boolean, seconds = 0.9): number {
   const [share, setShare] = useState(() => (isStill() ? 1 : 0));
@@ -62,17 +77,19 @@ export function useGlide(from: number, to: number, go: boolean, seconds = 0.9): 
   return go ? from + (to - from) * (1 - (1 - share) ** 3) : from;
 }
 
-/** The size of an element, kept up to date. */
+/** The size of an element, kept up to date, and known before the element is seen. */
 export function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    if (!ref.current || !('ResizeObserver' in window)) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect;
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const keep = ({ width, height }: DOMRectReadOnly) =>
       setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
-    });
-    observer.observe(ref.current);
+    keep(element.getBoundingClientRect());
+    if (!('ResizeObserver' in window)) return;
+    const observer = new ResizeObserver(([entry]) => keep(entry!.contentRect));
+    observer.observe(element);
     return () => observer.disconnect();
   }, []);
   return [ref, size] as const;

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { OptimizerId } from '../ml/optimizers';
 import { formatNumber } from '../format';
-import { isStill, useFrames } from '../../ui/motion';
+import { isStill, useFrames, useNear } from '../../ui/motion';
 import { plural } from '../../ui/words';
 import { paintWalker } from './figures';
 import { frameAround, groundOf, placeOf, spotAt } from './ground';
@@ -104,6 +104,7 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
   const time = useRef(0);
   const map = useRef<MapHandle>(null);
   const arena = useRef<HTMLDivElement>(null);
+  const near = useNear(arena);
 
   const { label, rate } = BOLDNESS[bold]!;
   const walks = useMemo(
@@ -211,17 +212,21 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
 
       <div className={styles.arena} ref={arena}>
         <div className={`paper ${styles.plain}`}>
-          <LandMap
-            ref={map}
-            ground={ground}
-            paint={paint}
-            flag={example ? 'Them' : 'You'}
-            label={`The same land from above, with four walkers. ${result ?? ''}`}
-            onPick={(place) => {
-              setStart(place);
-              reset();
-            }}
-          />
+          {near ? (
+            <LandMap
+              ref={map}
+              ground={ground}
+              paint={paint}
+              flag={example ? 'Them' : 'You'}
+              label={`The same land from above, with four walkers. ${result ?? ''}`}
+              onPick={(place) => {
+                setStart(place);
+                reset();
+              }}
+            />
+          ) : (
+            <div className={styles.window} />
+          )}
         </div>
         <p className={styles.tip}>Tap the paper to start them somewhere else.</p>
       </div>

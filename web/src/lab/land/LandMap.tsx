@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { isStill, useSize } from '../../ui/motion';
 import { DOKU_SIZE } from './figures';
@@ -59,6 +59,8 @@ export function LandMap({ ref, ground, paint, flag, doku, label, onPick, childre
   const sheets = useRef<HTMLCanvasElement>(null);
   const figures = useRef<HTMLCanvasElement>(null);
   const latest = useRef(paint);
+  /** The land on the paper. */
+  const painted = useRef<Ground>(null);
 
   const repaint = () => {
     const context = size > 0 && figures.current?.getContext('2d');
@@ -71,20 +73,24 @@ export function LandMap({ ref, ground, paint, flag, doku, label, onPick, childre
     });
   };
   useImperativeHandle(ref, () => ({ repaint }));
-  useEffect(() => {
+  // Painted before the page is seen: drawing a map takes a moment on a slow phone, and it would hold
+  // up the motion from the page before.
+  useLayoutEffect(() => {
     latest.current = paint;
     repaint();
   });
 
-  // The new land fades in over the old one, which stays below it.
-  useEffect(() => {
+  // Another land fades in over the old one, which stays below it.
+  useLayoutEffect(() => {
     const [old, now] = [before.current, sheets.current];
     if (!size || !old || !now) return;
     old.getContext('2d')?.drawImage(now, 0, 0, size, size);
     const context = now.getContext('2d');
     if (!context) return;
     paintPaper(context, ground, size);
-    if (!isStill()) now.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
+    if (painted.current && painted.current !== ground && !isStill())
+      now.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
+    painted.current = ground;
   }, [ground, size]);
 
   const pick = (event: MouseEvent<HTMLCanvasElement>) => {
