@@ -22,6 +22,7 @@ Reading order (all under `src/sudoku_ml/`; the models use no external library, e
 uv run python -m sudoku_ml.compare                          # simulated players
 uv run python -m sudoku_ml.study_size                       # how many players are needed
 uv run python -m sudoku_ml.vote_study                       # a vote against each model alone
+uv run python -m sudoku_ml.formula_study                    # should the short formula join the vote
 uv run python -m sudoku_ml.starting_values                  # may learned values replace the hand-picked ones?
 uv run python -m sudoku_ml.rehearsal                        # the report on twelve made-up testers
 
@@ -65,4 +66,4 @@ behind the model that generated the data. `study-size.json` counts how often a s
 
 `real-students.json` is about real people, but in school maths: 2,000 pupils from
 [XES3G5M](data/xes3g5m/README.md). DKT is best there if it learns from 40 pupils or more, then the vote, then Elo.
-`network-lead.json` adds one kind of information at a time to Elo, to see where the network's lead comes from.
+`network-lead.json` adds one kind of information at a time to Elo, to see where the network's lead comes from. `formula.json` tests the short formula that came out of it on simulated players: it does not help the vote.

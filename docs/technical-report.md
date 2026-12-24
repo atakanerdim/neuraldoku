@@ -17,7 +17,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   learn from, then the vote, then Elo alone.
 - Over a third of the network's lead over Elo on those pupils comes from their last few answers, and about
   a quarter from the order of the exercises, which says nothing about the pupil. A formula of five
-  numbers beats Elo after learning from only ten pupils.
+  numbers beats Elo after learning from only ten pupils. On simulated sudoku players it does not help
+  the vote, so the game does not use it.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
   stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
   tries a technique they have not met.
@@ -429,8 +430,36 @@ Elo's own numbers fall a little on top of that.
   gains 0.0024 over Elo; on answers 51 to 200 it gains 0.0107.
 
 For sudoku this is a candidate and not a result. A run of mistakes may mean something else there, and
-puzzles do not follow a lesson plan. The game does not use the formula. The next test would be on
-simulated players.
+puzzles do not follow a lesson plan. The next part tests it on simulated players.
+
+### Should the short formula join the vote?
+
+The formula was tested on the same simulated players as the vote. *Moody* players are a control: they
+follow Elo's rule but have good and bad spells of about ten moves, which is what the formula looks for.
+Nobody's games are known yet, so every model had the parameters the game starts from, and the formula
+had the weights learned from the pupils. Difference in log loss over ten games, where negative means
+that the formula helps:
+
+| Players | Formula minus Elo | In Elo's place minus the vote of today | As a fourth member minus the vote of today |
+|---|---|---|---|
+| Markov | −0.0031 (−0.0037 to −0.0025) | −0.0001 (−0.0002 to +0.0000) | −0.0001 (−0.0001 to −0.0000) |
+| BKT | +0.0037 (+0.0032 to +0.0044) | +0.0004 (+0.0002 to +0.0005) | +0.0000 (−0.0000 to +0.0000) |
+| Elo | +0.0131 (+0.0110 to +0.0154) | +0.0130 (+0.0108 to +0.0153) | +0.0001 (+0.0000 to +0.0001) |
+| Mixed | +0.0038 (+0.0025 to +0.0052) | +0.0039 (+0.0028 to +0.0051) | +0.0000 (+0.0000 to +0.0001) |
+| Learning | +0.0153 (+0.0147 to +0.0159) | +0.0108 (+0.0102 to +0.0114) | +0.0002 (+0.0002 to +0.0002) |
+| Moody (control) | −0.0005 (−0.0019 to +0.0009) | −0.0004 (−0.0017 to +0.0010) | −0.0024 (−0.0029 to −0.0019) |
+
+**The formula stays out of the vote.** The rule, written down before the run, asked for a gain of at least
+0.001 per move on mixed players and no harm above 0.001 on the others. Neither way passes.
+
+- **The pupils' weights do not carry over.** They fit answers of which 79% are right. In sudoku most
+  moves are easy and right, so form is nearly always good, which probably makes it say little.
+- **As a fourth member it does almost no harm and almost no good.** Only the moody players gain more than
+  0.0001 per move from it.
+  Whether people have such spells in sudoku is not known, and real records can show it.
+- **Weights learned from the same kind of player help the formula more than the vote.** It then beats Elo
+  alone on every kind. But as a fourth member it gains only 0.0002 on mixed players, probably
+  because the Markov chain in the vote already remembers the last outcome.
 
 ### What this does not show
 
@@ -999,6 +1028,7 @@ uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-p
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.starting_values --output reports/starting-values.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
+uv run python -m sudoku_ml.formula_study --output reports/formula.json
 uv run python data/xes3g5m/download.py
 uv run python -m sudoku_ml.real_students --output reports/real-students.json
 uv run python -m sudoku_ml.network_lead --output reports/network-lead.json

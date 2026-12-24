@@ -271,6 +271,17 @@ def short_formula_rows() -> list[str]:
     ]
 
 
+def formula_rows() -> list[str]:
+    """The short formula on simulated players, with the parameters the game would have."""
+    ways = ("Vote, formula in Elo's place", "Vote, formula as a fourth")
+    rows = []
+    for kind, label in {**VOTED_ON, "moody": "Moody (control)"}.items():
+        result = load("formula.json")["versions"]["game"][kind]
+        gaps = [result["formula_vs_elo"], *(result["vs_vote_of_today"][way] for way in ways)]
+        rows.append(f"| {label} | {' | '.join(signed(gap, 1, '.4f') for gap in gaps)} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -424,6 +435,31 @@ def test_lead_text_matches_the_report() -> None:
     }
     assert report["alone"]["Elo"] == pytest.approx(of_all["Elo"])
     assert report["alone"]["Network"] == pytest.approx(of_all["DKT (GRU)"], abs=1e-4)
+
+
+def test_formula_table_matches_the_report() -> None:
+    assert "\n".join(formula_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_formula_text_matches_the_report() -> None:
+    report = load("formula.json")
+    place, fourth = "Vote, formula in Elo's place", "Vote, formula as a fourth"
+    assert report["passes_the_rule"] == {place: False, fourth: False}
+    learned, game = report["versions"]["learned"], report["versions"]["game"]
+    # With weights learned on their own kind, the formula beats Elo everywhere, but not in the vote.
+    assert all(kind["formula_vs_elo"]["high"] < 0 for kind in learned.values())
+    mixed = learned["mixed"]["vs_vote_of_today"]
+    assert mixed[place]["low"] < 0 < mixed[place]["high"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"gains only {-mixed[fourth]['value']:.4f} on mixed players" in text
+    # The control: the fourth member does help players with good and bad spells.
+    assert game["moody"]["vs_vote_of_today"][fourth]["high"] < 0
+    assert all(game[kind]["vs_vote_of_today"][fourth]["value"] > -0.0002 for kind in VOTED_ON)
+    # The vote of today is the one measured in vote.json, on the same players.
+    for kind in VOTED_ON:
+        ours = learned[kind]["log_loss"]["Vote of today"]["all_moves"]
+        theirs = load("vote.json")["worlds"][kind]["log_loss"]["Weighted vote"]["all_moves"]
+        assert ours == pytest.approx(theirs)
 
 
 def test_solver_table_matches_the_report() -> None:
