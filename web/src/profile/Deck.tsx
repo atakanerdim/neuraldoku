@@ -78,36 +78,38 @@ export function Deck({ skills, open: playing }: DeckProps) {
 
   return (
     <>
-      {met.length > 0 && (
-        <ul className={styles.deck} aria-label="Kinds of moves">
-          {met.map((skill, i) => (
-            <Card
-              key={skill.technique}
-              skill={skill}
-              tilt={tilt(i)}
-              queue={queue}
-              onOpen={() => show(skill)}
-            />
-          ))}
-        </ul>
-      )}
-      {unmet.length > 0 && (
-        <ul className={`${styles.deck} ${styles.unmet}`} aria-label="Kinds of moves not met yet">
-          {unmet.map((skill, i) => (
-            <li key={skill.technique} style={tilt(met.length + i)}>
-              <button
-                type="button"
-                className={`${styles.card} ${styles.down}`}
-                onClick={() => show(skill)}
-              >
-                <CardBack />
-                <strong>{MOVES[skill.technique].name}</strong>
-                <small>not met yet</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={styles.decks}>
+        {met.length > 0 && (
+          <ul className={styles.deck} aria-label="Kinds of moves">
+            {met.map((skill, i) => (
+              <Card
+                key={skill.technique}
+                skill={skill}
+                tilt={tilt(i)}
+                queue={queue}
+                onOpen={() => show(skill)}
+              />
+            ))}
+          </ul>
+        )}
+        {unmet.length > 0 && (
+          <ul className={`${styles.deck} ${styles.unmet}`} aria-label="Kinds of moves not met yet">
+            {unmet.map((skill, i) => (
+              <li key={skill.technique} style={tilt(met.length + i)}>
+                <button
+                  type="button"
+                  className={`${styles.card} ${styles.down}`}
+                  onClick={() => show(skill)}
+                >
+                  <CardBack />
+                  <strong>{MOVES[skill.technique].name}</strong>
+                  <small>not met yet</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <dialog
         ref={sheet}
@@ -181,6 +183,8 @@ type TriesProps = {
 function Tries({ skill, round }: TriesProps) {
   const { technique, chance, outcomes, beliefs, latest } = skill;
   const { they, them, their } = usePerson();
+  /** "a hinge" without its article. */
+  const each = MOVES[technique].one.replace(/^an? /, '');
   const [box, size] = useSize<HTMLElement>();
   const width = size.width || 520;
   const shown = Math.floor((width - LEFT - RIGHT) / STEP) - 1;
@@ -279,7 +283,7 @@ function Tries({ skill, round }: TriesProps) {
       <figcaption>
         {outcomes.length === 0
           ? `I have never seen ${them} try one. From ${their} other moves I guess ${inTen(chance)}.`
-          : `I expect ${them} to get ${inTen(chance)} right. Every ${MOVES[technique].name.toLowerCase()} ${they} get right lifts me, and every miss pulls me down.`}
+          : `I expect ${them} to get ${inTen(chance)} right. Every ${each} ${they} get right lifts me, and every miss pulls me down.`}
       </figcaption>
     </figure>
   );

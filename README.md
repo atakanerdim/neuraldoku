@@ -31,7 +31,7 @@ see the moves its opinion comes from. When it is wrong about you, the page says 
 Look at an [example player](https://atakanerdim.github.io/neuraldoku/#example), a made-up one.
 
 <p align="center">
-  <img src="docs/images/profile.png" width="800" alt="The page about a player: Doku, what it was most wrong about, what the last round taught it, and nine cards. Each has a small drawing of a kind of move and a percentage, from 96% for the easiest to 32% for twin digits. Five of them also show the percentage from before that round.">
+  <img src="docs/images/profile.png" width="800" alt="The page about a player: Doku, what it was most wrong about, what the last round taught it, and ten cards. Nine have a small drawing of a kind of move and a percentage, from 96% for the easiest to 32% for twin digits, and five of these also show the percentage from before that round. The tenth lies face down: not met yet.">
 </p>
 
 <p align="center"><em>A made-up player who is good at everything except twin digits, which sudoku players call hidden pairs.</em></p>

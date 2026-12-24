@@ -224,7 +224,7 @@ test('profile: how the model sees a simulated player', async ({ page }) => {
     'twin-digit moves',
     { timeout: 15_000 },
   );
-  const cards = page.getByRole('list', { name: 'Kinds of moves', exact: true });
+  const cards = page.getByRole('region', { name: /^Their last round/ });
   const { y, height } = (await cards.boundingBox())!;
   await page.screenshot({
     path: image('profile.png'),

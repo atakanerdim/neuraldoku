@@ -24,6 +24,7 @@ test('the page about the player fills from the game just played', async ({ page 
   const cards = page.getByRole('list', { name: 'Kinds of moves', exact: true });
   await expect(cards.getByRole('listitem')).toHaveCount(1);
   const verdicts = page.getByRole('region', { name: 'Where I was right and wrong' });
+  await verdicts.getByText('Too early to say: 1 kind of move').click();
   await expect(verdicts.getByRole('listitem')).toHaveText(/Too early to say.*0% of 1 move/);
   // The card turns over once it is in view. After that nothing lies on its number.
   await cards.getByText(/^\d+%$/).click({ trial: true });

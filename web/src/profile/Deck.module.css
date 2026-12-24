@@ -303,14 +303,15 @@
 }
 
 @media (min-width: 47.5rem) {
-  .deck,
-  .unmet {
+  /* Both lists lie in one row after the other. */
+  .decks {
+    display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1.5rem 1.25rem;
   }
 
-  .deck + .unmet {
-    margin-top: 1.5rem;
+  .deck {
+    display: contents;
   }
 
   .unmet .card {

@@ -65,7 +65,7 @@ export function News({ skills, open, first }: Props) {
         {person === YOU && <a href="#lab">Watch me learn</a>}
       </p>
       <p className={styles.how}>
-        How often I expect each kind of move to go right. Open a card to see why.
+        The numbers say how often I expect a move to go right. Open a card to see why.
       </p>
     </div>
   );

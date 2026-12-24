@@ -23,6 +23,7 @@
   margin-bottom: 0.5rem;
   font-size: 1.1875rem;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 .head .label {
@@ -68,10 +69,17 @@
   margin: 0.5rem 0 1.375rem;
 }
 
-.verdicts > .small {
-  margin: 1.375rem 0 0;
+.verdicts details {
+  margin-top: 0.75rem;
+}
+
+.verdicts details + details {
+  margin-top: 0;
+}
+
+.verdicts details > p {
+  max-width: 66ch;
   color: var(--soft);
-  font-size: 0.9375rem;
 }
 
 .stuck h2 {

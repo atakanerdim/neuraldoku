@@ -24,8 +24,34 @@ const VERDICTS: Record<Voice, Record<Verdict, string>> = {
   },
 };
 
-/** For every kind of move: where the player's score should land if the model is right, and where it did. */
-export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; voice?: Voice }) {
+type Props = { rows: readonly SkillRow[]; voice?: Voice };
+
+/**
+ * For every kind of move: where the player's score should land if the model is right, and where it
+ * did. Kinds with too few moves to judge are one tap away.
+ */
+export function SkillRows({ rows, voice = 'I' }: Props) {
+  const early = rows.filter(({ verdict }) => verdict === 'few');
+  const judged = rows.filter(({ verdict }) => verdict !== 'few');
+  return (
+    <>
+      {judged.length > 0 && <Rows rows={judged} voice={voice} />}
+      {early.length > 0 && (
+        <details>
+          <summary>
+            Too early to say: {plural(early.length, 'kind of move', 'kinds of moves')}
+          </summary>
+          <p className={styles.early}>
+            With so few moves the bar is wide, because luck plays a big part.
+          </p>
+          <Rows rows={early} voice={voice} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function Rows({ rows, voice }: Required<Props>) {
   const { they } = usePerson();
   return (
     <ul className={styles.rows}>

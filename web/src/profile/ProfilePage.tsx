@@ -168,16 +168,18 @@ function Profile({ games, target, round }: ProfileProps) {
             <h2 id="right">Where I was right and wrong</h2>
             <p>
               Before every move I say how likely {they} are to get it right. The orange bar is where{' '}
-              {their} score should land if I am right, and the green tile is where it did. With few
-              moves the bar is wide, because luck plays a big part.
+              {their} score should land if I am right, and the green tile is where it did.
             </p>
             <SkillRows rows={rows} />
-            <p className={styles.small}>
-              Right means the correct digit on the first try, without a hint. The kind of a move is
-              the hardest thing its cell calls for
-              {example ? '' : '; I cannot see what you were really thinking'}. In ten rows, one can
-              fall outside its bar by luck alone.
-            </p>
+            <details>
+              <summary>How I count</summary>
+              <p>
+                Right means the correct digit on the first try, without a hint. The kind of a move
+                is the hardest thing its cell calls for
+                {example ? '' : '; I cannot see what you were really thinking'}. In ten rows, one
+                can fall outside its bar by luck alone.
+              </p>
+            </details>
           </section>
 
           <div className={`${styles.section} ${styles.stuck}`}>

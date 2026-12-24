@@ -6,6 +6,10 @@
   list-style: none;
 }
 
+.early {
+  margin-bottom: 1rem;
+}
+
 .row {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr);
