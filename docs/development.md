@@ -7,6 +7,7 @@
 - Development server: `cd web && npm run dev`
 - Browser test: `cd web && npm run test:e2e`. If Playwright's browser is missing, first run `npx playwright install chromium`. To use a browser you already have, set `CHROMIUM_PATH`.
 - The same test in the engines of Firefox and Safari: `.github/workflows/browsers.yml`, started by hand, or `npx playwright install firefox webkit` and `npx playwright test --project=firefox --project=webkit --project=iphone`. Playwright's WebKit is Safari's engine, not a real iPhone.
+- Random play in two windows, with reloads and lost connections: `cd web && npm run test:random` (a few minutes, not part of the checks). It fails if a game gets shorter or goes away, or a page stays empty. Run it after a change to `web/src/game/storage.ts`, `web/src/game/session.ts` or `web/src/App.tsx`; `RANDOM_PLAY=20` sets the number of runs. The run in the other browsers includes it.
 - Phone layouts, upright and on its side: tested in `web/e2e/phone.spec.ts`.
 - Accessibility rules, on every screen in light and dark colors: tested in `web/e2e/accessibility.spec.ts`.
 - Event log format: `web/src/game/events.ts`; sample shared with `ml/`: `shared/event-log-sample.json`.
