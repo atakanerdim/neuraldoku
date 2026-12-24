@@ -402,6 +402,7 @@ a.primary:active {
 
 select,
 textarea {
+  max-width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--line);

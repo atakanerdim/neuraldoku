@@ -4,4 +4,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 (cd web && npm ci)
+(cd league && npm ci)
 (cd ml && uv sync --locked)

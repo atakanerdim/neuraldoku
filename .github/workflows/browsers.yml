@@ -1,6 +1,6 @@
 name: Other browsers
 
-# The browser test in the engines of Firefox and Safari. By hand only, before a release or after a
+# The browser tests in the engines of Firefox and Safari. By hand only, before a release or after a
 # change that may behave differently there.
 on:
   workflow_dispatch:
@@ -35,7 +35,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            league/package-lock.json
+            web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       # One at a time: side by side, a whole game in WebKit came close to the time limit of a test.
@@ -43,9 +45,17 @@ jobs:
         env:
           # Runs of e2e/random-play.spec.ts, which the everyday checks leave out.
           RANDOM_PLAY: 5
+      - run: npm ci
+        if: ${{ !cancelled() }}
+        working-directory: league
+      - run: npx playwright test --project=${{ matrix.project }} --reporter=list
+        if: ${{ !cancelled() }}
+        working-directory: league
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: traces-${{ matrix.project }}
-          path: web/test-results
+          path: |
+            web/test-results
+            league/test-results
           retention-days: 7

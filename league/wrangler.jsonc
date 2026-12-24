@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neuraldoku-league",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Request logs would hold players' addresses. They are on unless turned off here.
+  "observability": { "enabled": false },
+  // Once a day: deletes what has served its purpose (src/cleanup.ts).
+  "triggers": { "crons": ["17 3 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "neuraldoku-league",
+      // The first deployment creates it in the European Union; that cannot be changed later.
+      "jurisdiction": "eu",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1", "simple": { "limit": 30, "period": 60 } },
+  ],
+  "vars": {
+    "SITE_URL": "https://atakanerdim.github.io/neuraldoku/",
+  },
+  // Secrets, set with `wrangler secret put`: see README.md.
+}

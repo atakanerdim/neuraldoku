@@ -22,12 +22,14 @@ export function useRoute(pages: Partial<Record<string, Page>>) {
         return;
       }
       const slow = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE));
-      await Promise.race([pages[hash]?.download(), slow]);
+      await Promise.race([pages[hash.split('/')[0]!]?.download(), slow]);
       // Until the picture of the old page is taken, the visitor may have pressed Back.
       if (goal.current === hash) swap(() => setRoute(goal.current));
     };
     const listener = () => void follow();
     window.addEventListener('hashchange', listener);
+    // Drawing the first page takes a while, and the address may have changed in the meantime.
+    listener();
     return () => window.removeEventListener('hashchange', listener);
   }, [pages]);
 

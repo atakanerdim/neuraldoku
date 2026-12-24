@@ -19,6 +19,11 @@
   align-items: center;
 }
 
+/* A league game has no pause button; the words take its place. */
+:where(.seat > .bubble:last-child) {
+  grid-column-end: span 2;
+}
+
 .icon {
   display: grid;
   place-items: center;

@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Doku } from '../doku/Doku';
+import { leagueInMenu } from '../league/server';
 import { isStill } from '../ui/motion';
 import styles from './Shell.module.css';
 
@@ -62,8 +63,23 @@ const SECTIONS: readonly Section[] = [
   },
 ];
 
+const LEAGUE: Section = {
+  name: 'League',
+  routes: ['#league'],
+  icon: (
+    <>
+      <rect x="2.5" y="12" width="5.8" height="8.5" rx="1.5" />
+      <rect x="9.1" y="4" width="5.8" height="16.5" rx="1.5" />
+      <rect x="15.7" y="15" width="5.8" height="5.5" rx="1.5" />
+    </>
+  ),
+};
+
 /** The frame around every page except a game in progress: the name and the main menu. */
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
+  const sections = leagueInMenu() ? [...SECTIONS, LEAGUE] : SECTIONS;
+  // What follows a slash is a page inside a page.
+  const [page = ''] = route.split('/');
   /** A link that leads to the top of its page when that is the one on the screen. */
   const link = (to: string) => ({
     href: to || '#',
@@ -81,12 +97,12 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           Neuraldoku
         </a>
         <nav aria-label="Main navigation" className={styles.tabs}>
-          {SECTIONS.map(({ name, routes, icon }) => (
+          {sections.map(({ name, routes, icon }) => (
             <a
               key={name}
               {...link(routes[0]!)}
               aria-current={
-                route === routes[0] ? 'page' : routes.includes(route) ? 'true' : undefined
+                route === routes[0] ? 'page' : routes.includes(page) ? 'true' : undefined
               }
             >
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

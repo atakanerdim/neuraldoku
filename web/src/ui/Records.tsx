@@ -3,6 +3,7 @@ import type { GameRecord } from '../game/events';
 import { replay } from '../game/state';
 import { toExport } from '../game/storage';
 import type { GameStore } from '../game/storage';
+import { isSignedIn, leagueInMenu } from '../league/server';
 import { saveFile } from '../platform/files';
 import { roundsOf } from '../predict/rounds';
 import { formatGap, formatTime, gameName } from './labels';
@@ -61,8 +62,16 @@ export function Records({ store, onCleared }: Props) {
     <main className={`page ${styles.records}`} aria-busy={!games && !failed}>
       <h1>Your games</h1>
       <p>
-        Every move you make is kept on this device and sent nowhere. Doku learns from these games
-        and nothing else.
+        {leagueInMenu() || isSignedIn() ? (
+          <>
+            Every move you make is kept on this device. Only league games are also sent to the
+            league’s server; you can delete them there on <a href="#league/you">your league page</a>
+            .
+          </>
+        ) : (
+          'Every move you make is kept on this device and sent nowhere.'
+        )}{' '}
+        Doku learns from these games and nothing else.
       </p>
       {failed && <p role="alert">Your games could not be read. Reload the page and try again.</p>}
       {games?.length === 0 && (
