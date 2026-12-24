@@ -123,18 +123,13 @@ def test_network_starts_as_in_the_app_unless_told_otherwise() -> None:
         assert (other != answers[0]).any()
 
 
-def test_the_report_belongs_to_the_network_in_the_app() -> None:
+def test_the_report_belongs_to_the_first_network() -> None:
     again = "uv run python -m sudoku_ml.solver.versions reports/<log of the network>.json"
     report = json.loads(REPORT.read_text(encoding="utf-8"))
     network = hashlib.sha256(NETWORK.read_bytes()).hexdigest()
     assert report["stamp"]["network_sha256"] == network, again
 
 
-def test_the_first_attempt_solves_as_many_puzzles_as_in_the_arena() -> None:
-    """The arena runs the same network on the same puzzles, but in the browser's own code."""
-    report = json.loads(REPORT.read_text(encoding="utf-8"))["sets"]
-    arena = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
-    for name, solvers in arena["results"].items():
-        for way in WAYS:
-            share = report[name]["solved"][way]["16"]["value"]
-            assert round(share * arena["puzzlesPerSet"]) == solvers["network"]["solved"]
+def test_all_ways_share_the_first_attempt() -> None:
+    for name, puzzles in json.loads(REPORT.read_text(encoding="utf-8"))["sets"].items():
+        assert len({puzzles["solved"][way]["16"]["value"] for way in WAYS}) == 1, name

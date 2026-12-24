@@ -86,6 +86,19 @@ test('a wrong answer is a break: it is shown, kept, and can be played', () => {
   expect(screen.getByRole('grid', { name: 'Your puzzle' })).toBeInTheDocument();
 });
 
+test('a break can be shown to the trained network', () => {
+  open();
+  click('Ask Doku');
+  expect(FakeWorker.last.requests[0]!.name).toBe('first');
+  answer(false);
+  const { givens } = FakeWorker.last.requests[0]!;
+  click('Show it to that one');
+  expect(FakeWorker.last.requests).toEqual([{ run: 1, givens, name: 'trained' }]);
+  answer(true);
+  expect(screen.getByText('The trained network solved it in 1 step.')).toBeInTheDocument();
+  expect(loadBreaks()).toHaveLength(1);
+});
+
 test('a break that is too hard to play gets a digit back, until the network fails again', () => {
   const hard = '4.........76.1...9..3....1.5....2.7..69...8...4....5.2.9.......1...34.5....67..2.';
   saveBreaks([{ givens: hard, network: NETWORK_ID }]);

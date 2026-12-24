@@ -622,12 +622,45 @@ def test_solver_table_matches_the_report() -> None:
     assert "\n".join(solver_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
 
 
+def test_trained_network_matches_the_report() -> None:
+    log, extreme = load("solver-trained.json"), load("solver-trained-extreme.json")
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    rows = {
+        row["step"]: f"| {row['step']:,} | {percent(row['first_step'])} "
+        f"| {percent(row['last_step'])} |"
+        for row in log["history"]
+    }
+    for step in (2_000, 4_000, 6_000, 10_000, 14_000, 20_000, log["steps_done"]):
+        assert rows[step] in text
+    assert all(row["last_step"] == 1 for row in log["history"] if row["step"] >= 14_000)
+    assert f"trained for {log['hours']:.0f} hours on one {log['device']}" in text
+    [state] = [
+        row["steps"]
+        for row in load("solver-probe-trained.json")["told_apart"]
+        if row["reads"] == "inner state"
+    ]
+    scores = " and ".join(f"{state[step]['value']:.3f} after step {step}" for step in ("1", "16"))
+    assert f"its inner state scores {scores}" in text
+    assert extreme["puzzles"] == 300
+    assert extreme["stamp"]["training_steps"] == log["steps_done"]
+    share = f"{100 * extreme['solved']['any_step']:.0f}% of 300"
+    assert share in text
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert share in readme
+    arena = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
+    solved = {name: row["network"]["solved"] for name, row in arena["results"].items()}
+    assert "solves all of 100 puzzles at every level" in readme
+    assert all(count == 100 for name, count in solved.items() if name != "extreme")
+
+
 def test_arena_table_matches_the_measurement() -> None:
     results = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
     assert results["puzzlesPerSet"] == 100
+    first = load("solver-versions.json")["sets"]
     rows = []
     for key, solvers in results["results"].items():
         solved = [str(solvers[name]["solved"]) for name in ("search", "techniques", "network")]
+        solved.append(f"{100 * first[key]['solved']['versions']['16']['value']:.0f}")
         rows.append(f"| {PUZZLE_SETS[key]} | {' | '.join(solved)} |")
     assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
     extreme = results["results"]["extreme"]["network"]["solved"]
@@ -640,7 +673,7 @@ def test_share_of_the_full_extreme_set_matches_the_report() -> None:
     assert mix["setup"]["from_step"] == load("solver-early.json")["steps_done"]
     share = mix["share_solved_by_step"]["current"]["1250"]["sudoku_extreme"]
     text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
-    assert f"{100 * share:.0f}% of 300" in text
+    assert f"84% of 300 puzzles from the full test set, the first {100 * share:.0f}%" in text
 
 
 def test_longer_training_without_rounds_matches_the_report() -> None:
@@ -1102,7 +1135,7 @@ def ablation_runs(design: str) -> list[dict[str, Any]]:
 
 def test_ablation_table_matches_the_report() -> None:
     names = {
-        "full": "Steps and rounds, as in the app",
+        "full": "Steps and rounds, the full design",
         "steps only": "Steps only",
         "cycles only": "Rounds only",
         "single pass": "Neither: a single pass",

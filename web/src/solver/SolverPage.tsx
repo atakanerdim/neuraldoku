@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import report from '../arena/results.json';
-import { LEVELS } from '../engine/difficulty';
-import type { Level } from '../engine/difficulty';
-import { parseGrid } from '../engine/grid';
+import { EXTREME, PUZZLE_SETS } from '../arena/puzzleSets';
+import type { PuzzleSet } from '../arena/puzzleSets';
+import { SET_NAMES } from '../arena/text';
+import { formatGrid, parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
 import type { Mood } from '../doku/Doku';
 import { newPuzzle } from '../game/newPuzzle';
 import lab from '../lab/Lab.module.css';
 import { OtherRooms, Rooms } from '../lab/Rooms';
-import { LEVEL_NAMES } from '../ui/labels';
 import { bringUp } from '../ui/motion';
 import { plural } from '../ui/words';
 import { DownloadBar } from './DownloadBar';
 import { Film } from './Film';
 import { checkMind } from './mind';
 import { MindBoard } from './MindBoard';
-import { testPuzzles, toldApart, toldApartBeforeTraining } from './probe.json';
+import { testPuzzles, toldApart, toldApartBeforeTraining } from './probe-trained.json';
 import styles from './Solver.module.css';
 import { Speaker } from './Speaker';
 import { brokenCells, changedCells, MAX_STEPS } from './thought';
@@ -26,7 +26,7 @@ import { useSolver } from './useSolver';
 const frameMs = (shown: number) => (shown === 0 ? 0 : shown < 4 ? 1100 : 700);
 
 /** Mostly singles, but two moves need an XY-wing. */
-const SAMPLE = '2.7....346...231.7....4.6......7..8....9.4....7..3......4.1....7.968...186....9.3';
+const SAMPLE = '3..76......6.4.....5...16...3...81.....2...949.2...8....51..7...7..5...8..3..7.6.';
 
 type Props = {
   /** The puzzle the player solved last; the page opens with it if there is one. */
@@ -75,10 +75,12 @@ export default function SolverPage({ finished }: Props) {
     setShown(0);
     setReached(0);
   };
-  const replaceWith = async (level: Level) => {
+  const replaceWith = async (set: PuzzleSet) => {
     setPreparing(true);
-    const next = await newPuzzle({ level, seed: randomSeed() });
-    setPuzzle(next.givens.map((d) => d || '.').join(''));
+    if (set === 'extreme') {
+      const others = EXTREME.filter((text) => text !== puzzle);
+      setPuzzle(others[randomSeed() % others.length]!);
+    } else setPuzzle(formatGrid((await newPuzzle({ level: set, seed: randomSeed() })).givens));
     rewind();
     reset();
     setPreparing(false);
@@ -193,7 +195,8 @@ export default function SolverPage({ finished }: Props) {
           {notes ? <AboutNotes right={notes.right} total={notes.total} /> : !idle && <AnswerKey />}
           {atEnd && phase === 'solved' && !notes && (
             <p>
-              Too easy for it? <a href="#break">Take digits off a board</a> until it gets one wrong.
+              Too easy for it? Give it an Extreme one, or{' '}
+              <a href="#break">beat its first version</a>, which had far less training.
             </p>
           )}
 
@@ -201,7 +204,7 @@ export default function SolverPage({ finished }: Props) {
             <h2 id="another">Give it another puzzle</h2>
             <p>The bar shows how many of {report.puzzlesPerSet} such puzzles it solves.</p>
             <ul>
-              {LEVELS.map((level) => {
+              {PUZZLE_SETS.map((level) => {
                 const share = (100 * report.results[level].network.solved) / report.puzzlesPerSet;
                 return (
                   <li key={level}>
@@ -210,7 +213,7 @@ export default function SolverPage({ finished }: Props) {
                       disabled={preparing || phase === 'loading'}
                       onClick={() => void replaceWith(level)}
                     >
-                      <b>{LEVEL_NAMES[level]}</b>
+                      <b>{SET_NAMES[level]}</b>
                       <span className={styles.share} aria-hidden="true">
                         <i style={{ width: `${share}%` }} />
                       </span>
@@ -230,7 +233,8 @@ export default function SolverPage({ finished }: Props) {
       <details className={styles.about}>
         <summary>What kind of network is this?</summary>
         <p>
-          An early version, trained for 25 minutes on an ordinary processor. It follows the paper{' '}
+          A small one, with 1.2 million numbers to learn, trained for 11 hours on one graphics card.
+          It follows the paper{' '}
           <a href="https://arxiv.org/abs/2510.04871">
             Less is More: Recursive Reasoning with Tiny Networks
           </a>

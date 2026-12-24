@@ -1,5 +1,5 @@
 // Fills src/arena/results.json. Run from web/: npm run measure-arena
-// Needed again whenever network.onnx, the technique engine or the puzzles change.
+// Needed again whenever trained.onnx, the technique engine or the puzzles change.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import * as ort from 'onnxruntime-web/wasm';
@@ -7,7 +7,7 @@ import { format, resolveConfig } from 'prettier';
 import { build } from 'vite';
 
 const OUTPUT = 'src/arena/results.json';
-const NETWORK = 'src/solver/network.onnx';
+const NETWORK = 'src/solver/trained.onnx';
 const BUILT = 'node_modules/.measure-arena';
 
 await build({

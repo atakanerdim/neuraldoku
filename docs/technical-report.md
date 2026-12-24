@@ -25,8 +25,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - The difficulty rating has been tested on people, with solving times for 1,533 puzzles. Harder
   ratings do take people longer, but the rating misses most of what makes a puzzle slow.
 - A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
-  of that comes from revising its own first answer.
-- That network keeps track of the digits that are still possible in each cell, although it was never
+  of that comes from revising its own first answer. A larger one, trained for 11 hours on one GPU, solves
+  every puzzle tried from the game's levels and 84% of 300 from the benchmark Sudoku-Extreme.
+- The first network keeps track of the digits that are still possible in each cell, although it was never
   told to. A simple formula reads them from its inner state; from an untrained network it reads
   nothing.
 - Long chains, in which one digit has to wait for many others, are hard for the network and slow for
@@ -521,35 +522,40 @@ scratchpad. In every step a small network updates the scratchpad several times w
 puzzle and the draft, then updates the draft once. The rules of sudoku appear nowhere in the network
 or its loss; it learns from generated puzzles and their solutions.
 
-The version in the app is an early one: 421,760 parameters, trained on a CPU for 25 minutes. Of 400
-unseen puzzles from the generator of its training puzzles, it solves 12.5% with its first answer and
+There are two such networks. The first has 421,760 parameters and trained on a CPU for 25 minutes. The
+trained one has 1,211,136 and trained for 11 hours on one Tesla T4; it is the one the app uses, while the
+first stays for visitors to break. The first shows how the network learns. Of 400 unseen puzzles from the generator of its training puzzles, it solves 12.5% with its first answer and
 53.8% after 16 steps, so it learned to correct itself. A puzzle counts as solved only if all 81 cells are
 right.
 
-The arena in the app compares the network with two solvers that were given the rules: a search that
+The arena in the app compares the trained network with two solvers that were given the rules: a search that
 tries digits and takes wrong ones back, and the technique engine that explains the game's hints.
-Puzzles solved out of 100 in each set, where the network's answer may be right after any of its 16 steps:
+Puzzles solved out of 100 in each set, where a network's answer may be right after any of its 16 steps:
 
-| Puzzles | Search | Techniques | Network |
-|---|---|---|---|
-| Easy | 100 | 100 | 100 |
-| Easy+ | 100 | 100 | 50 |
-| Medium | 100 | 100 | 43 |
-| Hard | 100 | 100 | 27 |
-| Expert | 100 | 100 | 26 |
-| Sudoku-Extreme | 100 | 8 | 9 |
+| Puzzles | Search | Techniques | Trained network | First network |
+|---|---|---|---|---|
+| Easy | 100 | 100 | 100 | 100 |
+| Easy+ | 100 | 100 | 100 | 50 |
+| Medium | 100 | 100 | 100 | 43 |
+| Hard | 100 | 100 | 100 | 27 |
+| Expert | 100 | 100 | 100 | 26 |
+| Sudoku-Extreme | 100 | 8 | 80 | 9 |
 
 - **The network does not compete with search**, which solves every puzzle in about a millisecond. The
   point is that it was never told the rules.
-- **It is far from the best networks of its kind.** On Sudoku-Extreme, a public benchmark, it solves 16%
-  of 300 puzzles from the full test set. The paper reports 87.4% for a larger network and far longer
-  training. A later paper [7] measured 79.5% for that network, and more than 99.9% for its own.
+- **It is close to the network it is modeled on, but not the best of its kind.** On Sudoku-Extreme, a
+  public benchmark, the trained network solves 84% of 300 puzzles from the full test set, the first 16%.
+  The paper reports 87.4% for a network four times as large. A later paper [7] measured 79.5% for that
+  network, and more than 99.9% for its own. A sample of 300 is too small to rank ours among them.
 - **Harder training puzzles did not help here.** In one longer run each, they were not ahead of the usual ones
   at any measurement after the start.
 - The game keeps only puzzles that the technique engine can solve, so that engine's full marks on the
   game's own levels are no surprise.
 
 [Training step by step, and the benchmark](technical-report-details.md#7-the-solver-network)
+
+The questions that follow were studied on the first network, unless they say otherwise. It fails often
+enough to show what is hard for it.
 
 ### Does it keep track of the possible digits?
 
@@ -570,6 +576,7 @@ impossible one; guessing gives 0.5. On 500 puzzles that neither the network nor 
 The last three rows are controls. The probe finds nothing in an untrained network, and with an easier task
 there it still stays below plain counting. Fitted to the wrong lists, it reads nothing either. The network's
 notes are not perfect: after the first step, the whole list is right in 66% of the cells.
+The trained network keeps such notes too: its inner state scores 0.991 after step 1 and 0.999 after step 16.
 Such lists have been found before in transformers trained on solutions written out move by move [9, 10];
 this network never saw a single move.
 
@@ -687,7 +694,7 @@ puzzles solved, as the mean of the three with the lowest and the highest:
 
 | Design | Passes per puzzle | Updates | All puzzles | Singles are enough | Singles are not enough |
 |---|---|---|---|---|---|
-| Steps and rounds, as in the app | 128 | 1,250 | 51.6% (45.4 to 56.4) | 67.5% | 23.3% |
+| Steps and rounds, the full design | 128 | 1,250 | 51.6% (45.4 to 56.4) | 67.5% | 23.3% |
 | Steps only | 32 | 3,300 | 60.7% (51.0 to 67.0) | 77.2% | 31.1% |
 | Rounds only | 8 | 1,250 | 27.2% (25.1 to 28.5) | 42.2% | 0.3% |
 | Neither: a single pass | 2 | 3,300 | 12.5% (11.8 to 12.8) | 19.5% | 0.0% |
@@ -695,7 +702,7 @@ puzzles solved, as the mean of the three with the lowest and the highest:
 - **The lead of “steps only” is not certain.** It was ahead from each of the three starts, but three are
   too few to be sure. Per update the rounds do help, and in one training each of four times the length both
   designs came out about level.
-- These are small networks after a few hours of training at most. In the paper [6], more repetition
+- These networks are small and had a few hours of training at most. In the paper [6], more repetition
   inside a step raised the share of Sudoku-Extreme solved from 63.2% to 87.4%, in a larger network trained
   for much longer, and without holding the time equal.
 
@@ -736,8 +743,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
-- The solver in the app was trained once. How many puzzles its design solves was measured on three more
-  trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
+- Each solver network was trained once. How many puzzles the first one's design solves was measured on
+  three more trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
   hard for it, how that compares with people, and how much it gains from other versions of a puzzle
   were measured on that network too. How it compares with people was measured with one random draw of
   versions.

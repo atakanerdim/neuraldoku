@@ -4,13 +4,21 @@ import cpuUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import type { Grid } from '../engine/grid';
 import { download } from './download';
 import type { OnPercent } from './download';
-import modelUrl from './network.onnx?url';
+import firstUrl from './network.onnx?url';
+import trainedUrl from './trained.onnx?url';
 
 /** Filled in by vite.config.ts. */
-declare const SOLVER_BYTES: { model: number; cpu: number; gpu: number };
+declare const SOLVER_BYTES: Record<NetworkName | 'cpu' | 'gpu', number>;
 
-/** The model's file name, which changes with its content in a build: tells networks apart. */
-export const NETWORK_ID = modelUrl.split('/').at(-1)!;
+/**
+ * Two networks of the same design. The trained one had 11 hours on a GPU and solves nearly
+ * everything; the first had 25 minutes on an ordinary processor, which leaves something to break.
+ */
+export type NetworkName = 'first' | 'trained';
+const MODELS: Record<NetworkName, string> = { first: firstUrl, trained: trainedUrl };
+
+/** File name of the network that visitors break; in a build it changes with the content. */
+export const NETWORK_ID = firstUrl.split('/').at(-1)!;
 
 export type NetworkStep = {
   /** 81 × 9: a score for every digit in every cell. */
@@ -34,12 +42,18 @@ async function hasGpu(): Promise<boolean> {
 }
 
 type Options = {
+  /** Not used if `file` is given. */
+  name?: NetworkName;
   /** The content of the network's file, for use outside a browser; downloaded if not given. */
   file?: Uint8Array;
   onPercent?: OnPercent;
 };
 
-export async function openNetwork({ file, onPercent }: Options = {}): Promise<Network> {
+export async function openNetwork({
+  name = 'trained',
+  file,
+  onPercent,
+}: Options = {}): Promise<Network> {
   let model = file;
 
   const open = async (gpu: boolean) => {
@@ -49,7 +63,7 @@ export async function openNetwork({ file, onPercent }: Options = {}): Promise<Ne
         ? { url: gpuUrl, bytes: SOLVER_BYTES.gpu }
         : { url: cpuUrl, bytes: SOLVER_BYTES.cpu };
       // Already there if the GPU has just failed.
-      const network = model ? [] : [{ url: modelUrl, bytes: SOLVER_BYTES.model }];
+      const network = model ? [] : [{ url: MODELS[name], bytes: SOLVER_BYTES[name] }];
       const [wasmBinary, content] = await download([runtime, ...network], onPercent);
       ort.env.wasm.wasmBinary = wasmBinary;
       model ??= content;
