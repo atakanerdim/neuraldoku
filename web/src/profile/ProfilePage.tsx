@@ -1,37 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Doku } from '../doku/Doku';
+import { TECHNIQUES } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
-import { MODELS, predictionsFor } from '../predict';
+import { predictionsFor } from '../predict';
 import { attemptsOf } from '../predict/attempts';
-import { DECISION_MODEL, TEMPERS } from '../predict/decision';
-import type { ModelId } from '../predict/types';
-import { biggestMiss, calibration, skillRows } from './analysis';
+import { chancesFor, DECISION_MODEL, TEMPERS } from '../predict/decision';
+import { skillsOf } from '../predict/lesson';
+import { roundsOf } from '../predict/rounds';
+import { formatPercent } from '../ui/labels';
+import { ScoreTiles } from '../ui/Score';
+import { MOVES, plural, timesInTen } from '../ui/words';
+import { biggestMiss, skillRows } from './analysis';
 import type { SkillRow } from './analysis';
-import { CalibrationChart } from './CalibrationChart';
+import { Deck } from './Deck';
 import { loadExample } from './loadExample';
-import { ModelComparison } from './ModelComparison';
-import { ModelDetails } from './ModelDetails';
-import { NextPuzzle } from './NextPuzzle';
-import styles from './Profile.module.css';
+import styles from './ProfilePage.module.css';
+import { SkillRows } from './SkillRows';
 import { StuckChart } from './StuckChart';
-import { SkillTable } from './SkillTable';
-import { EXAMPLE, inSentence, PersonContext, usePerson } from './text';
+import { EXAMPLE, PersonContext, usePerson } from './text';
+import { Times } from './Times';
 
-function headline(rows: readonly SkillRow[], name: string): string {
-  if (rows.length === 0) return `The model does not know ${name} yet`;
+/** The most telling thing about its guesses so far. */
+function insight(rows: readonly SkillRow[], name: string): string {
   const miss = biggestMiss(rows);
   if (miss) {
-    const view = miss.verdict === 'overrated' ? 'overestimated' : 'underestimated';
-    return `The model ${view} ${name} on ${inSentence(miss.technique)} moves`;
+    const amount = miss.verdict === 'overrated' ? 'much' : 'little';
+    return `I expected too ${amount} of ${name} on ${MOVES[miss.technique].many}.`;
   }
-  return rows.some((r) => r.verdict === 'match')
-    ? `So far the model has predicted ${name} well`
-    : `The model is just getting to know ${name}`;
+  return rows.some((row) => row.verdict === 'match')
+    ? `So far my guesses about ${name} hold up.`
+    : `I am only getting to know ${name}.`;
 }
 
 type Props = {
   store: GameStore;
-  /** Target success of a "Pick for me" game. */
+  /** How often the player should get the trickiest move of a puzzle right. */
   target: number;
 };
 
@@ -44,8 +48,9 @@ export function ProfilePage({ store, target }: Props) {
 
   if (failed) {
     return (
-      <main className={styles.profile}>
-        <p role="alert">Your records could not be read. Reload the page and try again.</p>
+      <main className="page">
+        <h1>What I know about you</h1>
+        <p role="alert">Your games could not be read. Reload the page and try again.</p>
       </main>
     );
   }
@@ -62,15 +67,16 @@ export function ExamplePage() {
 
   if (!games) {
     return (
-      <main className={styles.profile}>
-        <header className={styles.intro}>
-          <h1>Example player</h1>
+      <main className={`page ${styles.head}`}>
+        <Doku mood={failed ? 'sleep' : 'hmm'} />
+        <h1 className={styles.title}>Example player</h1>
+        <div className={styles.words}>
           {failed ? (
             <p role="alert">The example could not be loaded. Reload the page and try again.</p>
           ) : (
-            <p role="status">A made-up player is playing a few games…</p>
+            <p role="status">A made-up player is playing a few games for you to look at.</p>
           )}
-        </header>
+        </div>
       </main>
     );
   }
@@ -85,92 +91,150 @@ function Profile({ games, target }: { games: readonly GameRecord[]; target: numb
   const person = usePerson();
   const { name, they, their } = person;
   const example = person === EXAMPLE;
-  const [modelId, setModelId] = useState<ModelId>(DECISION_MODEL.id);
   const attempts = useMemo(() => attemptsOf(games), [games]);
-  const predictions = useMemo(() => predictionsFor(MODELS[modelId], attempts), [modelId, attempts]);
-  const rows = useMemo(() => skillRows(predictions), [predictions]);
+  const rows = useMemo(() => skillRows(predictionsFor(DECISION_MODEL, attempts)), [attempts]);
+  const skills = useMemo(() => skillsOf(games), [games]);
+  const rounds = useMemo(() => roundsOf(games), [games]);
+  const known = attempts.length > 0;
+  const won = rounds.filter((round) => round.won).length;
 
   return (
-    <main className={styles.profile}>
-      <header className={styles.intro}>
-        {example && <p className={styles.label}>Made-up player</p>}
-        <h1>{headline(rows, name)}</h1>
-        {example && <AboutExample games={games.length} />}
-        {attempts.length === 0 ? (
-          <>
+    <main className="page">
+      <header className={styles.head}>
+        <Doku mood={known ? 'smug' : 'hmm'} />
+        <div className={styles.title}>
+          {example && <p className={styles.label}>Made-up player</p>}
+          <h1>{known ? `What I know about ${name}` : 'Who are you?'}</h1>
+        </div>
+        <div className={styles.words}>
+          {known ? (
+            <>
+              <p className={styles.insight}>{insight(rows, name)}</p>
+              <p>
+                There is a card for every kind of move, and on it how often I expect {name} to get
+                it right. Open one to see how I came to think so.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                I know nothing about you yet, so every card is face down. Play one round, and the
+                first ones turn over: one for every kind of move, with how often I expect you to get
+                it right.
+              </p>
+              <p className="actions">
+                <a href="#" className="button primary">
+                  Play the first round
+                </a>
+                <a href="#example">See an example player</a>
+              </p>
+            </>
+          )}
+          {rounds.length > 0 && (
+            <p className={styles.score}>
+              <ScoreTiles rounds={rounds} />
+              {example ? 'They' : 'You'} beat my time in {won} of {plural(rounds.length, 'round')}
+            </p>
+          )}
+        </div>
+      </header>
+      {example && <AboutExample games={games.length} />}
+
+      <div className={styles.section}>
+        <Deck skills={skills} />
+      </div>
+
+      {rounds.length > 0 && (
+        <div className={styles.section}>
+          <Times rounds={rounds} />
+        </div>
+      )}
+
+      {known && (
+        <>
+          <section className={`paper ${styles.section} ${styles.verdicts}`} aria-labelledby="right">
+            <h2 id="right">Where I was right and wrong</h2>
             <p>
-              As you play, the model predicts before every move whether you will get it right. Here
-              you will see those predictions next to your real results.
+              Before every move I say how likely {they} are to get it right. The orange bar is where{' '}
+              {their} score should land if I am right, and the green tile is where it did. With few
+              moves the bar is wide, because luck plays a big part.
             </p>
-            <p className={styles.choices}>
-              <a href="#">Start a game</a>
-              <a href="#example">See an example player</a>
+            <SkillRows rows={rows} />
+            <p className={styles.small}>
+              Right means the correct digit on the first try, without a hint. The kind of a move is
+              the hardest thing its cell calls for
+              {example ? '' : '; I cannot see what you were really thinking'}. In ten rows, one can
+              fall outside its bar by luck alone.
             </p>
-          </>
+          </section>
+
+          <div className={`${styles.section} ${styles.stuck}`}>
+            <StuckChart games={games} />
+          </div>
+
+          <Next games={games} target={target} />
+        </>
+      )}
+
+      <footer className={styles.foot}>
+        {example ? (
+          <p>
+            These games were played by a program in your browser just now. They are not saved, and
+            they never mix with your own.
+          </p>
         ) : (
           <>
             <p>
-              Before every move, the model states {their} chance of getting it right. The pink band
-              is where {their} success rate should land if those chances are right. The bar is{' '}
-              {their} actual rate: purple inside the band, blue outside. With few attempts the band
-              is wide, because luck plays a big part; a faded band means it is too early to judge.
+              I work all this out in your browser, from your own games. Nothing is sent anywhere.
             </p>
-            <p className={styles.soft}>
-              Success means filling a cell correctly on the first try, without a hint. The technique
-              is the hardest method that cell requires
-              {example ? '.' : `; we cannot know what ${they} were actually thinking.`}
+            <p className="actions">
+              <a href="#records">Your games: look, download or delete</a>
+              {known && <a href="#example">An example player to compare with</a>}
+              {known && <a href="#models">How I work this out</a>}
             </p>
           </>
         )}
-      </header>
-
-      {attempts.length > 0 && (
-        <>
-          <SkillTable rows={rows} model={MODELS[modelId]} attempts={attempts} />
-          <StuckChart games={games} />
-          <div className={styles.columns}>
-            <CalibrationChart bins={calibration(predictions)} />
-            <ModelComparison attempts={attempts} selected={modelId} onSelect={setModelId} />
-          </div>
-          <NextPuzzle games={games} target={target} />
-          <ModelDetails modelId={modelId} games={games} rows={rows} />
-        </>
-      )}
-      {example ? (
-        <p className={styles.soft}>
-          These games were played by a program in your browser just now. They are not saved and
-          never mix with <a href="#records">your records</a>.
-        </p>
-      ) : (
-        <p className={styles.soft}>
-          This page is computed only from your records in this browser; nothing is sent anywhere. To
-          download or delete them, go to <a href="#records">Records</a>.
-          {attempts.length > 0 && (
-            <>
-              {' '}
-              To compare, see an <a href="#example">example player</a>.
-            </>
-          )}
-        </p>
-      )}
+      </footer>
     </main>
+  );
+}
+
+/** From what it knows to what it does: the kind of puzzle it looks for next. */
+function Next({ games, target }: { games: readonly GameRecord[]; target: number }) {
+  const person = usePerson();
+  const { they, them, their } = person;
+  const chances = chancesFor(games);
+  const { id, chance } = TECHNIQUES.map((t) => ({ id: t.id, chance: chances[t.id] })).reduce(
+    (a, b) => (Math.abs(b.chance - target) < Math.abs(a.chance - target) ? b : a),
+  );
+  return (
+    <section className={`${styles.section} ${styles.next}`} aria-labelledby="next">
+      <Doku look={{ x: 0.7, y: 0.2 }} />
+      <div>
+        <h2 id="next">So {their} next round</h2>
+        <p>
+          I look for a puzzle whose trickiest move {they} get right {timesInTen(target)}. Right now{' '}
+          {MOVES[id].one} comes closest: I give {them} {formatPercent(chance)}.
+        </p>
+        <a href="#" className="button primary">
+          {person === EXAMPLE ? 'Play a round of your own' : 'Play the next round'}
+        </a>
+      </div>
+    </section>
   );
 }
 
 function AboutExample({ games }: { games: number }) {
   return (
-    <div className={styles.about}>
+    <div className={`notice ${styles.about}`}>
       <p>
-        No person played these {games} games. A small program did, and we gave it a weak spot:
-        hidden pairs. The models were not told. They saw only its moves, just as they would see
+        No person played these {games} games. A small program did, and we gave it a weak spot:{' '}
+        {MOVES['hidden-pair'].many}. I was not told. I saw only its moves, just as I would see
         yours.
       </p>
       <p>
-        So this page shows what the models can say about a player, not how well they do with real
-        people.
-      </p>
-      <p>
-        <a href="#profile">Go to your own profile</a>
+        So this page shows what I can say about a player, not how well I do with real people.{' '}
+        <a href="#profile">Go to your own page</a>
       </p>
     </div>
   );

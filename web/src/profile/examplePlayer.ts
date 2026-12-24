@@ -13,6 +13,7 @@ import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
 import { GameSession, isFinished } from '../game/session';
 import { correctPart, newRecord } from '../game/state';
+import { forecastTime } from '../predict/forecast';
 import { learnPace, mayOffer, OFFER_THRESHOLD, STUCK_MODEL, StuckTracker } from '../predict/stuck';
 import type { Pace } from '../predict/stuck';
 
@@ -107,8 +108,9 @@ const ROUNDS = 3;
 export function exampleGames(): GameRecord[] {
   const games: GameRecord[] = [];
   for (let i = 0; i < ROUNDS * LEVELS.length; i++) {
-    const puzzle = generate(LEVELS[i % LEVELS.length]!, i);
-    games.push(play(record(puzzle, i), learnPace(games), i));
+    const start = record(generate(LEVELS[i % LEVELS.length]!, i), i);
+    const forecast = forecastTime(start.puzzle, games) ?? undefined;
+    games.push(play({ ...start, forecast }, learnPace(games), i));
   }
   return games;
 }

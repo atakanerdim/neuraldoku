@@ -5,12 +5,10 @@ import type { Technique } from '../engine/techniques';
 import type { GameEvent, GameRecord } from '../game/events';
 import { newRecord } from '../game/state';
 import { memoryStore } from '../game/storage';
-import { MODELS } from '../predict';
 import { STUCK_MODEL } from '../predict/stuck';
-import { formatPercent, TECHNIQUE_NAMES } from '../ui/labels';
+import { MOVES } from '../ui/words';
 import { ExamplePage, ProfilePage } from './ProfilePage';
 import { lastStuckGame, offersIn } from './stuckGame';
-import { inSentence } from './text';
 
 const puzzle = generate('easy', 1);
 const game = (id: string, startedAt: string, events: GameEvent[]): GameRecord => ({
@@ -29,10 +27,10 @@ const moves = (technique: Technique, outcomes: boolean[], from = 0): GameEvent[]
     return { t, type: 'place', cell, digit: correct ? digit : wrong, correct, technique };
   });
 
-const skillRow = (technique: Technique) =>
-  within(screen.getByRole('region', { name: 'You, technique by technique' })).getByRole('row', {
-    name: new RegExp(`^${TECHNIQUE_NAMES[technique]}`),
-  });
+const row = (technique: Technique) =>
+  within(screen.getByRole('region', { name: 'Where I was right and wrong' }))
+    .getByText(MOVES[technique].name)
+    .closest('li')!;
 
 async function open(games: GameRecord[]) {
   const store = memoryStore();
@@ -41,66 +39,86 @@ async function open(games: GameRecord[]) {
   return (await screen.findByRole('heading', { level: 1 })).textContent;
 }
 
-test('with no records it shows no numbers and points to a game', async () => {
-  expect(await open([])).toBe('The model does not know you yet');
-  expect(screen.getByRole('link', { name: 'Start a game' })).toBeInTheDocument();
+test('with no games every card is face down, and the page points to a round', async () => {
+  expect(await open([])).toBe('Who are you?');
+  expect(screen.getByRole('link', { name: 'Play the first round' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'See an example player' })).toBeInTheDocument();
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getAllByText('not met yet')).toHaveLength(10);
+  expect(screen.getByRole('main')).not.toHaveTextContent('%');
 });
 
 test('the example player is marked as made up, and its weak spot is found', async () => {
   render(<ExamplePage />);
-  // The page names hidden pairs as the weak spot, so the models have to find it.
+  // The page names twin digits as the weak spot, so the model has to find it.
   expect(
-    await screen.findByRole('heading', {
-      level: 1,
-      name: 'The model overestimated the example player on hidden pair moves',
-    }),
+    await screen.findByText('I expected too much of the example player on twin digits.'),
   ).toBeInTheDocument();
   expect(screen.getByText('Made-up player')).toBeInTheDocument();
   expect(screen.getAllByText(/hint offered, they/)).not.toHaveLength(0);
-  // On this page "you" is the visitor, never the example player. In order: the models would see
-  // "yours", the link to "your" profile, "Can you trust", a game of "your" own, "your" browser
-  // and "your" records.
+  // On this page "you" is the visitor, never the example player. In order: it would see "yours",
+  // the link to "your own page", a round of "your own", "your browser" and "your own" games.
   const about = screen.getByRole('main').textContent.match(/\byou\w*\b/gi);
-  expect(about).toEqual(['yours', 'your', 'you', 'your', 'your', 'your']);
+  expect(about).toEqual(['yours', 'your', 'your', 'your', 'your']);
 });
 
-test('gives no verdict with few attempts', async () => {
+test('gives no verdict with few moves', async () => {
   const events = moves('hidden-single', [true, false, true]);
-  expect(await open([game('a', '2026-01-01', events)])).toBe(
-    'The model is just getting to know you',
-  );
-  const row = skillRow('hidden-single');
-  expect(row).toHaveTextContent('Too little data yet');
-  expect(row).toHaveTextContent(formatPercent(2 / 3));
-  expect(screen.getByText(/takes 50 attempts; you have 3 so far/)).toBeInTheDocument();
+  await open([game('a', '2026-01-01', events)]);
+  expect(screen.getByText('I am only getting to know you.')).toBeInTheDocument();
+  expect(row('hidden-single')).toHaveTextContent('Too early to say');
+  expect(row('hidden-single')).toHaveTextContent('you got 67% of 3 moves');
 });
 
-test('numbers come from the player’s own records and change with the selected model', async () => {
-  // The baseline always says 70% for naked pairs; the player succeeds 4 times in 20.
-  const outcomes = Array.from({ length: 20 }, (_, i) => i % 5 === 0);
+test('names the kind of move it was most wrong about', async () => {
+  // It starts out expecting 7 in 10 of a new player, and learns more slowly than this one misses.
+  const outcomes = Array<boolean>(20).fill(false);
   await open([game('a', '2026-01-01', moves('naked-pair', outcomes))]);
-  fireEvent.click(screen.getByRole('button', { name: MODELS.baseline.name }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-    `The model overestimated you on ${inSentence('naked-pair')} moves`,
-  );
-  const cells = within(skillRow('naked-pair')).getAllByRole('cell');
-  // For Binomial(20, 0.7) the 95% range is 10–18 successes.
-  expect(cells.map((c) => c.textContent)).toEqual([
-    'Overestimated you',
-    `50–${formatPercent(0.9)}`,
-    formatPercent(0.2),
-    '20',
-    formatPercent(0.7),
-  ]);
+  expect(screen.getByText('I expected too much of you on twin cells.')).toBeInTheDocument();
+  expect(row('naked-pair')).toHaveTextContent('I expected too much');
+  expect(row('naked-pair')).toHaveTextContent('you got 0% of 20 moves');
 });
 
-test('the next puzzle names the technique the deciding model finds closest to the target', async () => {
+test('a card opens on the tries behind its number', async () => {
+  await open([game('a', '2026-01-01', moves('naked-pair', [true, true, false]))]);
+  const card = screen.getByRole('button', { name: /Twin cells/ });
+  fireEvent.click(card);
+  const sheet = screen.getByRole('dialog', { name: 'Twin cells' });
+  expect(sheet).toHaveTextContent('Sudoku players call it a naked pair.');
+  const share = card.textContent.match(/\d+%/)![0];
+  expect(within(sheet).getByRole('img')).toHaveAccessibleName(
+    `It gives the next one ${share}, after 3 tries.`,
+  );
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('each round is listed with the guess and the time it took', async () => {
+  const finished = (id: string, startedAt: string, expected: number): GameRecord => {
+    const events = moves(
+      'hidden-single',
+      empty.map(() => true),
+    );
+    const record = game(id, startedAt, [...events, { t: events.at(-1)!.t, type: 'complete' }]);
+    const range = { low: expected / 2, high: expected * 2 };
+    const forecast = { model: 'test', expected, ...range, games: 0, sameLevel: 0 };
+    return { ...record, forecast };
+  };
+  const time = empty.length * 10_000;
+  await open([finished('a', '2026-01-01', 1.5 * time), finished('b', '2026-01-02', 4 * time)]);
+  const times = within(screen.getByRole('region', { name: 'My guesses about your time' }));
+  expect(times.getByText(/In 1 of 2 rounds you finished inside the range/)).toBeInTheDocument();
+  expect(times.getAllByText(/^Round/).map((round) => round.textContent)).toEqual([
+    'Round 2 Easy',
+    'Round 1 Easy',
+  ]);
+  expect(screen.getByText('You beat my time in 2 of 2 rounds')).toBeInTheDocument();
+});
+
+test('the next round is about the move whose chance is closest to the target', async () => {
   await open([game('a', '2026-01-01', moves('hidden-single', [true]))]);
-  // After one success Elo is just above 85% for naked singles; other techniques are further away.
-  expect(screen.getByRole('region', { name: 'So your next puzzle' })).toHaveTextContent(
-    `closest to the target is ${inSentence('naked-single')}`,
+  // After one success Elo is just above 85% for naked singles; the others are further away.
+  expect(screen.getByRole('region', { name: 'So your next round' })).toHaveTextContent(
+    'an only digit comes closest',
   );
 });
 

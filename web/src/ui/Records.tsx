@@ -1,31 +1,31 @@
 import { useEffect, useState } from 'react';
 import type { GameRecord } from '../game/events';
-import { leadOf } from '../game/race';
 import { replay } from '../game/state';
-import type { GameState } from '../game/state';
 import { toExport } from '../game/storage';
 import type { GameStore } from '../game/storage';
 import { saveFile } from '../platform/files';
-import { formatTime, gameName } from './labels';
+import { roundsOf } from '../predict/rounds';
+import { formatGap, formatTime, gameName } from './labels';
+import styles from './Records.module.css';
+import { plural } from './words';
 
 type Props = { store: GameStore; onCleared: () => void };
 
-const STATUS: Record<GameState['status'], string> = {
-  playing: 'In progress',
-  paused: 'In progress',
-  completed: 'Solved',
-  abandoned: 'Unfinished',
-};
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
-/** The status, with the outcome if the game was a race. */
-function statusOf(game: GameRecord, { status }: GameState): string {
-  if (!game.race) return STATUS[status];
-  const lead = leadOf(game);
-  if (lead === null) return `${STATUS[status]}, race`;
-  return `${STATUS[status]}, ${lead > 0 ? 'beat' : 'lost to'} the ghost`;
+/** How the game ended, and for whom. */
+function resultOf(game: GameRecord): { text: string; side?: 'you' | 'doku' } {
+  const { status } = replay(game);
+  if (status === 'abandoned') return { text: 'Not finished' };
+  if (status !== 'completed') return { text: 'Still open' };
+  const [round] = roundsOf([game]);
+  // Games from before there were time guesses have no other side.
+  if (!round) return { text: 'Solved' };
+  const by = formatGap(Math.abs(round.rival - round.time));
+  return round.won
+    ? { text: `You won by ${by}`, side: 'you' }
+    : { text: `Doku won by ${by}`, side: 'doku' };
 }
-
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
 function download(games: GameRecord[]) {
   const text = JSON.stringify(toExport(games, new Date()));
@@ -54,71 +54,62 @@ export function Records({ store, onCleared }: Props) {
   };
 
   return (
-    <main className="records">
-      <h1>Game records</h1>
+    <main className={`page ${styles.records}`}>
+      <h1>Your games</h1>
       <p>
-        Every move you make is stored on this device and sent nowhere. You can download the file or
-        delete everything.
+        Every move you make is kept on this device and sent nowhere. Doku learns from these games
+        and nothing else.
       </p>
-      {failed && <p role="alert">Could not reach the records. Reload the page and try again.</p>}
+      {failed && <p role="alert">Your games could not be read. Reload the page and try again.</p>}
       {games?.length === 0 && (
         <p>
-          No records yet. <a href="#">Start a game</a>.
+          There are no games yet. <a href="#">Play the first round</a>
         </p>
       )}
       {games && games.length > 0 && (
         <>
-          <div className="table-wrap" role="group" aria-label="Records table" tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Level</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className="number">
-                    Time
-                  </th>
-                  <th scope="col" className="number">
-                    Mistakes
-                  </th>
-                  <th scope="col" className="number">
-                    Hints
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...games].reverse().map((game) => {
-                  const state = replay(game);
-                  return (
-                    <tr key={game.id}>
-                      <td>{dateFormat.format(new Date(game.startedAt))}</td>
-                      <td>{gameName(game)}</td>
-                      <td>{statusOf(game, state)}</td>
-                      <td className="number">{formatTime(state.elapsed)}</td>
-                      <td className="number">{state.mistakes}</td>
-                      <td className="number">{state.hints}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="hint-actions">
+          <ul className={`paper ${styles.list}`}>
+            {games.toReversed().map((game) => {
+              const { elapsed, mistakes, hints } = replay(game);
+              const { text, side } = resultOf(game);
+              return (
+                <li key={game.id}>
+                  <i className={side && styles[side]} aria-hidden="true" />
+                  <strong>{gameName(game)}</strong>
+                  <time dateTime={game.startedAt}>
+                    {dateFormat.format(new Date(game.startedAt))}
+                  </time>
+                  <span className={styles.result}>{text}</span>
+                  <span className={styles.details}>
+                    {[
+                      formatTime(elapsed),
+                      mistakes > 0 ? plural(mistakes, 'mistake') : 'no mistakes',
+                      ...(hints > 0 ? [plural(hints, 'hint')] : []),
+                    ].join(', ')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="actions">
             <button type="button" onClick={() => download(games)}>
-              Download records
+              Download all games
             </button>
             {confirming && (
               <button type="button" className="danger" onClick={() => void clear()}>
-                Permanently delete {games.length} {games.length === 1 ? 'record' : 'records'}
+                Delete {plural(games.length, 'game')} for good
               </button>
             )}
             {/* One button for both, so that keyboard focus stays on it. */}
             <button type="button" onClick={() => setConfirming(!confirming)}>
-              {confirming ? 'Cancel' : 'Delete records'}
+              {confirming ? 'Cancel' : 'Delete all games'}
             </button>
           </div>
         </>
       )}
+      <p>
+        <a href="#profile">What Doku knows about you</a>
+      </p>
     </main>
   );
 }

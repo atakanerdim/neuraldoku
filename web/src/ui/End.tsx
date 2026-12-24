@@ -14,15 +14,10 @@ import { learnPace } from '../predict/stuck';
 import { Cards, useTurning } from './Cards';
 import styles from './End.module.css';
 import { Glyph } from './Glyph';
-import { formatMinutes, formatPercent, formatRange, formatTime } from './labels';
+import { formatGap, formatMinutes, formatPercent, formatRange, formatTime } from './labels';
 import { Pips } from './Pips';
 import { RoundChart } from './RoundChart';
-import { inTen, MOVES, plural } from './words';
-
-const gap = (ms: number) =>
-  ms < 90_000
-    ? plural(Math.max(1, Math.round(ms / 1000)), 'second')
-    : plural(Math.round(ms / 60_000), 'minute');
+import { inTen, MOVES } from './words';
 
 /** A guess this close to the player's time counts as a hit. */
 const CLOSE = 0.06;
@@ -36,8 +31,8 @@ function outcome(record: GameRecord): { title: string; won: boolean } {
     return { title: 'Doku knew your time', won: false };
   if (Math.abs(lead) < 1000) return { title: 'You finished together', won: false };
   return lead > 0
-    ? { title: `You beat Doku by ${gap(lead)}`, won: true }
-    : { title: `Doku beat you by ${gap(-lead)}`, won: false };
+    ? { title: `You beat Doku by ${formatGap(lead)}`, won: true }
+    : { title: `Doku beat you by ${formatGap(-lead)}`, won: false };
 }
 
 /** Its words before the cards turn over. */

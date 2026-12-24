@@ -13,6 +13,7 @@ import { roundsOf } from '../predict/rounds';
 import type { Round } from '../predict/rounds';
 import { Glyph } from './Glyph';
 import styles from './Home.module.css';
+import { ScoreTiles } from './Score';
 import { formatMinutes, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
 import { Guess, Slip } from './Slip';
 import { plural } from './words';
@@ -285,11 +286,7 @@ function Score({ rounds }: { rounds: readonly Round[] }) {
         : `You beat its time in ${won} of ${rounds.length} rounds`;
   return (
     <a href="#profile" className={styles.score}>
-      <span aria-hidden="true">
-        {rounds.slice(-8).map(({ game, won }) => (
-          <i key={game.id} className={won ? styles.won : undefined} />
-        ))}
-      </span>
+      <ScoreTiles rounds={rounds} />
       {text}
     </a>
   );

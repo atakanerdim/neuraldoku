@@ -2,6 +2,7 @@ import type { Level } from '../engine/difficulty';
 import { colOf, rowOf } from '../engine/grid';
 import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
+import { plural } from './words';
 
 export const LEVEL_NAMES: Record<Level, string> = {
   easy: 'Easy',
@@ -77,6 +78,12 @@ export function formatMinutes(ms: number): string {
 export function formatRange(low: number, high: number): string {
   if (low === 0) return `under ${formatMinutes(high)}`;
   return `${high < 3_600_000 ? low / 60_000 : formatMinutes(low)} to ${formatMinutes(high)}`;
+}
+
+/** A lead, in one unit: "40 seconds", "3 minutes". */
+export function formatGap(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 90 ? plural(seconds, 'second') : plural(Math.round(seconds / 60), 'minute');
 }
 
 export function formatTime(ms: number): string {

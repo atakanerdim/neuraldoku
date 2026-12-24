@@ -8,6 +8,7 @@ type Move = {
   name: string;
   /** With its article, inside a sentence. */
   one: string;
+  many: string;
   what: string;
 };
 
@@ -15,51 +16,61 @@ export const MOVES: Record<Technique, Move> = {
   'hidden-single': {
     name: 'Only spot',
     one: 'an only spot',
+    many: 'only spots',
     what: 'A digit has just one spot left in a box, a row or a column.',
   },
   'naked-single': {
     name: 'Only digit',
     one: 'an only digit',
+    many: 'only digits',
     what: 'Everything around a cell rules out eight digits. One is left.',
   },
   'locked-candidates': {
     name: 'Box meets line',
     one: 'a box-meets-line move',
+    many: 'box-meets-line moves',
     what: 'In one box, a digit can only sit on one line. So the rest of that line cannot have it.',
   },
   'naked-pair': {
     name: 'Twin cells',
-    one: 'a twin-cells move',
+    one: 'a twin-cell move',
+    many: 'twin cells',
     what: 'Two cells share the same two digits. No other cell nearby can use them.',
   },
   'hidden-pair': {
     name: 'Twin digits',
-    one: 'a twin-digits move',
+    one: 'a twin-digit move',
+    many: 'twin digits',
     what: 'Two digits fit in only two cells. Nothing else can go there.',
   },
   'naked-triple': {
     name: 'Three cells',
-    one: 'a three-cells move',
+    one: 'a three-cell move',
+    many: 'three-cell moves',
     what: 'Three cells share three digits. No other cell nearby can use them.',
   },
   'hidden-triple': {
     name: 'Three digits',
-    one: 'a three-digits move',
+    one: 'a three-digit move',
+    many: 'three-digit moves',
     what: 'Three digits fit in only three cells. Nothing else can go there.',
   },
   'x-wing': {
     name: 'Rectangle',
     one: 'a rectangle',
+    many: 'rectangles',
     what: 'A digit makes a rectangle across two rows and two columns.',
   },
   'xy-wing': {
     name: 'Hinge',
     one: 'a hinge',
+    many: 'hinges',
     what: 'One cell links two others. Whichever way it goes, a digit falls away.',
   },
   swordfish: {
     name: 'Triple rectangle',
     one: 'a triple rectangle',
+    many: 'triple rectangles',
     what: 'The rectangle idea, stretched over three rows and three columns.',
   },
 };
