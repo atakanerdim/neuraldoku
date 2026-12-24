@@ -13,6 +13,12 @@ const TOP = 10;
 const BOTTOM = 26;
 const USUAL_WIDTH = 480;
 
+/** The next number that is easy to read and to halve: 1.7 becomes 2. */
+function roundUp(value: number): number {
+  const power = 10 ** Math.floor(Math.log10(value));
+  return power * [1, 1.5, 2, 3, 4, 6, 8, 10].find((n) => n * power >= value)!;
+}
+
 type Twin = {
   label: string;
   history: readonly EpochRecord[];
@@ -31,7 +37,8 @@ export function LossChart({
   const width = (size.width || USUAL_WIDTH) - LEFT - RIGHT;
   const latest = history.length - 1;
   const epoch = asked ?? latest;
-  const top = 1.15 * Math.max(history[0]!.trainLoss, twin?.history[0]?.trainLoss ?? 0, 0.1);
+  const starts = [history[0]!.trainLoss, twin?.history[0]?.trainLoss ?? 0, 0.1];
+  const top = roundUp(1.05 * Math.max(...starts));
   // Most of it happens in the first few passes, so they get most of the room.
   const x = (e: number) => (Math.log1p(e) / Math.log1p(MAX_EPOCHS)) * width;
   // Under a narrow chart some of the labels would run into their neighbors.
@@ -95,7 +102,7 @@ export function LossChart({
             <g key={share}>
               <line x2={width} y1={y(share * top)} y2={y(share * top)} className={styles.grid} />
               <text x={-8} y={y(share * top) + 5} textAnchor="end">
-                {formatNumber(Number((share * top).toPrecision(2)))}
+                {formatNumber(share * top)}
               </text>
             </g>
           ))}

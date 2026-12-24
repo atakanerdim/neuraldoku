@@ -15,6 +15,13 @@
   min-width: min(15rem, 100%);
 }
 
+/* On a phone, as wide as in the other rooms. */
+@media (max-width: 29.99rem) {
+  .start > button {
+    flex-basis: 100%;
+  }
+}
+
 /* The sentence at the end is longer; what stands below does not jump. */
 .start > p {
   flex: 1 1 20rem;
