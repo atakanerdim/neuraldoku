@@ -126,7 +126,7 @@ function Frame({ name, mood, verdict, children, ...board }: FrameProps) {
         <Badge who={board.who} {...(mood && { mood })} />
       </span>
       <div className={styles.text}>
-        <h3>{name}</h3>
+        <h2>{name}</h2>
         {verdict && <p className={styles.verdict}>{verdict}</p>}
         <p className={styles.way}>{children}</p>
       </div>

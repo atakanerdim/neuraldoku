@@ -1,0 +1,41 @@
+/** What several of the browser tests do or ask. */
+import type { Page } from '@playwright/test';
+import { solveUnique } from '../src/engine/solver';
+
+/** Collects everything that goes wrong on the page from now on. */
+export function errorsOf(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  return errors;
+}
+
+/** By how many pixels the page is wider than the screen. */
+export const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Opens a hint, reads it to its end and places its digit. */
+export async function placeWithHint(page: Page) {
+  const next = page.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  while (await next.isVisible()) await next.click();
+  await page.getByRole('button', { name: /^Place \d$/ }).click();
+}
+
+/** Fills the board with the keyboard alone until `rest` cells are empty. */
+export async function fillByKeyboard(page: Page, rest = 0) {
+  const cells = page.getByRole('gridcell');
+  const digits = (await cells.allTextContents()).map((text) => Number(text));
+  const solution = solveUnique(digits)!;
+  let left = digits.filter((digit) => digit === 0).length;
+  await cells.first().click();
+  for (let cell = 0; cell < digits.length && left > rest; cell++) {
+    if (digits[cell] === 0) {
+      await page.keyboard.press(`Digit${solution[cell]}`);
+      left--;
+    }
+    // At the end of a row the arrow leads back to its start.
+    await page.keyboard.press('ArrowRight');
+    if (cell % 9 === 8) await page.keyboard.press('ArrowDown');
+  }
+}

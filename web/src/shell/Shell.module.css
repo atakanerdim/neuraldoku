@@ -74,7 +74,16 @@
   outline-color: var(--dark);
 }
 
+/* What gets the focus must not end up under that bar. */
+:root:has(.tabs) {
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 47.5rem) {
+  :root:has(.tabs) {
+    scroll-padding-bottom: 0;
+  }
+
   .shell {
     padding-bottom: 3rem;
   }

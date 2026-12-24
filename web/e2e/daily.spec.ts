@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { fillByKeyboard, overflow, placeWithHint } from './helpers';
 
 /** Midnight UTC on 21 December: already Monday morning in Tokyo, still Sunday in Los Angeles. */
 const NOW = new Date('2026-12-21T00:30:00Z');
@@ -31,24 +32,20 @@ test('a solved daily puzzle gives a card to save and to copy', async ({ browser 
   });
   const page = await context.newPage();
   await openDaily(page);
-  const place = page.getByRole('button', { name: /^Place \d$/ });
-  const next = page.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
+  await placeWithHint(page);
+  await fillByKeyboard(page);
   const card = page.getByRole('img', { name: /daily puzzle, 21 December 2026/ });
-  while (!(await page.getByRole('heading', { name: 'Solved' }).isVisible())) {
-    await page.getByRole('button', { name: 'Hint', exact: true }).click();
-    while (await next.isVisible()) await next.click();
-    await place.click();
-  }
   await expect(card).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
+  expect(await overflow(page)).toBe(0);
 
   await page.getByRole('button', { name: 'Copy as text' }).click();
   await expect(page.getByText('Copied.')).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toMatch(/^Neuraldoku, daily puzzle, 21 December 2026\nEasy: /);
+  expect(text).toMatch(
+    /^Neuraldoku, daily puzzle, 21 December 2026, easy\nI beat Doku by .+\. .+, 1 hint, 0 mistakes\./,
+  );
+  // The way back to the game, for whoever reads it.
+  expect(text).toMatch(/\nhttps?:\/\/\S+$/);
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save image' }).click();
@@ -59,6 +56,6 @@ test('a solved daily puzzle gives a card to save and to copy', async ({ browser 
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
 
   await page.getByRole('link', { name: 'Neuraldoku' }).click();
-  await page.getByRole('button', { name: /^Daily.*solved/ }).click();
+  await page.getByRole('button', { name: /^Daily.*Solved/ }).click();
   await expect(card).toBeVisible();
 });

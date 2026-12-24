@@ -10,6 +10,8 @@ import { memoryStore } from './game/storage';
 import type { GameStore } from './game/storage';
 import { FakeWorker } from './solver/fakeWorker';
 import { NETWORK_ID } from './solver/network';
+import { formatMinutes, formatTime } from './ui/labels';
+import { MOVES } from './ui/words';
 
 let store: GameStore;
 
@@ -41,36 +43,42 @@ async function solveByKeyboard() {
   });
 }
 
+/** The title of the end screen; nobody in these tests is slower than the forecast. */
+const endOfRound = () => screen.findByRole('heading', { name: /^You beat Doku by/ });
+const part = (name: string | RegExp) => screen.getByRole('region', { name });
+
 test('a game played entirely by keyboard ends on the result screen', async () => {
   await open();
   await startEasy();
   await solveByKeyboard();
 
-  expect(screen.getByRole('heading', { name: 'Solved' })).toBeInTheDocument();
+  expect(await endOfRound()).toHaveFocus();
   expect((await store.all())[0]!.events.at(-1)?.type).toBe('complete');
 });
 
-test('a game shows a forecast of its time, and afterwards whether it was right', async () => {
+test('Doku guesses the time of every game, and learns from how long it took', async () => {
   await open();
-  const { forecast } = await startEasy();
+  const { forecast, puzzle } = await startEasy();
   expect(forecast).toMatchObject({ games: 0, sameLevel: 0 });
-  const note = () => screen.getByText(/^Forecast/);
-  expect(note()).toHaveTextContent(`about ${forecast!.expected / 60_000} min, likely`);
-  expect(note()).toHaveTextContent('It does not know you yet.');
+  const left = [...puzzle.givens].filter((given) => given === '.').length;
+  const clock = formatTime(forecast!.expected);
+  expect(screen.getByText(`I say ${formatMinutes(forecast!.expected)}.`)).toBeInTheDocument();
+  expect(part('You and Doku')).toHaveTextContent(`Doku0 of ${left}${clock}`);
   await solveByKeyboard();
 
-  const result = screen.getByRole('region', { name: 'Time forecast' });
-  expect(result).toHaveTextContent('The time forecast was wrong: you were faster');
-  expect(result).toHaveTextContent('it guessed for a new player');
-  const again = screen.getByRole('button', { name: 'New easy game' });
-  expect(again).toHaveFocus();
-
-  fireEvent.click(again);
-  await waitFor(() => expect(note()).toHaveTextContent(/^Forecast for you/));
+  await endOfRound();
+  expect(
+    screen.getByRole('img', { name: /^Digits over time\. You had all \d+ after 00:0\d; Doku/ }),
+  ).toHaveAccessibleName(new RegExp(`Doku’s time was ${clock}\\.$`));
+  // The next round is on the same page, and it has learned from this one.
+  const slip = part('Round 2');
+  await waitFor(() => expect(slip).toHaveTextContent('is my guess for you.'));
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 2' }));
+  await screen.findByRole('grid');
   const next = (await store.all()).at(-1)!.forecast!;
-  expect(next).toMatchObject({ games: 1, sameLevel: 1 });
+  expect(next.games).toBe(1);
   expect(next.expected).toBeLessThan(forecast!.expected);
-});
+}, 30_000);
 
 test('focus goes to the board when the control in use disappears', async () => {
   await open();
@@ -84,7 +92,7 @@ test('focus goes to the board when the control in use disappears', async () => {
   await screen.findByRole('grid');
   onBoard();
   press('Pause');
-  press('Resume');
+  press('Go on');
   onBoard();
 
   press('Hint');
@@ -104,8 +112,8 @@ test('every screen has its own page title', async () => {
   await open();
   expect(document.title).toBe('Neuraldoku');
   for (const [hash, title] of [
-    ['#records', 'Records – Neuraldoku'],
-    ['#profile', 'Profile – Neuraldoku'],
+    ['#records', 'Your games – Neuraldoku'],
+    ['#profile', 'You – Neuraldoku'],
     ['', 'Neuraldoku'],
   ] as const) {
     window.location.hash = hash;
@@ -193,10 +201,10 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
   const cell = puzzle.givens.indexOf('.');
   // Remount the screen so that its clock runs on fake time.
   window.location.hash = '#records';
-  await screen.findByRole('table');
+  await screen.findByRole('heading', { name: 'Your games' });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
   window.location.hash = '#game';
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
 
   wait(10);
   expect(offer()).toBeNull();
@@ -230,14 +238,14 @@ test('a digit placed after an offer does not bring the offer straight back', asy
   const offer = () => screen.queryByRole('region', { name: 'Hint offer' });
   const wait = (seconds: number) => act(() => void vi.advanceTimersByTime(seconds * 1000));
   window.location.hash = '#records';
-  await screen.findByRole('table');
+  await screen.findByRole('heading', { name: 'Your games' });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
   window.location.hash = '#game';
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
   // Pausing mid-second puts the once-a-second check out of step with the game's own seconds.
   wait(0.5);
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Resume' })[0]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
 
   wait(200);
   expect(offer()).toBeInTheDocument();
@@ -258,7 +266,7 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   window.location.hash = '';
 
   await open();
-  expect(screen.getByRole('region', { name: 'Current game' })).toBeInTheDocument();
+  expect(within(part('Your game is waiting')).getByRole('button', { name: 'Go on' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: /^Easy(?!\+)/ }));
   expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Leave it and start' }));
@@ -269,86 +277,101 @@ test('an unfinished game survives a reload; a new game marks it unfinished', asy
   expect(current!.events).toEqual([]);
 });
 
-test('records are listed, and deleted after confirmation', async () => {
+test('games are listed, and deleted after confirmation', async () => {
   await open();
   await startEasy();
   window.location.hash = '#records';
-  expect(await screen.findByRole('cell', { name: 'Easy' })).toBeInTheDocument();
-  const remove = screen.getByRole('button', { name: 'Delete records' });
+  const game = await screen.findByRole('listitem');
+  expect(game).toHaveTextContent(/^Easy.*Still open00:00, no mistakes$/);
+  const remove = screen.getByRole('button', { name: 'Delete all games' });
   remove.focus();
   fireEvent.click(remove);
   expect(await store.all()).toHaveLength(1);
   // The question neither drops keyboard focus nor puts it on the button that deletes.
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-  fireEvent.click(screen.getByRole('button', { name: 'Permanently delete 1 record' }));
-  await waitFor(() => expect(screen.getByText(/No records yet/)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 game for good' }));
+  expect(await screen.findByText(/There are no games yet/)).toBeInTheDocument();
   expect(await store.all()).toEqual([]);
 });
 
-test('"Pick for me" lets the model choose; the basis is recorded and shown', async () => {
+test('the model picks the round, says why, and plays by how hard it should be', async () => {
+  const puzzle = generate('easy', 7);
+  const played = newRecord(puzzle, { id: 'old', player: 'me', startedAt: new Date(0) });
+  const cell = puzzle.givens.indexOf(0);
+  const place = { type: 'place', cell, digit: puzzle.solution[cell]!, correct: true } as const;
+  await store.save({
+    ...played,
+    events: [
+      { t: 5000, ...place, technique: 'hidden-single' },
+      { t: 6000, type: 'abandon' },
+    ],
+  });
   await open();
-  fireEvent.change(screen.getByRole('slider', { name: /Target success/ }), {
-    target: { value: '0.9' },
-  });
-  expect(screen.getByText('Target success: 90%')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Pick for me' }));
-  await screen.findByRole('grid', {}, { timeout: 20_000 });
+  const slip = part('Round 1');
+  expect(within(slip).getByRole('radio', { name: /^Kind/ })).toBeChecked();
+  await waitFor(() => expect(slip).toHaveTextContent('The trickiest move in it is'));
+  fireEvent.click(within(slip).getByRole('radio', { name: /^Mean/ }));
+  expect(slip).toHaveTextContent('Let me think');
+  await waitFor(() => expect(slip).toHaveTextContent('The trickiest move in it is'));
+  const shown = slip.textContent;
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
 
-  const { puzzle, choice } = (await store.all())[0]!;
-  expect(puzzle.level).toBe('easy');
-  expect(choice).toMatchObject({ model: 'vote', target: 0.9, technique: 'hidden-single' });
-  expect(choice!.chance).toBeCloseTo(0.9, 10);
-
-  [...puzzle.givens].forEach((given, cell) => {
-    if (given !== '.') return;
-    fireEvent.click(cells()[cell]!);
-    key(`Digit${puzzle.solution[cell]}`);
-  });
-  expect(screen.getByText(/Hardest technique for you.*Hidden single/)).toHaveTextContent('90%');
-  expect(screen.getByRole('button', { name: 'Pick another for me' })).toHaveClass('primary');
+  // The puzzle on the slip is the one that is played, and the record keeps why it was picked.
+  const { choice, forecast } = (await store.all()).at(-1)!;
+  expect(choice).toMatchObject({ model: 'vote', target: 0.5 });
+  expect(shown).toContain(formatMinutes(forecast!.expected));
+  expect(shown).toContain(MOVES[choice!.technique].one);
 }, 30_000);
 
-test('the fifth "Pick for me" game tries a technique the player has not met, and says so', async () => {
+test('every fifth round tries a move the player has not met, and says so', async () => {
   const choice = { model: 'elo', target: 0.85, technique: 'hidden-single', chance: 0.9 } as const;
+  const puzzle = generate('easy', 0);
+  const cell = puzzle.givens.indexOf(0);
   for (let game = 0; game < 4; game++) {
-    const puzzle = generate('easy', game);
     const about = { id: `${game}`, player: 'me', startedAt: new Date(game), choice };
-    await store.save({ ...newRecord(puzzle, about), events: [{ t: 0, type: 'abandon' }] });
+    const place = { cell, digit: puzzle.solution[cell]!, correct: true } as const;
+    await store.save({
+      ...newRecord(puzzle, about),
+      events: [
+        { t: 5000, type: 'place', ...place, technique: 'naked-single' },
+        { t: 6000, type: 'abandon' },
+      ],
+    });
   }
   await open();
-  fireEvent.click(screen.getByRole('button', { name: 'Pick for me' }));
-  await screen.findByRole('grid', {}, { timeout: 20_000 });
+  const slip = part('Round 1');
+  await waitFor(() => expect(slip).toHaveTextContent('to see you try something new'));
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
 
   const { trying } = (await store.all()).at(-1)!.choice!;
   expect(trying).toContain('hidden-single');
-  expect(screen.getByText(/^New to you in this puzzle/)).toHaveTextContent('Hidden single');
-  await solveByKeyboard();
-  expect(screen.getByText(/picked to try something new to you: Hidden single/)).toBeInTheDocument();
+  expect(screen.getByText(/^New to you in here/)).toHaveTextContent(MOVES['hidden-single'].one);
 }, 30_000);
 
-test('a race shows the ghost, keeps its game apart and ends with the outcome', async () => {
+test('in a race Doku plays the same puzzle, and the end says who was faster', async () => {
   await open();
-  fireEvent.click(screen.getByRole('button', { name: /^Race a ghost/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Race Doku/ }));
   await screen.findByRole('grid', undefined, { timeout: 20_000 });
   const { puzzle, race, choice } = (await store.all())[0]!;
   expect(race!.ghost.at(-1)!.type).toBe('complete');
   expect(race).toMatchObject({ slowness: 2, moves: 0 });
   expect(choice).toBeDefined();
 
-  const strip = screen.getByRole('region', { name: 'Race' });
+  const lanes = part('You and Doku');
   const empty = [...puzzle.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
-  expect(strip).toHaveTextContent(`You0 of ${empty.length}Ghost0 of ${empty.length}`);
+  expect(lanes).toHaveTextContent(`You0 of ${empty.length}00:00Doku0 of ${empty.length}`);
   for (const cell of empty) {
     fireEvent.click(cells()[cell]!);
     key(`Digit${puzzle.solution[cell]}`);
-    if (cell === empty[0]) expect(strip).toHaveTextContent(`You1 of ${empty.length}`);
+    if (cell === empty[0]) {
+      expect(lanes).toHaveTextContent(`You1 of ${empty.length}`);
+      expect(lanes).toHaveTextContent('You are 1 digit ahead');
+    }
   }
-
-  const result = screen.getByRole('region', { name: 'Race result' });
-  expect(result).toHaveTextContent(/You beat the ghost by/);
-  expect(result).toHaveTextContent('The ghost is a model, not a person');
-  expect(result).toHaveTextContent('no games of yours to go by');
-  expect(screen.getByRole('button', { name: 'Race again' })).toBeInTheDocument();
+  await endOfRound();
+  expect(screen.getByText(/^Doku, done at \d\d:\d\d$/)).toBeInTheDocument();
 }, 30_000);
 
 test('the daily puzzle is logged with its date, ends in a card and is played once', async () => {
@@ -363,21 +386,20 @@ test('the daily puzzle is logged with its date, ends in a card and is played onc
   // Going home and choosing it again goes on with the same game, without asking about leaving it.
   window.location.hash = '';
   fireEvent.click(await screen.findByRole('button', { name: /^Daily/ }));
-  fireEvent.click((await screen.findAllByRole('button', { name: 'Resume' }))[0]!);
-  [...puzzle.givens].forEach((given, cell) => {
-    if (given !== '.') return;
-    fireEvent.click(cells()[cell]!);
-    key(`Digit${puzzle.solution[cell]}`);
-  });
-  expect(await screen.findByRole('img', { name: /daily puzzle/ })).toBeInTheDocument();
+  await screen.findByRole('grid');
+  await solveByKeyboard();
+  await endOfRound();
+  expect(await screen.findByRole('img', { name: /^Neuraldoku, daily puzzle/ })).toBeInTheDocument();
 
   window.location.hash = '';
-  fireEvent.click(await screen.findByRole('button', { name: /^Daily.*solved/ }));
-  expect(await screen.findByRole('heading', { name: 'Daily puzzle' })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: /^Daily.*Solved/ }));
+  expect(
+    await screen.findByRole('heading', { name: 'Today’s puzzle is solved' }),
+  ).toBeInTheDocument();
   // jsdom has no clipboard, so the text is offered for copying by hand.
   fireEvent.click(await screen.findByRole('button', { name: 'Copy as text' }));
   expect(await screen.findByRole<HTMLTextAreaElement>('textbox')).toHaveTextContent(
-    /0 hints, 0 mistakes/,
+    /I beat Doku by \d+/,
   );
   expect(await store.all()).toHaveLength(1);
 }, 30_000);
@@ -386,8 +408,8 @@ test('a puzzle that broke the network becomes a game, and its record says so', a
   vi.stubGlobal('Worker', FakeWorker);
   window.location.hash = '#break';
   await open();
-  expect(screen.getByRole('link', { name: 'Solver' })).toHaveAttribute('aria-current', 'page');
-  fireEvent.click(await screen.findByRole('button', { name: 'Ask the network' }));
+  expect(screen.getByRole('link', { name: 'Lab' })).toHaveAttribute('aria-current', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask Doku' }));
   const { givens } = FakeWorker.last.requests[0]!;
   FakeWorker.last.answer(
     givens.map((digit) => digit || 1),
@@ -402,4 +424,15 @@ test('a puzzle that broke the network becomes a game, and its record says so', a
   const [record] = await store.all();
   expect(record!.broke).toBe(NETWORK_ID);
   expect(record!.events[0]).toMatchObject({ type: 'place', correct: true });
+});
+
+test('someone who never played learns the rules first, and goes on to an easy game', async () => {
+  await open();
+  const lesson = screen.getByRole('link', { name: /^Never played sudoku/ });
+  expect(lesson).toHaveAttribute('href', '#learn');
+  window.location.hash = '#learn';
+  expect(await screen.findByRole('group', { name: 'Digits' })).toBeInTheDocument();
+  expect(document.title).toBe('Sudoku in a minute – Neuraldoku');
+  // The lesson is no game: nothing about the player is learned from it.
+  expect(await store.all()).toEqual([]);
 });

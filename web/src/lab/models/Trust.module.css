@@ -95,6 +95,17 @@
   font-size: 0.96875rem;
 }
 
+@media (max-width: 22.5rem) {
+  .now li {
+    grid-template-columns: auto;
+    gap: 0.25rem;
+  }
+
+  .now svg {
+    width: 2rem;
+  }
+}
+
 @media (min-width: 47.5rem) {
   .sheet {
     padding: 1.25rem 1.5rem;

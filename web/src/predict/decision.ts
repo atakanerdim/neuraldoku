@@ -28,11 +28,11 @@ export function chancesFor(
   ) as Chances;
 }
 
-/** One in this many “Pick for me” games tries a technique the player has not met. */
+/** One in this many rounds tries a technique the player has not met. */
 const TRY_NEW_EVERY = 5;
 
 /**
- * The techniques the next “Pick for me” game may try: those without a single attempt, if it is
+ * The techniques the next round may try: those without a single attempt, if it is
  * time for one. The model learns only from what the player meets, and the puzzles closest to the
  * target rarely hold anything new (technical report, section 6).
  */

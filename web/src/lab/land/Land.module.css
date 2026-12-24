@@ -109,6 +109,7 @@
 
 .desk {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-content: start;
   padding: 1.125rem;
@@ -145,6 +146,7 @@
   font-size: 0.9375rem;
   font-weight: 400;
   text-align: right;
+  white-space: normal;
 }
 
 .spots tbody th {
