@@ -114,6 +114,10 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   gives more weight to those that predicted your moves well. On simulated players the vote predicts
   better than Elo alone when Elo's assumption is wrong. When it is right, the vote loses almost
   nothing, and there is a proven limit to how much it can lose.
+- **Real people, another subject.** Nobody's games have been collected yet, so the same models were tested
+  on 2,000 school pupils answering maths questions. The network predicts them best, once it has about
+  40 pupils to learn from. Without it, the vote comes first, just ahead of Elo. Maths is not sudoku, so
+  this is a hint and not proof.
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
@@ -180,4 +184,5 @@ changing or distributing the code needs written permission. The full terms are i
 [LICENSE.md](LICENSE.md).
 
 The puzzles with human solving times in [`ml/data/cloud-sudoku`](ml/data/cloud-sudoku) come from
-another project and stay in the public domain (CC0).
+another project and stay in the public domain (CC0). The answers of school pupils (XES3G5M, MIT license)
+are not in this repository; [a script](ml/data/xes3g5m) fetches them.

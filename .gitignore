@@ -22,3 +22,8 @@ __pycache__/
 # Records of real players must never enter this repository.
 ml/records/
 neuraldoku-records*.json
+
+# Downloaded datasets; each folder has a README and a download script.
+ml/data/xes3g5m/*.csv
+ml/data/xes3g5m/*.json
+ml/data/xes3g5m/*.tar.gz

@@ -22,6 +22,8 @@ from torch.nn.utils.rnn import pad_sequence
 from sudoku_ml.data import Attempt, History, Question
 
 VALIDATION_SHARE = 0.15
+VALIDATION_BATCH = 50
+"""Players whose loss is worked out at once. More take too much memory when histories are long."""
 
 
 class Network(nn.Module):
@@ -98,8 +100,7 @@ class DeepKnowledgeTracing:
                 nn.utils.clip_grad_norm_(network.parameters(), 1.0)
                 optimizer.step()
 
-            with torch.no_grad():
-                loss = self.loss(network, validation).item()
+            loss = self.validation_loss(network, validation)
             if loss < best_loss:
                 best_loss, epochs_without_progress = loss, 0
                 best_weights = copy.deepcopy(network.state_dict())
@@ -108,6 +109,15 @@ class DeepKnowledgeTracing:
                 if epochs_without_progress == self.patience:
                     break
         network.load_state_dict(best_weights)
+
+    def validation_loss(self, network: Network, histories: Sequence[History]) -> float:
+        total = 0.0
+        with torch.no_grad():
+            for start in range(0, len(histories), VALIDATION_BATCH):
+                batch = histories[start : start + VALIDATION_BATCH]
+                attempts = sum(len(history.attempts) for history in batch)
+                total += self.loss(network, batch).item() * attempts
+        return total / sum(len(history.attempts) for history in histories)
 
     def loss(self, network: Network, histories: Sequence[History]) -> Tensor:
         """Mean log loss per attempt; the same metric as in the evaluation."""
