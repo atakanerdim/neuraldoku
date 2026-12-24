@@ -143,6 +143,9 @@ test('one slip: all four take the same miss, and the one it moves most is named'
   click('One slip');
   expect(within(playground()).getByRole('radio', { name: 'All four' })).toBeChecked();
   expect(playground()).toHaveTextContent('It moves Goldfish the most: from 80% to 36%.');
+  // After many right ones in a row, one more is no news.
+  for (let i = 0; i < 30; i++) click('Next try: right');
+  expect(playground()).toHaveTextContent('was right. It hardly moves any of them.');
 });
 
 /** A row of the table: with the visitor's settings, and with the game's. */
