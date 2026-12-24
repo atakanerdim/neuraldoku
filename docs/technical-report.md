@@ -461,6 +461,57 @@ that the formula helps:
   alone on every kind. But as a fourth member it gains only 0.0002 on mixed players, probably
   because the Markov chain in the vote already remembers the last outcome.
 
+### Does the game keep learning after many games?
+
+Elo's steps shrink with every move and never stop shrinking. That suits a player who stays the same. But
+people get better, or come back rusty. So simulated players played 80 games and changed at once in all
+techniques after 2,000 moves, about 40 games, by as much as players typically differ from each other.
+
+**The game follows such a change slowly.** The vote was measured with the parameters the game starts from.
+When a player gets better, it is 11.5 points off on advanced moves in the next 1,000 moves, up from
+7.4 before, and still 7.4 in the 1,000 after that.
+
+Several remedies were tried. Elo's steps can stop shrinking at a *smallest step*. Its count of moves,
+which shrinks the steps, can *fade*. The weights of the vote can *recover* toward their start. The short
+formula can join as a fourth member. Or Elo *notices* when the surprises of the last 100 or 300 moves
+lean one way by more than 3 or 4 standard deviations, and then takes larger steps again. Each was
+compared with the vote of today, first by its error in the 1,000 moves after the change:
+
+| Remedy | Round | Error, better players | Error, rusty players | Cost for steady players, log loss (95% interval) | Cheap enough for all |
+|---|---|---|---|---|---|
+| Smallest step 0.03 | first | −30% | −30% | +0.0010 (+0.0008 to +0.0011) | no |
+| Smallest step 0.06 | first | −38% | −35% | +0.0024 (+0.0021 to +0.0026) | no |
+| Smallest step 0.12 | first | −44% | −36% | +0.0053 (+0.0048 to +0.0059) | no |
+| Fading 0.5% | first | −33% | −32% | +0.0013 (+0.0011 to +0.0015) | no |
+| Fading 1% | first | −39% | −35% | +0.0027 (+0.0024 to +0.0030) | no |
+| Fading 2% | first | −44% | −36% | +0.0051 (+0.0046 to +0.0057) | no |
+| Recovery 0.1% | first | −11% | +2% | +0.0001 (+0.0001 to +0.0001) | yes |
+| Recovery 1% | first | −17% | +3% | +0.0008 (+0.0007 to +0.0009) | no |
+| Formula | first | −0% | +1% | +0.0000 (+0.0000 to +0.0000) | yes |
+| Smallest step 0.06, recovery 0.1% | first | −39% | −34% | +0.0025 (+0.0022 to +0.0028) | no |
+| Smallest step 0.02 | second | −24% | −25% | +0.0005 (+0.0004 to +0.0006) | yes |
+| Fading 0.2% | second | −21% | −23% | +0.0003 (+0.0002 to +0.0004) | yes |
+| Notices at 3, last 100 | second | −18% | −31% | +0.0002 (+0.0001 to +0.0002) | yes |
+| Notices at 4, last 100 | second | −5% | −28% | +0.0000 (+0.0000 to +0.0000) | yes |
+| Notices at 3, last 300 | second | −23% | −27% | +0.0000 (−0.0000 to +0.0000) | yes |
+| Notices at 4, last 300 | second | −13% | −24% | +0.0000 (+0.0000 to +0.0000) | yes |
+
+The rule was written down before the first round. A remedy may cost no kind of player without a
+sudden change 0.001 per move, Markov, BKT, mixed and slowly learning players included. The best of those,
+measured again on new players, has to cut the error for better players by a third. The second round, with
+the same rule, was planned after seeing the first.
+
+- **No remedy passes, so the game stays as it is.** The remedies that cut the error by a third are too
+  restless about players who do not change. That is a real trade-off: the same surprise can be a
+  change or bad luck.
+- **A smallest step of 0.02 comes close, and is the one to look at again.** On new players it cut the
+  error by 25% for better players and by 26% for rusty ones. It costs steady players 0.0004 per move,
+  and those who learn slowly gain 0.0051. On the answers of the 2,000 pupils it changes
+  nothing. The bar of a third was a guess, not a measured need.
+- **The weights of the vote are not the problem.** Letting them recover helps better players a little and
+  rusty ones not at all.
+- How often and how much real players change is not known. Records over some weeks can show it.
+
 ### What this does not show
 
 None of this shows which model fits people who play sudoku. The simulated players follow rules that we
@@ -1011,6 +1062,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   will differ less clearly from one model to the next, and then more of them are needed.
 - The vote's starting weights were chosen by hand. On other simulated players, starting weights closer
   to equal gained a little more where Elo is wrong and lost a little more where it is right.
+- The game is slow to follow a player who changes after many games (section 4). No remedy tried so far
+  passed the rule for adopting one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
@@ -1029,6 +1082,7 @@ uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.starting_values --output reports/starting-values.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
 uv run python -m sudoku_ml.formula_study --output reports/formula.json
+uv run python -m sudoku_ml.long_run_study --output reports/long-run.json
 uv run python data/xes3g5m/download.py
 uv run python -m sudoku_ml.real_students --output reports/real-students.json
 uv run python -m sudoku_ml.network_lead --output reports/network-lead.json

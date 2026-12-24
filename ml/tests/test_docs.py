@@ -282,6 +282,32 @@ def formula_rows() -> list[str]:
     return rows
 
 
+def remedy_rows() -> list[str]:
+    """Ways to keep learning after many games: what they gain after a change, and what they cost."""
+    rows = []
+    for name, round_ in load("long-run.json")["rounds"].items():
+        for remedy, kinds in round_["choosing"].items():
+            if remedy == "today":
+                continue
+            better, rusty = (
+                kinds[kind]["windows"]["first 1,000 after"]["error_vs_today"]["value"]
+                for kind in ("better", "rusty")
+            )
+            changes = " | ".join(
+                f"{100 * change:+.0f}%".replace("-", "\N{MINUS SIGN}") for change in (better, rusty)
+            )
+            costs = [
+                result["loss_vs_today"]["high"]
+                for kind, result in kinds.items()
+                if kind not in ("better", "rusty")
+            ]
+            allowed = "yes" if max(costs) < 0.001 else "no"
+            cost = signed(kinds["elo"]["loss_vs_today"], 1, ".4f")
+            label = remedy[0].upper() + remedy[1:]
+            rows.append(f"| {label} | {name} | {changes} | {cost} | {allowed} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -460,6 +486,36 @@ def test_formula_text_matches_the_report() -> None:
         ours = learned[kind]["log_loss"]["Vote of today"]["all_moves"]
         theirs = load("vote.json")["worlds"][kind]["log_loss"]["Weighted vote"]["all_moves"]
         assert ours == pytest.approx(theirs)
+
+
+def test_remedy_table_matches_the_report() -> None:
+    assert "\n".join(remedy_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_long_run_text_matches_the_report() -> None:
+    first, second = load("long-run.json")["rounds"].values()
+    assert (first["chosen"], second["chosen"]) == ("recovery 0.1%", "smallest step 0.02")
+    for round_ in (first, second):
+        assert round_["passes"] == {
+            "1 after the change": False,
+            "2 costs nothing": True,
+            "3 on pupils": True,
+        }
+    final = second["final"]
+    today, ours = (final[name]["better"]["windows"] for name in ("today", second["chosen"]))
+    soon, later = "first 1,000 after", "next 1,000"
+    rusty = final[second["chosen"]]["rusty"]["windows"][soon]["error_vs_today"]["value"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"is {100 * today[soon]['error']:.1f} points off on advanced moves "
+        f"in the next 1,000 moves, up from {100 * today['before']['error']:.1f}",
+        f"and still {100 * today[later]['error']:.1f} in the 1,000 after that",
+        f"by {-100 * ours[soon]['error_vs_today']['value']:.0f}% for better players and by "
+        f"{-100 * rusty:.0f}% for rusty ones",
+        f"costs steady players {final[second['chosen']]['elo']['loss_vs_today']['value']:.4f} per",
+        f"learn slowly gain {-final[second['chosen']]['learning']['loss_vs_today']['value']:.4f}",
+    ):
+        assert phrase in text, phrase
 
 
 def test_solver_table_matches_the_report() -> None:
