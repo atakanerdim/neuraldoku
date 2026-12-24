@@ -58,11 +58,27 @@ export const codeOf = (error: unknown) =>
 const SESSION = 'neuraldoku-league-session';
 const TICKET = 'neuraldoku-league-ticket';
 
-export const isSignedIn = () => localStorage.getItem(SESSION) !== null;
+/** Some browsers are set to refuse any storage. */
+function kept(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function keep(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    throw new LeagueError('no_storage');
+  }
+}
+
+export const isSignedIn = () => hasLeague() && kept(SESSION) !== null;
 
 export async function ask<Answer = object>(route: string, body?: object): Promise<Answer> {
   const [method, path] = route.split(' ');
-  const session = localStorage.getItem(SESSION);
+  const session = kept(SESSION);
   let response: Response;
   try {
     response = await fetch(`${address()}${path}`, {
@@ -83,7 +99,7 @@ export async function ask<Answer = object>(route: string, body?: object): Promis
 /** Leaves the page for Google's. `consent`: the boxes; null for someone who has joined before. */
 export async function goToGoogle(consent: object | null) {
   const { ticket, url } = await ask<{ ticket: string; url: string }>('POST /sign-in', { consent });
-  localStorage.setItem(TICKET, ticket);
+  keep(TICKET, ticket);
   window.location.assign(url);
 }
 
@@ -92,10 +108,10 @@ let finishing: { code: string; done: Promise<void> } | null = null;
 /** The code works once, so asking twice about the same one gives the same answer. */
 export function finishSignIn(code: string): Promise<void> {
   if (finishing?.code !== code) {
-    const ticket = localStorage.getItem(TICKET);
-    localStorage.removeItem(TICKET);
+    const ticket = kept(TICKET);
+    if (ticket) localStorage.removeItem(TICKET);
     const done = ask<{ session: string }>('POST /sign-in/finish', { ticket, code }).then(
-      ({ session }) => localStorage.setItem(SESSION, session),
+      ({ session }) => keep(SESSION, session),
     );
     finishing = { code, done };
   }

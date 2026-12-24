@@ -2,6 +2,8 @@
 const SENTENCES: Record<string, string> = {
   offline: 'The league’s server cannot be reached. Check your connection and try again.',
   server_error: 'Something went wrong on the league’s server. Try again in a while.',
+  no_storage:
+    'This browser does not allow the site to save anything, so it cannot keep you signed in. Allow it in the browser’s settings and try again.',
   too_many_requests: 'That was a lot at once. Wait a minute and try again.',
   no_season: 'No season is on right now.',
   signed_out: 'You are signed out. Sign in again; your nickname and results are still there.',

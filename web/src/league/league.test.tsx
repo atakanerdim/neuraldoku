@@ -288,6 +288,16 @@ test('an ended session shows the page as a visitor sees it', async () => {
   expect(localStorage.getItem('neuraldoku-league-session')).toBeNull();
 });
 
+test('a browser that refuses storage shows the league and says why nobody can sign in', async () => {
+  const refuse = () => {
+    throw new DOMException('denied', 'SecurityError');
+  };
+  vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse, removeItem: refuse });
+  await open();
+  await press('I have joined before');
+  expect(await screen.findByRole('alert')).toHaveTextContent('does not allow the site to save');
+});
+
 test('leaving the league asks first and forgets the session', async () => {
   await openSignedIn();
   act(() => void (window.location.hash = '#league/you'));
