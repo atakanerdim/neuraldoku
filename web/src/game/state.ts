@@ -133,6 +133,19 @@ export function apply(previous: GameState, event: GameEvent): GameState {
 export const replay = (record: GameRecord): GameState =>
   record.events.reduce(apply, initialState(record));
 
+const isSolved = ({ events }: GameRecord) => events.some((e) => e.type === 'complete');
+
+/** Of two copies of one game, the one that got further; `a` if neither did. A solved one stays. */
+export function further(a: GameRecord, b: GameRecord): GameRecord {
+  if (isSolved(a) !== isSolved(b)) return isSolved(a) ? a : b;
+  return b.events.length > a.events.length ? b : a;
+}
+
+/** Has another window changed the game since `mine`? Not if `mine` begins with all of `kept`. */
+export const hasMovedOn = (kept: GameRecord, mine: GameRecord): boolean =>
+  further(kept, mine) === kept &&
+  kept.events.some((event, i) => JSON.stringify(event) !== JSON.stringify(mine.events[i]));
+
 /** The board without the player's wrong digits; the engine reasons only from this. */
 export const correctPart = ({ values, solution }: GameState): Grid =>
   values.map((d, c) => (d === solution[c] ? d : 0));

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { saveBreaks } from './break/breaks';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
@@ -10,7 +10,7 @@ import type { GameRecord } from './game/events';
 import { freshPuzzle, takeFromStock } from './game/newPuzzle';
 import { finishTime } from './game/race';
 import { GameSession, isFinished } from './game/session';
-import { newRecord } from './game/state';
+import { hasMovedOn, newRecord } from './game/state';
 import { fillStockSoon } from './game/stock';
 import type { GameStore } from './game/storage';
 import { chancesFor, loadTarget, saveTarget } from './predict/decision';
@@ -80,6 +80,11 @@ type Props = { store: GameStore; games: GameRecord[] };
 /** A puzzle to play, with what the models said about the player and it before the game. */
 type Deal = { puzzle: Puzzle; choice?: GameRecord['choice']; forecast?: Forecast | null };
 
+/** A game only ever gets longer. The same list again would have the next round picked again. */
+const isSame = (a: readonly GameRecord[], b: readonly GameRecord[]) =>
+  a.length === b.length &&
+  a.every(({ id, events }, i) => id === b[i]!.id && events.length === b[i]!.events.length);
+
 const never = () => () => undefined;
 
 export function App({ store, games }: Props) {
@@ -88,34 +93,81 @@ export function App({ store, games }: Props) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [starting, setStarting] = useState(false);
 
-  const save = (record: GameRecord) => {
-    store.save(record).catch(() => setSaveFailed(true));
-  };
+  /** Are there games that could not be read? */
+  const [unread, setUnread] = useState(false);
+
+  function open(game: GameRecord): GameSession {
+    const opened = new GameSession(game, (record) => {
+      store.save(record).then(
+        (kept) => {
+          setSaveFailed(false);
+          follow(opened, kept);
+        },
+        () => setSaveFailed(true),
+      );
+    });
+    return opened;
+  }
+  /** If the game went on in another window, it goes on from there in this one too. */
+  function follow(opened: GameSession, kept: GameRecord) {
+    if (hasMovedOn(kept, opened.record))
+      setSession((current) => (current === opened ? open(kept) : current));
+  }
   const [session, setSession] = useState(() => {
     const unfinished = games.findLast((g) => !isFinished(g));
-    return unfinished ? new GameSession(unfinished, save) : null;
+    if (!unfinished) return null;
+    const session = open(unfinished);
+    // Leaving the page paused it. With nothing played yet, it does not wait behind that pause.
+    const untouched = unfinished.events.every(({ type }) => type === 'pause' || type === 'resume');
+    if (route === '#game' && untouched) session.resume();
+    return session;
   });
   const [pace, setPace] = useState(() => learnPace(games.filter(isFinished)));
   const active = session && !isFinished(session.record) ? session : null;
 
   // The status alone: a move must not draw the whole app again.
-  const solved =
-    useSyncExternalStore(session?.subscribe ?? never, () => session?.state.status) === 'completed';
+  const status = useSyncExternalStore(session?.subscribe ?? never, () =>
+    session && isFinished(session.record) ? session.state.status : null,
+  );
+  const solved = status === 'completed';
   /** The id of the game whose board has had its moment, so that its end can be shown. */
   const [ended, setEnded] = useState<string | null>(null);
   const atEnd = route === '#game' && solved && ended === session?.record.id;
 
-  /** All of the player's records, read again whenever a game was left or has ended. */
+  /**
+   * All of the player's records, read again whenever a game was left or has ended, and when the
+   * player comes back to this window: they may have played in another one.
+   */
   const [past, setPast] = useState(games);
   const inGame = route === '#game' && !!active;
+  const show = useEffectEvent((all: GameRecord[]) => {
+    setPast((old) => (isSame(old, all) ? old : all));
+    const kept = all.find((game) => game.id === session?.record.id);
+    if (session && kept) follow(session, kept);
+  });
   useEffect(() => {
-    if (inGame) return;
     let current = true;
-    store.all().then(
-      (all) => current && setPast(all),
-      () => undefined,
-    );
-    return () => void (current = false);
+    const read = () => {
+      store.all().then(
+        (all) => {
+          if (!current) return;
+          setUnread(false);
+          show(all);
+        },
+        () => current && setUnread(true),
+      );
+    };
+    const onShow = () => {
+      if (!document.hidden) read();
+    };
+    if (!inGame) read();
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    return () => {
+      current = false;
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+    };
   }, [store, inGame, route]);
 
   const daily = useDaily(past);
@@ -139,7 +191,7 @@ export function App({ store, games }: Props) {
     setStarting(true);
     const records = await store.all().catch(() => past);
     const { puzzle, choice, forecast } = await deal(wanted, records);
-    player.current ??= crypto.randomUUID();
+    player.current ??= records.at(-1)?.player ?? crypto.randomUUID();
     const givens = formatGrid(puzzle.givens);
     const record = newRecord(puzzle, {
       id: crypto.randomUUID(),
@@ -160,7 +212,7 @@ export function App({ store, games }: Props) {
     go('#game', () => {
       active?.abandon();
       setPace(newPace);
-      setSession(new GameSession(game, save));
+      setSession(open(game));
       setStarting(false);
     });
   };
@@ -184,18 +236,26 @@ export function App({ store, games }: Props) {
     saveTarget(value);
   };
 
-  const notice = (!store.persistent || saveFailed) && (
-    <p className="notice" role="status">
-      This browser does not allow saving. You can play, but the game is lost when you close the tab.
-    </p>
-  );
+  const notice =
+    !store.persistent || saveFailed ? (
+      <p className="notice" role="status">
+        This browser does not allow saving. You can play, but the game is lost when you close the
+        tab.
+      </p>
+    ) : (
+      unread && (
+        <p className="notice" role="status">
+          Your games could not be read. Reload the page and try again.
+        </p>
+      )
+    );
 
-  if (route === '#game' && session && !atEnd) {
+  if (route === '#game' && session && !atEnd && status !== 'abandoned') {
     return (
       <>
         {notice}
         <GameScreen
-          key={session.record.id}
+          key={session.key}
           session={session}
           pace={pace}
           onDone={() => swap(() => setEnded(session.record.id))}
@@ -236,7 +296,7 @@ export function App({ store, games }: Props) {
     switch (route) {
       case '#game':
         return (
-          session && (
+          atEnd && (
             <End
               key={session.record.id}
               record={session.record}

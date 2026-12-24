@@ -20,11 +20,29 @@ export async function share(text: string, image: File | null): Promise<void> {
   }
 }
 
-/** Downloads the file. An Android app has no downloads of its own: the share sheet saves it there. */
+/** An iPad says that it is a Mac, but no Mac has a touch screen. */
+const isApple = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+
+/**
+ * Downloads the file. An Android app has no downloads of its own: the share sheet saves it there.
+ * So it does on an iPhone, where nothing may lead back from a download to an app on the Home Screen
+ * (https://bugs.webkit.org/show_bug.cgi?id=290847).
+ */
 export async function saveFile(file: File): Promise<void> {
   if (ANDROID) {
     const { openShareSheet } = await import('./android');
     return openShareSheet({ file });
+  }
+  if (isApple() && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      // Closing the sheet is not a failure.
+      if ((error as Error).name === 'AbortError') return;
+    }
   }
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
