@@ -89,8 +89,14 @@
       "high": 0.0001
     }
   },
-  "recent_answers_add_if_the_question_is_known": {
-    "answer by answer": 0.0048,
-    "equal times together": 0.0017
+  "recent_answers_add": {
+    "answer by answer": {
+      "question unknown": 0.0065,
+      "question known": 0.0048
+    },
+    "equal times together": {
+      "question unknown": 0.0021,
+      "question known": 0.0017
+    }
   }
 }

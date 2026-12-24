@@ -513,14 +513,14 @@ def test_answers_with_equal_times_match_the_report() -> None:
     text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
     vote = report["vote_minus_elo_equal_times_together"]
     kept = report["vote_minus_elo_with_models_trained_on_the_stored_order"]
-    known = report["recent_answers_add_if_the_question_is_known"]["equal times together"]
+    recent = report["recent_answers_add"]["equal times together"]
     ten = report["short_formula_minus_elo_with_ten_pupils"]
     for phrase in (
         f"{100 * report['setup']['share_with_the_time_of_a_neighbour']:.0f}% of the answers have",
         f"by area is gone, {signed(vote['by area'], 1, '.4f')}, and by skill "
         f"{-vote['by skill']['value']:.4f} is left",
         f"{-kept['by area']['value']:.4f} is left by area and nothing by skill",
-        f"it is {known:.4f} instead of {together['own weights'] - together['+counts']:.4f}",
+        f"it is {recent['question known']:.4f} instead of {recent['question unknown']:.4f}",
         f"shrinks from {by_answer['elo'] - by_answer['net']:.4f} to "
         f"{together['elo'] - together['net']:.4f}",
         f"{-report['short_formula_minus_elo_equal_times_together']['value']:.4f} instead of 0.0100",
