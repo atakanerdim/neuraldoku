@@ -201,7 +201,11 @@
   font-weight: 700;
   line-height: 1.05;
   box-shadow: var(--lift);
-  transition: transform 0.08s;
+  transition:
+    transform 0.08s,
+    background-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .digit:active:enabled {

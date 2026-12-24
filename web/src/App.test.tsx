@@ -97,7 +97,7 @@ test('a digit taken back leaves Doku with its first words', async () => {
   expect(screen.getByText(greeting)).toBeInTheDocument();
 });
 
-test('Doku says which rule a digit breaks, and notices when it is taken back', async () => {
+test('Doku says which rule a digit breaks, and notices what else the player does', async () => {
   await open();
   const { puzzle } = await startEasy();
   const givens = parseGrid(puzzle.givens);
@@ -122,6 +122,12 @@ test('Doku says which rule a digit breaks, and notices when it is taken back', a
   // The other kind of mistake stays a secret until a hint is asked for.
   put(cell, quiet(cell)!);
   expect(screen.queryByText(/already|mind/)).toBeNull();
+
+  // After a break, what it said to the last digit is old news.
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  expect(screen.getByText('Wake me when you are back.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+  expect(screen.getByText('There you are. Your move.')).toBeInTheDocument();
 });
 
 test('focus goes to the board when the control in use disappears', async () => {
@@ -315,6 +321,29 @@ test('a long silence brings a hint offer; it can be declined or accepted', async
     'offer',
     'hint',
   ]);
+});
+
+test('Doku says so when it goes past a player who is thinking', async () => {
+  await open();
+  const { puzzle } = await startEasy();
+  // Remount the screen so that its clock runs on fake time.
+  window.location.hash = '#records';
+  await screen.findByRole('heading', { name: 'Your games' });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+  window.location.hash = '#game';
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
+  const cell = puzzle.givens.indexOf('.');
+  fireEvent.click(cells()[cell]!);
+  key(`Digit${puzzle.solution[cell]}`);
+
+  const passed = () => screen.queryByText('I just passed you.');
+  const lanes = part('You and Doku');
+  for (let i = 0; i < 100 && !passed(); i++) {
+    expect(lanes).not.toHaveTextContent('Doku is');
+    act(() => void vi.advanceTimersByTime(1000));
+  }
+  expect(passed()).toBeInTheDocument();
+  expect(lanes).toHaveTextContent('Doku is 1 digit ahead');
 });
 
 test('a digit placed after an offer does not bring the offer straight back', async () => {

@@ -101,9 +101,17 @@ export function Watcher(props: Props) {
     const known = state.values.map((digit, cell) => (wrong.includes(cell) ? 0 : digit));
     const problem = clash(known, last.cell, last.digit);
     if (problem) return ['hmm', `Hey, ${hasAlready(problem.kind, last.digit)}`];
+    // What it said before the break is old news.
+    const latest = record.events.findLast(({ type }) => type === 'place' || type === 'resume');
+    if (latest?.type === 'resume') return ['glad', 'There you are. Your move.'];
     const lead = leadAt(record, rival, filled, elapsed);
-    if (filled % 5 === 0 && lead !== null && Math.abs(lead) > 1)
-      return [lead > 0 ? 'hmm' : 'smug', standing(lead)];
+    if (lead !== null) {
+      // While the player was thinking.
+      if (lead < 0 && leadAt(record, rival, filled, last.t)! > 0)
+        return ['smug', 'I just passed you.'];
+      if (filled % 5 === 0 && Math.abs(lead) > 1)
+        return [lead > 0 ? 'hmm' : 'smug', standing(lead)];
+    }
     const feat = filledUp(known, last.cell);
     if (feat) return ['wow', feat];
     const tempo = lastTempo(record, pace) ?? 'usual';
