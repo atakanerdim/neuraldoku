@@ -244,15 +244,20 @@
   white-space: normal;
 }
 
-@media (max-width: 25rem) {
+@media (max-width: 30rem) {
   .table {
     padding-inline: 0.5rem;
-    font-size: 0.875rem;
   }
 
   .table td,
   .table th {
     padding-inline: 0.25rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .table {
+    font-size: 0.875rem;
   }
 }
 

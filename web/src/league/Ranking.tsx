@@ -10,9 +10,10 @@ type Props = {
   /** The open week, already loaded. */
   first: Loaded;
   me: Me | null;
+  now: number;
 };
 
-export function Ranking({ first, me }: Props) {
+export function Ranking({ first, me, now }: Props) {
   const [data, setData] = useState(first);
   const [problem, setProblem] = useState<string | null>(null);
   const { season, week, rows, players } = data;
@@ -28,6 +29,7 @@ export function Ranking({ first, me }: Props) {
   };
 
   const weeks = Array.from({ length: season.week }, (_, i) => i + 1);
+  const isOpen = now < season.endsAt && (week === 0 || week === season.week);
   const place = week === season.week ? me?.places.week : week === 0 ? me?.places.season : null;
   const others = rows.flatMap(({ nick }) => (nick !== null && nick !== me?.nick ? [nick] : []));
 
@@ -56,7 +58,11 @@ export function Ranking({ first, me }: Props) {
         </p>
       )}
       {rows.length === 0 ? (
-        <p>Nobody has solved a puzzle yet. The first one leads.</p>
+        <p>
+          {isOpen
+            ? 'Nobody has solved a puzzle yet. The first one leads.'
+            : 'Nobody solved a puzzle.'}
+        </p>
       ) : (
         <>
           {rows.length > 2 && <Podium nicks={rows.slice(0, 3).map(({ nick }) => nick)} />}
@@ -99,10 +105,12 @@ export function Ranking({ first, me }: Props) {
           </div>
         </>
       )}
-      {rows.length > 0 && (
+      {rows.length > 0 && isOpen && (
+        <p className="soft">New results appear within {week === 0 ? 30 : 5} minutes.</p>
+      )}
+      {players > rows.length && (
         <p className="soft">
-          New results appear within {week === 0 ? 30 : 5} minutes.
-          {players > rows.length && ` The table shows the first ${rows.length} of ${players}.`}
+          The table shows the first {rows.length} of {players}.
         </p>
       )}
       {me && others.length > 0 && <Report nicks={others} />}

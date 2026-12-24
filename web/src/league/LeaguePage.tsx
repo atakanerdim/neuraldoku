@@ -69,7 +69,8 @@ function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
 }
 
 /** Doku's face and words on the league's page. */
-function hostOf(me: Me | null): { mood: Mood; says: string } {
+function hostOf(me: Me | null, isOver: boolean): { mood: Mood; says: string } {
+  if (isOver) return { mood: 'glad', says: 'The season is over. Thank you for playing!' };
   if (!me?.nick)
     return { mood: 'calm', says: 'This one is not about me. Here you play against each other.' };
   if (me.places.week === 1) return { mood: 'glad', says: 'You lead this week!' };
@@ -86,7 +87,8 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
   const season = ranking?.season;
   const open = season && now >= season.startsAt && now < season.endsAt;
   const trouble = failure ?? problem;
-  const host = hostOf(me ?? null);
+  const isOver = season && now >= season.endsAt;
+  const host = hostOf(me ?? null, Boolean(isOver));
 
   return (
     <main className={`page ${styles.league}`}>
@@ -107,7 +109,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
         )}
         {!ranking && !failure && <p role="status">Loading the league.</p>}
         {ranking && !season && <p>No season is planned yet.</p>}
-        {open && (
+        {(open || isOver) && (
           <div className={styles.host}>
             <Doku mood={host.mood} />
             <p className={`paper ${styles.says}`}>{host.says}</p>
@@ -147,7 +149,7 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
           }}
         />
       )}
-      {season && <Ranking first={ranking} me={me ?? null} />}
+      {season && <Ranking first={ranking} me={me ?? null} now={now} />}
       <p className={styles.links}>
         {me && <a href="#league/you">Your data and signing out</a>}
         {me?.owner && <a href="#league/owner">Games to look at</a>}

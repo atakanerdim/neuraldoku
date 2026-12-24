@@ -22,6 +22,7 @@ class FakeServer {
   readonly code = `code-${++servers}`;
   readonly game = `game-${servers}`;
   online = true;
+  isOver = false;
   me: Me = {
     nick: null,
     hidden: false,
@@ -72,11 +73,11 @@ class FakeServer {
         return {
           season: {
             startsAt: Date.now() - WEEK - 1000,
-            endsAt: Date.now() + WEEK,
+            endsAt: Date.now() + (this.isOver ? -1000 : WEEK),
             weeks: 4,
             week: 2,
           },
-          week: 2,
+          week: this.isOver ? 0 : 2,
           madeAt: Date.now(),
           players: 2,
           rows: [
@@ -162,6 +163,16 @@ test('a visitor sees the ranking and is asked nothing', async () => {
   expect(screen.getByText(/^Week 2 of 4\. New puzzles come on/)).toBeInTheDocument();
   expect(screen.queryByText('Report a nickname')).not.toBeInTheDocument();
   expect(server.asked.map((request) => request.route)).toEqual(['GET /ranking']);
+});
+
+test('once the season is over, the page shows its ranking and asks nobody to join', async () => {
+  server.isOver = true;
+  await open();
+  expect(await screen.findByText(/^The season ended on/)).toBeInTheDocument();
+  expect(screen.getByText('The season is over. Thank you for playing!')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Season', pressed: true })).toBeInTheDocument();
+  expect(screen.queryByText(/^New results appear/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Join the league' })).not.toBeInTheDocument();
 });
 
 test('joining needs five boxes, none of them ticked beforehand, and then a nickname', async () => {
