@@ -38,7 +38,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
-      - run: npx playwright test --project=${{ matrix.project }} --reporter=list
+      # One at a time: side by side, a whole game in WebKit came close to the time limit of a test.
+      - run: npx playwright test --project=${{ matrix.project }} --workers=1 --reporter=list
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
