@@ -21,6 +21,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - That network keeps track of the digits that are still possible in each cell, although it was never
   told to. A simple formula reads them from its inner state; from an untrained network it reads
   nothing.
+- When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
+  versions solve 93 of 100 Expert puzzles; one solves 33, and thinking eight times as long about that
+  one solves 34.
 
 ## 1. The question
 
@@ -484,6 +487,98 @@ within a single update, where nothing was changed. The result agrees with a stud
 of a related design, where removing what such probes found changed the answers no more than removing
 random directions did [8].
 
+### What is hard for it, and does it know?
+
+Two sets of puzzles answer this: the 1,533 puzzles that people were timed on (section 5), and 1,000 new
+ones from the generator that made the training puzzles. The network gets 16 steps for each.
+
+**What is hard.** A single is a cell with one possible digit, or the only place for a digit in a row,
+column or box. Suppose all singles on the board are filled in at once, which opens new ones, and so on.
+The number of such rounds says how long the chain is in which one digit waits for another:
+
+| Rounds of singles | Timed puzzles | Network solves | Median time of people | New puzzles | Network solves |
+|---|---|---|---|---|---|
+| Up to 6 | 230 | 90.4% | 274 s | 295 | 95.9% |
+| 7 or 8 | 553 | 73.2% | 318 s | 61 | 75.4% |
+| 9 or 10 | 381 | 60.9% | 372 s | 91 | 36.3% |
+| 11 or more | 231 | 51.1% | 442 s | 188 | 36.2% |
+| Singles are not enough | 138 | 44.9% | 654 s | 365 | 28.2% |
+
+Long chains are hard for the network and slow for people. Of two timed puzzles, one that the network
+solves and one that it fails, the failed one needs more rounds 68% of the time (guessing gives 50%).
+The number of empty cells manages 56%. On the new puzzles that number does as well as the rounds (81%
+for both), because about half of them keep extra clues, which makes them easier.
+
+Still, the network and people do not struggle with the same puzzles. It solves 79% of the quarter that
+people were quickest on and 55% of the slowest quarter. But of the 508 puzzles it fails, 220 are among
+the 508 slowest for people; 168 would be there by chance.
+
+**Does it know?** In every empty cell the network gives each digit a chance. The highest one is its
+confidence in its answer. A network that knows itself is right as often as it says:
+
+| Empty cells | Timed: says | Timed: is right | New: says | New: is right |
+|---|---|---|---|---|
+| After the first step | 70.9% | 71.9% | 71.6% | 70.0% |
+| After 16 steps | 90.1% | 90.3% | 87.9% | 82.2% |
+| After 16 steps, boards it solves | 93.2% | 100.0% | 94.1% | 100.0% |
+| After 16 steps, boards it gets wrong | 83.8% | 70.9% | 81.7% | 64.5% |
+
+1. **It knows which boards are wrong.** Of a wrong and a solved board, the wrong one has the less
+   confident weakest cell 99.4% of the time on the timed puzzles and 99.7% on the new ones. No board
+   with a confidence above 80% in every cell was wrong, but only 26% and 32% of the boards are that sure.
+2. **It knows less well where the mistake is.** On a wrong board, a right cell gets more confidence than
+   a wrong one 77% of the time on the timed puzzles and 74% on the new ones.
+3. **It is too sure when it is wrong.** The good match in the second row for the timed puzzles is an
+   average of two errors: too little confidence on the boards it solves, too much on the others.
+
+The app does not need any of this to catch a mistake. A puzzle has one solution, so a check of the
+rules finds every wrong board.
+
+### Does it help to show it the same puzzle in another version?
+
+Rename the digits of a sudoku, reorder its rows and columns within the rules, or swap rows with
+columns: the puzzle looks different, but its solution is the old one, rewritten the same way. To the
+network it is a new puzzle. So a puzzle it fails on can be asked again in another version, and an
+answer is kept only if it obeys the rules. That can be checked without knowing the solution, and
+since each of these puzzles has only one solution, an answer that passes is the right one.
+
+More attempts also cost more computing, and that alone could help. So three ways to spend 128 steps
+are compared. All begin with the usual 16 steps on the original puzzle. Then the network keeps
+thinking about it, or starts over on it every 16 steps from a random draft answer, or starts over
+every 16 steps on a new random version. Puzzles solved out of 100 in each set of the arena:
+
+| Puzzles | First 16 steps | 128 steps: keeps thinking | 128 steps: new drafts | 128 steps: new versions |
+|---|---|---|---|---|
+| Easy | 100 | 100 | 100 | 100 |
+| Easy+ | 50 | 51 | 59 | 100 |
+| Medium | 37 | 37 | 45 | 97 |
+| Hard | 28 | 31 | 40 | 87 |
+| Expert | 33 | 34 | 47 | 93 |
+| Sudoku-Extreme | 9 | 9 | 15 | 30 |
+
+What the table shows:
+
+1. **The versions help, not the extra computing.** They are ahead of both other ways on every set but
+   Easy. Their smallest lead, over new drafts on Sudoku-Extreme, is 15 puzzles (95% interval 7 to 24).
+2. **The network settles on a wrong answer, and each version has its own.** If the first 16 steps end in
+   a wrong answer, the network still gives exactly that answer 83% of the time when it is asked again
+   after 16 to 112 more steps. From a new draft it comes back to it 63% of the time, from another
+   version 0.3%.
+3. **A version is not easier, only another chance.** One version of a Medium puzzle is solved 38% of the
+   time. Two versions of the same Medium puzzle end in different answers 84% of the time; on Easy it
+   is 4%, on Sudoku-Extreme 96%. Only 2 of the 100 Medium puzzles are solved in all eight versions,
+   and only 3 in none.
+4. **Agreement is a sign of being right.** Two wrong answers to the same puzzle are the same in only
+   0.3% of the pairs. So the rules are not needed to choose: the answer that most versions share is
+   right for 83 Medium, 76 Hard, 81 Expert and 20 Sudoku-Extreme puzzles.
+
+The network alone did not do this. Someone who knows sudoku has to say which changes keep a puzzle the
+same, and checking the answers uses the rules themselves. In a larger network of a related design,
+nine renamed copies and a majority vote raised the share of Sudoku-Extreme solved from 55.0% to 73.2%
+[12]. In a network of the kind used here, but larger and trained for much longer, new drafts recovered
+most failures on Sudoku-Extreme, and so did thinking on [13]. In this early network they recover few,
+so the picture may change with more training. The app still shows the network each puzzle once.
+
 ## 8. The lab
 
 The lab trains small networks in the browser with backpropagation and optimizers written for this
@@ -511,7 +606,9 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
 - The solver was trained once, with one random seed. What it keeps track of, and whether it uses that,
-  was measured on that one network, and only on puzzles from the generator it was trained on.
+  was measured on that one network, and only on puzzles from the generator it was trained on. What is
+  hard for it, and how much it gains from other versions of a puzzle, was measured on that network
+  too, the second with one random draw of versions.
 
 ## 10. Reproducing the numbers
 
@@ -523,14 +620,18 @@ uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
+uv run python -m sudoku_ml.solver.confidence
+uv run python -m sudoku_ml.solver.versions reports/solver-early.json
 cd ../web
 npm run measure-loop
 ```
 
-The `human_times` and `measure-loop` commands need the web dependencies (`cd web && npm ci`), because
-they use the game's own engine. The `solver.probe` command writes
-[`solver-probe.json`](../ml/reports/solver-probe.json), and `solver.intervene` writes
-[`solver-intervention.json`](../ml/reports/solver-intervention.json). The training log of the solver is
+The `human_times`, `solver.versions` and `measure-loop` commands need the web dependencies
+(`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes
+[`solver-probe.json`](../ml/reports/solver-probe.json), `solver.intervene` writes
+[`solver-intervention.json`](../ml/reports/solver-intervention.json), `solver.confidence` writes
+[`solver-confidence.json`](../ml/reports/solver-confidence.json), and `solver.versions` writes
+[`solver-versions.json`](../ml/reports/solver-versions.json). The training log of the solver is
 [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
 report is stamped with the version of the tool, its settings and a checksum of the source.
@@ -561,3 +662,7 @@ report is stamped with the version of the tool, its settings and a checksum of t
     [arXiv:2605.18847](https://arxiv.org/abs/2605.18847)
 11. J. Hewitt and P. Liang, “Designing and Interpreting Probes with Control Tasks”, 2019.
     [arXiv:1909.03368](https://arxiv.org/abs/1909.03368)
+12. Z. Ren and Z. Liu, “Are Your Reasoning Models Reasoning or Guessing? A Mechanistic Analysis of
+    Hierarchical Reasoning Models”, 2026. [arXiv:2601.10679](https://arxiv.org/abs/2601.10679)
+13. M. Illouz, “Resample the Answer: Where to Spend Test-Time Compute in Recursive Reasoning”, 2026.
+    [arXiv:2610.16427](https://arxiv.org/abs/2610.16427)
