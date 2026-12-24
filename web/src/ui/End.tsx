@@ -122,6 +122,8 @@ export function End({ record, state, past, store, children }: Props) {
   const turning = useTurning(lesson.calls);
   const [asked, setAsked] = useState<Call | null>(null);
   const ending = useMemo(() => endingOf(record), [record]);
+  /** One object for as long as the game stays the same: the card is drawn again for every new one. */
+  const daily = useMemo(() => record.daily && { ...record, daily: record.daily }, [record]);
   const won = !ending || ending.verdict === 'won';
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -215,9 +217,9 @@ export function End({ record, state, past, store, children }: Props) {
       </section>
 
       <div className={styles.wide}>
-        {record.daily && (
+        {daily && (
           <div className={styles.section}>
-            <DailyCard record={{ ...record, daily: record.daily }} store={store} />
+            <DailyCard record={daily} store={store} />
           </div>
         )}
         <div className={styles.next}>{children}</div>

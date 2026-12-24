@@ -107,3 +107,17 @@ test('a slow device turns several cards at a time, but every surprise by itself'
   const surprises = calls.flatMap(({ surprise }, i) => (surprise ? [i + 1] : []));
   expect(steps).toEqual(expect.arrayContaining(surprises));
 });
+
+test('the card of the day is drawn once, however many cards turn over meanwhile', async () => {
+  allowMotion();
+  vi.useFakeTimers();
+  const pictures = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const daily = { ...record, daily: '2026-01-05' };
+  render(
+    <End record={daily} state={replay(daily)} past={[...past, daily]} store={store}>
+      <p>The next round</p>
+    </End>,
+  );
+  for (let i = 0; i < 40; i++) await act(() => vi.advanceTimersByTimeAsync(50));
+  expect(pictures).toHaveBeenCalledTimes(1);
+});
