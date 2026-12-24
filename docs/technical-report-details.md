@@ -439,7 +439,7 @@ as the training puzzles:
 The gap between the two columns shows that the network learned to correct its own answer. The app
 shows this step by step.
 
-The trained network has 1,211,136 parameters. It carries twice as many numbers per cell and takes more
+The trained network has 1,210,624 parameters. It carries twice as many numbers per cell and takes more
 rounds inside a step (3 × 6 instead of 2 × 3). It trained for 11 hours on one Tesla T4, with 768 boards per update, and
 was stopped after 27,652 of 60,000 planned updates, while its learning rate was still high. Share of
 2,000 unseen puzzles solved, from the same generator ([`solver-trained.json`](../ml/reports/solver-trained.json)):
