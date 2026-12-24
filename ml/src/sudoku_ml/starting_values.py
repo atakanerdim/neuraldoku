@@ -62,6 +62,7 @@ def pull_towards(current: BrowserModels, histories: Sequence[History]) -> Browse
     learned.baseline.fit(histories)
     learned.markov.fit(histories)
     learned.bkt.fit(histories)
+    learned.elo.smallest_step = current.elo.smallest_step
     learned.elo.learn_difficulty(histories, current.elo.step, current.elo.decay)
     met, met_after = people_who_met(histories)
 
@@ -90,6 +91,7 @@ def pull_towards(current: BrowserModels, histories: Sequence[History]) -> Browse
         for t, old in current.bkt.skills.items()
     }
     pulled.elo.step, pulled.elo.decay = current.elo.step, current.elo.decay
+    pulled.elo.smallest_step = current.elo.smallest_step
     pulled.elo.usual_difficulty = current.elo.usual_difficulty
     pulled.elo.difficulty = {
         t: pull(learned.elo.difficulty.get(t, old), old, met[t])
@@ -207,6 +209,7 @@ def make_harder(models: BrowserModels, by: Mapping[str, float]) -> BrowserModels
         for t, skill in models.bkt.skills.items()
     }
     elo.step, elo.decay = models.elo.step, models.elo.decay
+    elo.smallest_step = models.elo.smallest_step
     elo.usual_difficulty = models.elo.usual_difficulty
     elo.difficulty = {t: d + by[t] for t, d in models.elo.difficulty.items()}
     return BrowserModels(models.baseline, markov, bkt, elo)

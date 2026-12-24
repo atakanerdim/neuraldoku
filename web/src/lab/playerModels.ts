@@ -54,7 +54,8 @@ function modelsWith(technique: Technique, settings: Settings) {
       },
     },
     bkt: { ...bkt, techniques: { ...bkt.techniques, [technique]: { known, learn, slip, guess } } },
-    elo: { ...elo, step, decay },
+    // At a step of 0 the ratings must stand still.
+    elo: { ...elo, step, decay, smallestStep: Math.min(elo.smallestStep, step) },
   });
 }
 

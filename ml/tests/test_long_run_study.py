@@ -5,6 +5,7 @@ import pytest
 from sudoku_ml.data import Attempt, History, Question
 from sudoku_ml.evaluation import predict_player
 from sudoku_ml.long_run_study import (
+    ALL_REMEDIES,
     CHANGE_AFTER,
     KINDS,
     REMEDIES,
@@ -22,10 +23,15 @@ from sudoku_ml.parameters import starting_models
 SMALL = {"players": 3, "games": 45}
 
 
-def test_without_a_remedy_it_is_the_vote_of_the_game() -> None:
-    vote = Vote(starting_models()[1:])
+@pytest.mark.parametrize("name", [TODAY, "smallest step 0.02"])
+def test_same_vote_as_in_the_game(name: str) -> None:
+    models = starting_models()
+    # The game uses this remedy since the study.
+    assert models.elo.smallest_step == ALL_REMEDIES["smallest step 0.02"].smallest_step
+    models.elo.smallest_step = ALL_REMEDIES[name].smallest_step
+    vote = Vote(models[1:])
     for ours, player in zip(
-        vote_with(TODAY, "mixed", SMALL, 5), players_of("mixed", SMALL, 5), strict=True
+        vote_with(name, "mixed", SMALL, 5), players_of("mixed", SMALL, 5), strict=True
     ):
         assert ours == pytest.approx(predict_player(vote, player.history))
 

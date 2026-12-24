@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=chromium",
+    "test:random": "RANDOM_PLAY=${RANDOM_PLAY:-5} playwright test --project=chromium --trace off random-play",
     "readme:images": "playwright test -c readme",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },

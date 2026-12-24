@@ -29,6 +29,8 @@ def build_sample() -> dict[str, Any]:
         for h in players
     ]
     models = fit_browser_models(training)
+    # Large enough for this short history to reach it.
+    models.elo.smallest_step = models.elo.step / 2
     # The sample log (counting rules), a simulated player, and a technique never seen in training.
     (from_log,) = histories_of(load_games([SHARED / "event-log-sample.json"]))
     unseen = [Attempt(Question(UNSEEN), success) for success in (False, True, True)]

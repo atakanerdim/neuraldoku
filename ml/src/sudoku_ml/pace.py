@@ -156,9 +156,18 @@ def em_step(
 
 
 @numba.njit
+def _times_if_any(expected):  # type: ignore[no-untyped-def]
+    """The average number of times something happened, given that it happened at all."""
+    return expected / -np.expm1(-expected) if expected > 0 else 1.0
+
+
+@numba.njit
 def _em_step(seen, moves, first, actions, switching, start):  # type: ignore[no-untyped-def]
     """Within a second of length m, something with rate r happens with chance 1 - exp(-r m). If it
     happened, it happened r m / (1 - exp(-r m)) times on average; that is what is counted below.
+
+    With very little play, a state can lose all its actions, its switches or all its time. A rate of
+    zero then means "never", and a state without any time keeps the rates it had.
     """
     n = len(seen)
     totals = actions.sum(axis=1)
@@ -170,8 +179,12 @@ def _em_step(seen, moves, first, actions, switching, start):  # type: ignore[no-
     for t in range(n):
         for s in range(2):
             silent = np.exp(-totals[s] * moves[t])
-            shown = 1.0 if seen[t] == SILENCE else actions[s, seen[t]] / totals[s]
-            likely[t, s] = silent if seen[t] == SILENCE else (1 - silent) * shown
+            if seen[t] == SILENCE:
+                likely[t, s] = silent
+            elif totals[s] > 0:
+                likely[t, s] = (1 - silent) * actions[s, seen[t]] / totals[s]
+            else:
+                likely[t, s] = 0.0
             leave[t, s] = -np.expm1(-switching[s] * moves[t])
         if first[t]:
             before[t] = 1 - start, start
@@ -203,10 +216,8 @@ def _em_step(seen, moves, first, actions, switching, start):  # type: ignore[no-
         for s in range(2):
             exposure[s] += now[s] * moves[t]
             if seen[t] != SILENCE:
-                rate = totals[s] * moves[t]
-                counts[s, seen[t]] += now[s] * rate / -np.expm1(-rate)
-            rate = switching[s] * moves[t]
-            switches[s] += pair[s, 1 - s] * rate / -np.expm1(-rate)
+                counts[s, seen[t]] += now[s] * _times_if_any(totals[s] * moves[t])
+            switches[s] += pair[s, 1 - s] * _times_if_any(switching[s] * moves[t])
             exposure_before[s] += pair[s].sum() * moves[t]
         if first[t]:
             stuck_at_start += pair[1].sum()
@@ -217,7 +228,10 @@ def _em_step(seen, moves, first, actions, switching, start):  # type: ignore[no-
                 earlier[s] = (1 - leave[t, s]) * arrival[s] + leave[t, s] * arrival[1 - s]
             later = earlier / earlier.sum()
 
-    fitted = np.empty_like(counts)
+    fitted, fitted_switching = actions.copy(), switching.copy()
     for s in range(2):
-        fitted[s] = counts[s] / exposure[s]
-    return fitted, switches / exposure_before, stuck_at_start / first.sum(), score
+        if exposure[s] > 0:
+            fitted[s] = counts[s] / exposure[s]
+        if exposure_before[s] > 0:
+            fitted_switching[s] = switches[s] / exposure_before[s]
+    return fitted, fitted_switching, stuck_at_start / first.sum(), score

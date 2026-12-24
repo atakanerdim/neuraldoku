@@ -84,7 +84,7 @@ const SLIDERS: Record<
   },
   decay: {
     label: 'Step decay',
-    hint: 'How quickly the steps shrink as results add up. At 0 they never do.',
+    hint: 'How quickly the steps shrink as results add up, down to 0.02. At 0 they never do.',
     steps: [0, 0.02, 0.05, 0.1, 0.2, 0.5, 1],
     format: formatNumber,
   },

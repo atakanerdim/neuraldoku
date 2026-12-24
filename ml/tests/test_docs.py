@@ -225,8 +225,8 @@ def vote_loop_rows() -> list[str]:
 
 
 def smallest_step_rows() -> list[str]:
-    """What the closest remedy of the long run changes in the game's loop, in points."""
-    changes = load("loop.json")["smallestStepAgainstToday"]
+    """What the smallest step changes in the game's loop, in points."""
+    changes = load("loop.json")["smallestStepAgainstNone"]
     return [
         f"  | {label} | "
         + " | ".join(
@@ -607,8 +607,9 @@ def test_long_run_text_matches_the_report() -> None:
     rusty = final[second["chosen"]]["rusty"]["windows"][soon]["error_vs_today"]["value"]
     text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
     for phrase in (
-        f"is {100 * today[soon]['error']:.1f} points off on advanced moves "
+        f"was {100 * today[soon]['error']:.1f} points off on advanced moves "
         f"in the next 1,000 moves, up from {100 * today['before']['error']:.1f}",
+        f"now has, it is {100 * ours[soon]['error']:.1f} points off",
         f"and still {100 * today[later]['error']:.1f} in the 1,000 after that",
         f"by {-100 * ours[soon]['error_vs_today']['value']:.0f}% for better players and by "
         f"{-100 * rusty:.0f}% for rusty ones",
@@ -749,7 +750,7 @@ def test_loop_text_matches_the_report() -> None:
 def test_smallest_step_in_the_loop_matches_the_report() -> None:
     text = TECHNICAL_REPORT.read_text(encoding="utf-8")
     assert "\n".join(smallest_step_rows()) in text
-    changes = load("loop.json")["smallestStepAgainstToday"]
+    changes = load("loop.json")["smallestStepAgainstNone"]
     learning = changes["learning"]["21-30"]["offTarget"]
     assert f"land {100 * learning['value']:.1f} points further" in " ".join(text.split())
     # The rule allowed half a point.
