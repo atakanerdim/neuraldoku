@@ -89,7 +89,7 @@
   }
 }
 
-@media (max-width: 65.99rem) {
+@media (max-width: 69.99rem) {
   .awake .name {
     background: var(--well);
     color: var(--on-table);
@@ -163,8 +163,15 @@
   }
 }
 
-/* Room for both halves with their rooms. */
 @media (min-width: 66rem) {
+  .others ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem 2.5rem;
+  }
+}
+
+/* Room for both halves with their rooms. */
+@media (min-width: 70rem) {
   .halves {
     display: flex;
     gap: 0.75rem;
@@ -183,6 +190,7 @@
   .half .name {
     flex-direction: row;
     padding: 0 0.5rem 0 0;
+    white-space: nowrap;
   }
 
   .half > a {
@@ -197,11 +205,6 @@
     padding: 0 0.8125rem;
     font-size: 1rem;
     white-space: nowrap;
-  }
-
-  .others ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem 2.5rem;
   }
 }
 
