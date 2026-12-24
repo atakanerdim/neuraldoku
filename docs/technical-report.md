@@ -12,8 +12,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - In the game, three of the models vote, and each player's own moves decide how much each one counts.
   On simulated players the vote beats Elo alone wherever Elo's assumption fails, and gives away almost
   nothing where it holds.
-- No player model has been tested on real players. The results show that the models and the measuring
-  tool work, not which model describes people.
+- No player model has been tested on people playing sudoku yet. On 2,000 school pupils answering maths
+  questions, the same models predict best in this order: the network, if it has about 40 pupils to
+  learn from, then the vote, then Elo alone.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
   stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
   tries a technique they have not met.
@@ -268,12 +269,66 @@ it had to beat Elo clearly on Markov, BKT and mixed players, stay within 0.001 o
 kinds, and in the game's own loop (section 6) its picks had to stay within half a point of Elo's. It
 passed.
 
+### The same models on real people, in another subject
+
+No records of people playing the game exist yet. But there are public records of people who practice one
+skill after another and are right or wrong each time: school pupils who answer maths questions online.
+The same models, unchanged, were tested on 2,000 pupils drawn at random from XES3G5M [17], a dataset of
+third-graders on a learning platform in China. They gave 580,471 answers, about 290 each, and 79% were
+right. A question takes the place of a move, and what it is about takes the place of the technique. As
+in the game, only the first answer to a question counts. **Maths is not sudoku**, so this shows how the
+models cope with real people, not which one is best for the game.
+
+What a question is about can be said in two ways. *Skills* are the ones the makers of the dataset
+attached to it. There are 1,222, and a pupil typically meets one only once. *Areas* are parts of maths,
+such as geometry or counting. There are 27, and that is closer to the game, where a few techniques come
+up again and again. Log loss on the same answers:
+
+| Model | By skill | By area |
+|---|---|---|
+| Technique average (baseline) | 0.493 | 0.512 |
+| Markov chain | 0.481 | 0.490 |
+| Hidden Markov (BKT) | 0.481 | 0.484 |
+| Elo | 0.446 | 0.467 |
+| DKT (GRU) | **0.431** | **0.449** |
+| Plain average | 0.458 | 0.468 |
+| Weighted vote | 0.446 | 0.465 |
+| Elo, step sizes of the game | 0.450 | 0.468 |
+
+How many people does a model need to learn from? Each time, the same 2,000 pupils are predicted, by area:
+
+| Pupils to learn from | Elo | Weighted vote | DKT (GRU) | DKT minus Elo (95% interval) |
+|---|---|---|---|---|
+| 10 | 0.474 | 0.472 | 0.513 | +0.0391 (+0.0366 to +0.0417) |
+| 40 | 0.468 | 0.466 | 0.465 | −0.0030 (−0.0037 to −0.0023) |
+| 160 | 0.467 | 0.465 | 0.456 | −0.0107 (−0.0113 to −0.0101) |
+| 640 | 0.467 | 0.465 | 0.452 | −0.0153 (−0.0160 to −0.0146) |
+| 1,600 | 0.467 | 0.465 | 0.449 | −0.0179 (−0.0187 to −0.0171) |
+
+- **The network predicts real people best, once it has enough of them to learn from.** With ten pupils
+  it is far behind Elo, with 40 it is slightly ahead, and at 1,600 its lead is still growing. Elo
+  hardly gains from more people. A comparison on nine datasets of learners also found the network best
+  on the large ones and simpler models on the smaller ones [18]. In sudoku it may take more people,
+  because nine in ten moves are easy: on simulated Elo players, the network was behind Elo with 30.
+- **Of the three models in the game, Elo is clearly best on its own.** Probably because it is the only
+  one with an overall ability: a pupil who is good at one thing tends to be good at others, and the
+  Markov chain and BKT judge each one alone.
+- **The vote beats Elo on real people too, by a little.** The difference is 0.0020 per answer by area and
+  0.0004 by skill, and both are more than chance. The plain average is worse than Elo alone both times,
+  so here the weights are more than insurance.
+- **The hand-picked step sizes of the game's Elo hold up.** In the last row of the table, Elo learns only
+  the difficulties from the pupils. Learning the step sizes as well gains 0.0014 by area and 0.0036 by skill.
+- **A smaller study would usually have picked Elo too.** Among the baseline, the Markov chain, BKT and
+  Elo, it won clearly in 53 of 100 random groups of five pupils, in 93 of 100 groups of 20 and in 99 of 100 groups
+  of 40. No other model ever did.
+
 ### What this does not show
 
-None of this shows which model fits real people. Real players may follow none of the three
-rules. The command `sudoku_ml.player_report` makes the same comparison on records downloaded from the
-game. It also puts the parameters learned from those players next to the hand-picked ones, and
-checks the assumed times and pauses. No records have been collected yet.
+None of this shows which model fits people who play sudoku. The simulated players follow rules that we
+chose, and the pupils practiced something else. The command `sudoku_ml.player_report` makes the same
+comparison on records downloaded from the game. It also puts the parameters learned from those players
+next to the hand-picked ones, and checks the assumed times and pauses. No records have been collected
+yet.
 
 ## 5. Does the difficulty rating agree with people?
 
@@ -737,8 +792,11 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 
 ## 9. Limits
 
-- There are no records of real players' moves. Every result about the player models comes from
-  simulated players. Only the difficulty rating has been compared with people.
+- There are no records of real players' moves. The results about the player models come from simulated
+  players and from pupils who answered maths questions. Only the difficulty rating has been compared
+  with people who solved sudokus.
+- The pupils differ from players in more than the subject. Only those with more than 200 answers are in
+  the data, and two questions about the same skill can be much further apart than two hidden singles.
 - The simulated players always place the easiest next digit, play every level equally often and
   never give up. People choose their levels, and hard moves may be more or less common for them.
 - The number of people needed was worked out on players who follow one model exactly. Real people
@@ -761,6 +819,8 @@ uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
+uv run python data/xes3g5m/download.py
+uv run python -m sudoku_ml.real_students --output reports/real-students.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
@@ -828,3 +888,9 @@ report is stamped with the version of the tool, its settings and a checksum of t
 16. S. M. Gowda et al., “The Sum is Greater than the Parts: Ensembling Student Knowledge Models in
     ASSISTments”, *Knowledge Discovery in Educational Data* workshop at KDD, 2011.
     [PDF](https://learninganalytics.upenn.edu/ryanbaker/kddined2011_submission_4.pdf)
+17. Z. Liu et al., “XES3G5M: A Knowledge Tracing Benchmark Dataset with Auxiliary Information”, *NeurIPS
+    Datasets and Benchmarks*, 2023. [Paper](https://proceedings.neurips.cc/paper_files/paper/2023/hash/67fc628f17c2ad53621fb961c6bafcaf-Abstract.html),
+    [data](https://github.com/ai4ed/XES3G5M)
+18. T. Gervet, K. Koedinger, J. Schneider and T. Mitchell, “When is Deep Learning the Best Approach to
+    Knowledge Tracing?”, *Journal of Educational Data Mining*, 2020.
+    [doi:10.5281/zenodo.4143614](https://doi.org/10.5281/zenodo.4143614)

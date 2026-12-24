@@ -188,6 +188,29 @@ def signed(difference: dict[str, float], scale: int, digits: str) -> str:
     return f"{value} ({low} to {high})"
 
 
+def pupil_rows() -> list[str]:
+    """Log loss on the answers of real pupils, the best model of each column in bold."""
+    views = [load("real-students.json")["views"][view]["models"] for view in ("skills", "areas")]
+    best = [min(row["log_loss"] for row in view) for view in views]
+    rows = []
+    for same_model in zip(*views, strict=True):
+        cells = [
+            f"**{row['log_loss']:.3f}**" if row["log_loss"] == lowest else f"{row['log_loss']:.3f}"
+            for row, lowest in zip(same_model, best, strict=True)
+        ]
+        rows.append(f"| {same_model[0]['model']} | {' | '.join(cells)} |")
+    return rows
+
+
+def fewer_pupils_rows() -> list[str]:
+    rows = []
+    for row in load("real-students.json")["by_training_pupils"]:
+        losses = " | ".join(f"{loss:.3f}" for loss in row["log_loss"].values())
+        gap = signed(row["network_vs_elo"], 1, ".4f")
+        rows.append(f"| {row['training_pupils']:,} | {losses} | {gap} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -222,6 +245,50 @@ def test_study_size_text_matches_the_report() -> None:
     assert f"won clearly in {five['wrong']} of 100 such studies" in text
     most_wrong = max(row["wrong"] for row in sizes if row["players"] >= 20)
     assert f"won clearly in at most {most_wrong} of 100" in text
+
+
+def test_pupil_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(pupil_rows()) in text
+    assert "\n".join(fewer_pupils_rows()) in text
+
+
+def test_pupil_text_matches_the_report() -> None:
+    report = load("real-students.json")
+    by_skill, by_area = report["views"]["skills"], report["views"]["areas"]
+    losses = [{r["model"]: r["log_loss"] for r in v["models"]} for v in (by_skill, by_area)]
+    steps = [loss["Elo, step sizes of the game"] - loss["Elo"] for loss in losses]
+    won = {row["pupils"]: row["right"] for row in report["small_groups"]["sizes"]}
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"tested on {report['pupils']:,} pupils",
+        f"{report['attempts']:,} answers, about {report['attempts'] / report['pupils']:.0f} each",
+        f"{100 * report['success_rate']:.0f}% were right",
+        f"There are {by_skill['groups']:,}, and a pupil typically meets one only once",
+        f"There are {by_area['groups']}, and that is closer",
+        f"{-by_area['vote_vs_elo']['value']:.4f} per answer by area and "
+        f"{-by_skill['vote_vs_elo']['value']:.4f} by skill",
+        f"gains {steps[1]:.4f} by area and {steps[0]:.4f} by skill",
+        f"won clearly in {won[5]} of 100 random groups of five pupils, in {won[20]} of 100 groups "
+        f"of 20 and in {won[40]} of 100 groups of 40",
+    ):
+        assert phrase in text, phrase
+
+    # What the text says in words.
+    assert by_skill["median_attempts_per_pupil_and_group"] == 1
+    assert report["stamp"]["settings"]["repeats"] == 100
+    assert report["small_groups"]["right_model"] == "Elo"
+    assert all(row["wrong"] == 0 for row in report["small_groups"]["sizes"])
+    for view, loss in zip((by_skill, by_area), losses, strict=True):
+        assert sorted(loss, key=lambda name: loss[name])[:3] == [
+            "DKT (GRU)",
+            "Weighted vote",
+            "Elo",
+        ]
+        assert view["vote_vs_elo"]["high"] < 0
+        assert loss["Plain average"] > loss["Elo"]
+    ten, forty, *more = [row["network_vs_elo"] for row in report["by_training_pupils"]]
+    assert ten["low"] > 0 > forty["high"] > max(gap["high"] for gap in more)
 
 
 def test_solver_table_matches_the_report() -> None:
