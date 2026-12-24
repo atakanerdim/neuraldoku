@@ -8,7 +8,7 @@ import { SCHEMA } from '../../web/src/game/events';
 import { apply, correctPart, eventsFor, newRecord, replay } from '../../web/src/game/state';
 import type { GameState } from '../../web/src/game/state';
 import { inVersion, versionFor } from '../src/board';
-import type { Move } from '../src/board';
+import type { Move } from '../../web/src/league/rules';
 
 export type ModelGame = {
   model_number: string;

@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameStore } from '../game/storage';
+import { formatTime, LEVEL_NAMES } from '../ui/labels';
+import styles from './League.module.css';
+import { movesOf } from './moves';
+import { ask, codeOf } from './server';
+import type { LeagueGame, Me } from './server';
+import { hintCount, sentenceFor } from './words';
+
+const LEVELS = ['easy', 'easy-plus', 'medium'] as const;
+
+function stateOf(game: LeagueGame | undefined): string {
+  if (!game) return 'Not played yet.';
+  if (game.state === 'playing') return 'The clock is running.';
+  if (game.state === 'left') return 'Given up.';
+  if (game.state === 'expired') return 'Not finished within three hours.';
+  const result = `Solved in ${formatTime(game.ms!)} with ${hintCount(game.hints!)}.`;
+  if (game.waiting) return `${result} It is being checked and does not count yet.`;
+  return game.rejected ? `${result} It does not count.` : result;
+}
+
+type Props = {
+  me: Me;
+  store: GameStore;
+  inGame: boolean;
+  onPlay: (slot: number) => Promise<void>;
+  onGaveUp: (id: string) => void;
+};
+
+export function WeekGames({ me, store, inGame, onPlay, onGaveUp }: Props) {
+  const [asking, setAsking] = useState<{ slot: number; what: 'start' | 'give up' } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await work();
+      setAsking(null);
+    } catch (error) {
+      setProblem(codeOf(error));
+    }
+    setBusy(false);
+  };
+  const giveUp = async (game: LeagueGame) => {
+    const record = (await store.all()).find(({ id }) => id === game.id);
+    await ask(`POST /games/${game.id}`, { moves: record ? movesOf(record) : [], left: true });
+    onGaveUp(game.id);
+  };
+
+  return (
+    <section aria-labelledby="week-games">
+      <h2 id="week-games">This week, {me.nick}</h2>
+      {problem && <p role="alert">{sentenceFor(problem)}</p>}
+      <ul className={styles.games}>
+        {LEVELS.map((level, slot) => {
+          const game = me.games.find((played) => played.slot === slot);
+          const question = asking?.slot === slot ? asking.what : null;
+          return (
+            <li key={level}>
+              <div className={styles.game}>
+                <strong>{LEVEL_NAMES[level]}</strong>
+                <span>{stateOf(game)}</span>
+                {!game && !question && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Play ${LEVEL_NAMES[level]}`}
+                    onClick={() => setAsking({ slot, what: 'start' })}
+                  >
+                    Play
+                  </button>
+                )}
+                {game?.state === 'playing' && !question && (
+                  <span className="hint-actions">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => void run(() => onPlay(slot))}
+                    >
+                      Go on
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setAsking({ slot, what: 'give up' })}
+                    >
+                      Give up
+                    </button>
+                  </span>
+                )}
+              </div>
+              {question === 'start' && (
+                <Question
+                  text={`The clock starts when you see the puzzle and does not stop, not even when you leave the page. You have one try and three hours, and every hint counts.${inGame ? ' Your current game is recorded as unfinished.' : ''}`}
+                  yes="Start the clock"
+                  busy={busy}
+                  onYes={() => void run(() => onPlay(slot))}
+                  onNo={() => setAsking(null)}
+                />
+              )}
+              {question === 'give up' && (
+                <Question
+                  text="You cannot play this puzzle again, and it counts as not solved."
+                  yes="Give up"
+                  busy={busy}
+                  onYes={() => void run(() => giveUp(game!))}
+                  onNo={() => setAsking(null)}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+type QuestionProps = {
+  text: string;
+  yes: string;
+  busy: boolean;
+  onYes: () => void;
+  onNo: () => void;
+};
+
+function Question({ text, yes, busy, onYes, onNo }: QuestionProps) {
+  const section = useRef<HTMLElement>(null);
+  // Focus also scrolls the question into view when it opens below the edge of the screen.
+  useEffect(() => section.current?.focus(), []);
+  return (
+    <section ref={section} tabIndex={-1} className="confirm" aria-label={yes}>
+      <p>{text}</p>
+      <div className="hint-actions">
+        <button type="button" className="primary" disabled={busy} onClick={onYes}>
+          {yes}
+        </button>
+        <button type="button" disabled={busy} onClick={onNo}>
+          Not now
+        </button>
+      </div>
+    </section>
+  );
+}

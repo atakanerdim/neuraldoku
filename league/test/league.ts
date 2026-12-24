@@ -10,9 +10,9 @@ import { Miniflare, Response } from 'miniflare';
 import type { Request } from 'miniflare';
 import { generate } from '../../web/src/engine/generator';
 import { formatGrid, parseGrid } from '../../web/src/engine/grid';
-import { CONSENT_VERSION } from '../src/consent';
+import { CONSENT_VERSION } from '../../web/src/league/rules';
+import type { Move } from '../../web/src/league/rules';
 import { base64url } from '../src/secrets';
-import type { Move } from '../src/board';
 import { measuresOf, standardPath } from '../scripts/measures';
 
 const SITE = 'https://game.example/neuraldoku/';

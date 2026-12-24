@@ -143,8 +143,8 @@ function Profile({ games, target }: { games: readonly GameRecord[]; target: numb
         </p>
       ) : (
         <p className={styles.soft}>
-          This page is computed only from your records in this browser; nothing is sent anywhere. To
-          download or delete them, go to <a href="#records">Records</a>.
+          This page is computed in your browser, only from the records stored here. It sends
+          nothing. To download or delete them, go to <a href="#records">Records</a>.
           {attempts.length > 0 && (
             <>
               {' '}

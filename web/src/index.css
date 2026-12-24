@@ -144,7 +144,7 @@ nav {
 
 nav .nav-links {
   display: flex;
-  gap: 1.25rem;
+  gap: clamp(0.75rem, 4vw, 1.25rem);
 }
 
 nav a {

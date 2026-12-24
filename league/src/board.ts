@@ -5,20 +5,8 @@
 import { CELLS, formatGrid, parseGrid } from '../../web/src/engine/grid';
 import type { Grid } from '../../web/src/engine/grid';
 import { seededRandom, shuffled } from '../../web/src/engine/random';
+import type { Move } from '../../web/src/league/rules';
 import { Refusal } from './env';
-
-/** A move as it is sent and stored: seconds since the start, what happened, the cell, the digit. */
-export type Move =
-  /** A digit was placed. */
-  | [t: number, kind: 'p', cell: number, digit: number]
-  /** A cell was emptied. */
-  | [t: number, kind: 'e', cell: number]
-  /** The last p or e was undone. */
-  | [t: number, kind: 'u']
-  /** A hint for this digit was opened. */
-  | [t: number, kind: 'h', cell: number, digit: number]
-  /** A hint was asked for, but wrong digits were shown instead. It counts as a hint too. */
-  | [t: number, kind: 'c'];
 
 /** `from[cell]`: the cell of the original puzzle that is shown here. `digits[d]`: d's new name. */
 export type Version = { from: readonly number[]; digits: readonly number[] };

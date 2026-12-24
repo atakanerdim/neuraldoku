@@ -31,7 +31,7 @@ export default function LabPage({ store }: { store: GameStore }) {
       <p className={styles.notice}>
         The race and the ready-made experiments use generated data, not real games: we made up the
         rule behind it, so we can see whether the model finds it. In parts 2 and 3 you can also use
-        your own moves. They stay in this browser.
+        your own moves. Training on them happens in this browser and sends nothing.
       </p>
       <RaceSection />
       {failed && (

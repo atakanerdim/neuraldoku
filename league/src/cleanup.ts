@@ -1,7 +1,7 @@
 /** Runs once a day and deletes what has served its purpose. */
+import { GAME_LASTS } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { DAY } from './env';
-import { GAME_LASTS } from './games';
 import { WEEK } from './season';
 
 /** After a week has closed, its moves are kept for checking results. */

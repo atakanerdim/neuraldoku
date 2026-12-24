@@ -3,6 +3,7 @@ import { DailyCard } from '../daily/DailyCard';
 import type { GameRecord } from '../game/events';
 import type { GameState } from '../game/state';
 import type { GameStore } from '../game/storage';
+import { LeagueResult } from '../league/LeagueResult';
 import { attemptsInGame } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
 import { ForecastResult } from './Forecast';
@@ -61,13 +62,19 @@ export function Result({ record, state, store, preparing, onNewGame }: Props) {
     <section className="result" aria-label="Game result">
       <h2>Solved</h2>
       <dl>
-        <dt>Time</dt>
-        <dd>{formatTime(state.elapsed)}</dd>
+        {/* In the league the server's time counts. */}
+        {!record.league && (
+          <>
+            <dt>Time</dt>
+            <dd>{formatTime(state.elapsed)}</dd>
+          </>
+        )}
         <dt>Mistakes</dt>
         <dd>{state.mistakes}</dd>
         <dt>Hints</dt>
         <dd>{state.hints}</dd>
       </dl>
+      {record.league && <LeagueResult record={record} />}
       <ForecastResult record={record} state={state} />
       <RaceResult record={record} state={state} />
       <ChoiceOutcome record={record} />
@@ -81,18 +88,31 @@ export function Result({ record, state, store, preparing, onNewGame }: Props) {
         ))}
       </ul>
       <div className="hint-actions">
-        <button
-          ref={firstButton}
-          type="button"
-          className="primary"
-          disabled={preparing}
-          onClick={() => onNewGame(first.choice)}
-        >
-          {preparing ? 'Preparing' : first.label}
-        </button>
-        <button type="button" disabled={preparing} onClick={() => onNewGame(second.choice)}>
-          {second.label}
-        </button>
+        {record.league ? (
+          <button
+            ref={firstButton}
+            type="button"
+            className="primary"
+            onClick={() => void (window.location.hash = '#league')}
+          >
+            Back to the league
+          </button>
+        ) : (
+          <>
+            <button
+              ref={firstButton}
+              type="button"
+              className="primary"
+              disabled={preparing}
+              onClick={() => onNewGame(first.choice)}
+            >
+              {preparing ? 'Preparing' : first.label}
+            </button>
+            <button type="button" disabled={preparing} onClick={() => onNewGame(second.choice)}>
+              {second.label}
+            </button>
+          </>
+        )}
         <a href="#">Choose a level</a>
       </div>
     </section>

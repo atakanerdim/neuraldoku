@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DIGITS } from '../engine/grid';
 import { applyStep } from '../engine/techniques';
 import type { GameSession, Help } from '../game/session';
 import type { GameStore } from '../game/storage';
+import { clockOf } from '../league/game';
 import { offerIsOpen } from '../predict/stuck';
 import type { Pace } from '../predict/stuck';
 import type { GameChoice } from '../predict/decision';
@@ -34,7 +35,7 @@ function Clock({ session }: { session: GameSession }) {
   }, []);
   return (
     <span className="clock" role="timer" aria-label="Time">
-      {formatTime(session.elapsed())}
+      {formatTime(clockOf(session))}
     </span>
   );
 }
@@ -53,7 +54,9 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
 
   const playing = state.status === 'playing';
   const full = !state.values.includes(0);
-  useHintOffer(session, pace, playing && !full && !help);
+  const { league } = session.record;
+  // A hint costs a place in the league, so the game does not tempt the player there.
+  useHintOffer(session, pace, playing && !full && !help && !league);
 
   const views = help?.kind === 'steps' ? hintViews(help.steps) : [];
   const view = views[viewIndex];
@@ -136,13 +139,16 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  useEffect(() => {
-    const onHide = () => {
+  // A league game goes on by itself, because its clock has never stopped.
+  useLayoutEffect(() => {
+    const onVisibility = () => {
       if (document.hidden) session.pause();
+      else if (league) session.resume();
     };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, [session]);
+    onVisibility();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [session, league]);
 
   let highlight: Highlight | null = null;
   if (help?.kind === 'steps' && view) {
@@ -157,9 +163,11 @@ export function GameScreen({ session, store, pace, preparing, onNewGame }: Props
         {state.status !== 'completed' && (
           <>
             <Clock session={session} />
-            <button type="button" onClick={() => (playing ? session.pause() : session.resume())}>
-              {playing ? 'Pause' : 'Resume'}
-            </button>
+            {!league && (
+              <button type="button" onClick={() => (playing ? session.pause() : session.resume())}>
+                {playing ? 'Pause' : 'Resume'}
+              </button>
+            )}
             {session.record.forecast && (
               <ForecastNote
                 forecast={session.record.forecast}

@@ -1,15 +1,14 @@
 import { parseGrid } from '../../web/src/engine/grid';
 import type { Level } from '../../web/src/engine/difficulty';
+import { GAME_LASTS } from '../../web/src/league/rules';
 import { inVersion, looksCopied, play, readMoves, versionFor } from './board';
 import type { Measures } from './board';
 import type { Context } from './env';
-import { HOUR, MINUTE, Refusal } from './env';
+import { MINUTE, Refusal } from './env';
 import type { Player } from './players';
 import { openSeason, weekAt } from './season';
 import { randomToken } from './secrets';
 
-/** A game that is not finished by then is over. */
-export const GAME_LASTS = 3 * HOUR;
 /** Clocks and slow connections may differ by this much. */
 const SLACK = 5000;
 

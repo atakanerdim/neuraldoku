@@ -2,9 +2,9 @@
  * Who is ahead: more puzzles solved, then fewer hints, then less time. Reading every game on every
  * visit would use up the free quota, so a list is kept for a while once it has been worked out.
  */
+import { GAME_LASTS } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { MINUTE } from './env';
-import { GAME_LASTS } from './games';
 import { endOf, latestSeason, WEEK, weekAt } from './season';
 import type { Season } from './season';
 

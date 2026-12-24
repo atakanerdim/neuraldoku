@@ -21,6 +21,8 @@ import { fillStock } from './game/stock';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
 import type { GameStore } from './game/storage';
+import { beginLeagueGame, handIn, isTooLate } from './league/game';
+import { hasLeague, leagueInMenu } from './league/server';
 import { chancesFor, DECISION_MODEL, loadTarget, saveTarget, untriedFor } from './predict/decision';
 import type { GameChoice } from './predict/decision';
 import { forecastTime } from './predict/forecast';
@@ -42,6 +44,13 @@ const SolverPage = lazy(() => import('./solver/SolverPage'));
 const ArenaPage = lazy(() => import('./arena/ArenaPage'));
 const BreakPage = lazy(() => import('./break/BreakPage'));
 
+// The condition leaves the page out of a build that has no league.
+const LeaguePage = lazy(() =>
+  import.meta.env.VITE_LEAGUE_URL
+    ? import('./league/LeaguePage')
+    : Promise.reject(new Error('This build has no league')),
+);
+
 const TITLES: Record<string, string> = {
   '#game': 'Game',
   '#profile': 'Profile',
@@ -52,6 +61,7 @@ const TITLES: Record<string, string> = {
   '#arena': 'Solver arena',
   '#records': 'Records',
   '#daily': 'Daily puzzle',
+  '#league': 'League',
 };
 
 const subscribeHash = (listener: () => void) => {
@@ -77,7 +87,10 @@ export function App({ store, games }: Props) {
   };
   const [session, setSession] = useState(() => {
     const unfinished = games.findLast((g) => !isFinished(g));
-    return unfinished ? new GameSession(unfinished, save) : null;
+    if (!unfinished) return null;
+    const session = new GameSession(unfinished, save);
+    if (isTooLate(session)) session.abandon();
+    return session;
   });
   const [pace, setPace] = useState(() => learnPace(games.filter(isFinished)));
   const active = session && !isFinished(session.record) ? session : null;
@@ -111,11 +124,37 @@ export function App({ store, games }: Props) {
     return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
   };
 
+  /** The game in progress ends unfinished; in the league it counts as given up. */
+  const leave = () => {
+    active?.abandon();
+    // If this fails, the league's page sends it later.
+    if (active?.record.league) handIn(active.record).catch(() => {});
+  };
+
+  const play = (game: GameSession, past: readonly GameRecord[]) => {
+    // The address first, so that the new game is not paused for being off the game screen.
+    window.location.hash = '#game';
+    setPace(learnPace(past));
+    setSession(game);
+  };
+
+  const startLeague = async (slot: number) => {
+    player.current ??= crypto.randomUUID();
+    const past = await store.all().catch(() => games);
+    const record = await beginLeagueGame(slot, past, player.current);
+    if (record.id === active?.record.id) {
+      window.location.hash = '#game';
+      return;
+    }
+    leave();
+    play(new GameSession(record, save), past.filter(isFinished));
+  };
+
   const start = async (wanted: GameChoice | OwnPuzzle) => {
     setPreparing(true);
     const day = wanted === 'daily' ? daily.day : undefined;
     const { puzzle, choice } = await puzzleFor(wanted);
-    active?.abandon();
+    leave();
     player.current ??= crypto.randomUUID();
     const past = await store.all().catch(() => games);
     const givens = formatGrid(puzzle.givens);
@@ -133,10 +172,7 @@ export function App({ store, games }: Props) {
       wanted === 'race'
         ? withGhost(record, { pace: pastPace, chances: chancesFor(past) }, randomSeed())
         : record;
-    // The address first, so that the new game is not paused for being off the game screen.
-    window.location.hash = '#game';
-    setPace(pastPace);
-    setSession(new GameSession(game, save));
+    play(new GameSession(game, save), past);
     setPreparing(false);
   };
 
@@ -151,7 +187,7 @@ export function App({ store, games }: Props) {
   }, [route]);
 
   useEffect(() => {
-    const page = TITLES[route];
+    const page = TITLES[route.split('/')[0]!];
     document.title = page ? `${page} – Neuraldoku` : 'Neuraldoku';
   }, [route]);
 
@@ -170,6 +206,20 @@ export function App({ store, games }: Props) {
         preparing={preparing}
         onNewGame={(wanted) => void start(wanted)}
       />
+    );
+  } else if (hasLeague() && /^#league(\/|$)/.test(route)) {
+    screen = (
+      <Suspense fallback={null}>
+        <LeaguePage
+          page={route.slice('#league/'.length)}
+          store={store}
+          inGame={!!active}
+          onPlay={startLeague}
+          onGaveUp={(id) => {
+            if (active?.record.id === id) active.abandon();
+          }}
+        />
+      </Suspense>
     );
   } else if (route === '#daily') {
     screen = <DailyPage solved={daily.solved} store={store} />;
@@ -257,6 +307,16 @@ export function App({ store, games }: Props) {
           <a href="#solver" aria-current={SOLVER_ROUTES.has(route) ? 'page' : undefined}>
             Solver
           </a>
+          {leagueInMenu() && (
+            <a
+              href="#league"
+              aria-current={
+                route === '#league' ? 'page' : route.startsWith('#league/') ? 'true' : undefined
+              }
+            >
+              League
+            </a>
+          )}
           <a href="#records" aria-current={route === '#records' ? 'page' : undefined}>
             Records
           </a>

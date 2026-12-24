@@ -1,0 +1,34 @@
+/** What the page says when the server turns something down. */
+const SENTENCES: Record<string, string> = {
+  offline: 'The league’s server cannot be reached. Check your connection and try again.',
+  server_error: 'Something went wrong on the league’s server. Try again in a while.',
+  too_many_requests: 'That was a lot at once. Wait a minute and try again.',
+  no_season: 'No season is on right now.',
+  signed_out: 'You are signed out. Sign in again; your nickname and results are still there.',
+  sign_in_expired: 'The sign-in took too long or was already used. Try again.',
+  'not-signed-in': 'You were not signed in. Nothing was stored. You can try again.',
+  not_joined: 'This Google Account has not joined yet. To join, read the notice and agree to it.',
+  left_this_season:
+    'This Google Account has left the league. It can join again when the next season starts.',
+  old_consent: 'The notice has changed. Reload the page, read it and agree again.',
+  consent_missing: 'To play this season, read the notice and agree to it.',
+  bad_nick: 'Use 3 to 16 letters and digits. Spaces, dots and dashes may stand between them.',
+  refused_nick: 'This nickname cannot be used. Pick another.',
+  nick_taken: 'Someone has this nickname or one that looks the same. Pick another.',
+  no_nick: 'Pick a nickname first.',
+  already_played: 'You have already played this puzzle.',
+  too_late: 'The game came in more than three hours after it began, so it does not count.',
+  bad_moves: 'The server could not follow the moves of this game, so it does not count.',
+  not_solved: 'The server does not get the solution from these moves, so the game does not count.',
+};
+
+export const sentenceFor = (code: string) => SENTENCES[code] ?? SENTENCES.server_error!;
+
+export const placeName = (place: number) => {
+  const tens = place % 100;
+  const ending = tens > 10 && tens < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th');
+  return `${place}${ending}`;
+};
+
+export const hintCount = (hints: number) =>
+  hints === 0 ? 'no hints' : hints === 1 ? '1 hint' : `${hints} hints`;

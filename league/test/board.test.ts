@@ -3,7 +3,7 @@ import { generate } from '../../web/src/engine/generator';
 import { formatGrid, parseGrid } from '../../web/src/engine/grid';
 import { solveUnique } from '../../web/src/engine/solver';
 import { measuresOf } from '../scripts/measures';
-import type { Move } from '../src/board';
+import type { Move } from '../../web/src/league/rules';
 import { inVersion, looksCopied, play, versionFor } from '../src/board';
 import { movesFor, PUZZLES } from './league';
 

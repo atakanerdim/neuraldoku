@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { parseGrid } from '../../web/src/engine/grid';
+import { describe as rate } from '../../web/src/engine/difficulty';
 import { solveUnique } from '../../web/src/engine/solver';
+import { GameSession } from '../../web/src/game/session';
+import { newRecord } from '../../web/src/game/state';
+import { movesOf } from '../../web/src/league/moves';
 import { DAY, League, LEVELS, MINUTE, START, WEEK, type Ranking } from './league';
 
 let league: League;
@@ -23,6 +27,49 @@ describe('playing', () => {
       expect((await league.hand(ada, mine.id, theirs.moves)).status).toBe(400);
       expect(await league.hand(ada, mine.id, mine.moves)).toMatchObject({ state: 'solved' });
     }
+  });
+
+  test('what the game sends is understood, with notes, slips, undos and hints', async () => {
+    const ada = await league.player('Ada');
+    const { id, givens } = await league.begin(ada, 0);
+    const grid = parseGrid(givens);
+    const solution = solveUnique(grid)!;
+    let now = 0;
+    const session = new GameSession(
+      newRecord(
+        { givens: grid, solution, rating: rate(grid)!, seed: 0 },
+        { id, player: 'x', startedAt: new Date(league.now) },
+      ),
+      () => {},
+      () => now,
+    );
+    const [first, second, ...rest] = grid.flatMap((digit, cell) => (digit === 0 ? [cell] : []));
+    const right = (cell: number) => ({ type: 'digit', cell, digit: solution[cell]! }) as const;
+    const wrong = (cell: number) =>
+      ({ type: 'digit', cell, digit: (solution[cell]! % 9) + 1 }) as const;
+    session.act({ type: 'note', cell: first!, digit: 1 });
+    session.act({ type: 'undo' });
+    session.act(right(first!));
+    session.act({ type: 'note', cell: second!, digit: 2 });
+    session.act(wrong(second!));
+    session.help();
+    session.act({ type: 'undo' });
+    session.act({ type: 'undo' });
+    session.act({ type: 'undo' });
+    session.act(wrong(second!));
+    session.act({ type: 'erase', cell: second! });
+    session.help();
+    for (const cell of [first!, second!, ...rest]) {
+      now += 20_000;
+      session.act(right(cell));
+    }
+    expect(session.state).toMatchObject({ status: 'completed', hints: 2 });
+    league.now += now;
+    expect(await league.hand(ada, id, movesOf(session.record))).toMatchObject({
+      state: 'solved',
+      hints: 2,
+      ms: now,
+    });
   });
 
   test('the server keeps the time, also over a reload', async () => {

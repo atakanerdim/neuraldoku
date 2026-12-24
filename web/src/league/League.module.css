@@ -1,0 +1,103 @@
+.season {
+  font-weight: 600;
+}
+
+.soft {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.welcome,
+.nick,
+.ranking,
+.boxes,
+.boxes fieldset {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.nick input,
+.ranking select {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.games li {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.game strong {
+  font-size: 1.25rem;
+}
+
+.ranking summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}
+
+.you {
+  background: var(--same);
+  font-weight: 700;
+}
+
+.notice {
+  display: grid;
+  gap: 1rem;
+}
+
+.notice ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.boxes fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.boxes legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.box input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--player);
+}
+
+@media (max-width: 30rem) {
+  .game:has(:global(.hint-actions)) {
+    grid-template-columns: 5rem 1fr;
+  }
+
+  .game > :global(.hint-actions) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,10 +1,20 @@
 import { statSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { offline } from './offline/plugin.ts';
 
 const bytes = (path: string) => statSync(new URL(path, import.meta.url)).size;
 const RUNTIME = './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded';
+
+/** Whether the build has a league (league/README.md). */
+function hasLeague(mode: string) {
+  const env = loadEnv(mode, import.meta.dirname);
+  if (mode === 'android' || !env.VITE_LEAGUE_URL) return false;
+  if (!env.VITE_LEAGUE_CONTROLLER || !env.VITE_LEAGUE_CONTACT)
+    throw new Error('The privacy notice of the league must say who is responsible.');
+  return true;
+}
 
 export default defineConfig(({ mode }) => ({
   // Relative paths: works from a subfolder and on any static host.
@@ -14,7 +24,11 @@ export default defineConfig(({ mode }) => ({
   // The solver worker loads its runtime (CPU or GPU) after it starts.
   worker: { format: 'es' },
   // The libraries' licenses ask that their text goes along with every copy.
-  build: { license: { fileName: 'licenses.md' } },
+  build: {
+    license: { fileName: 'licenses.md' },
+    // The league's privacy notice needs an address of its own.
+    ...(hasLeague(mode) && { rolldownOptions: { input: ['index.html', 'privacy.html'] } }),
+  },
   assetsInclude: ['**/*.onnx'],
   // For the solver's download bar: a compressed answer does not say how large the file is.
   define: {

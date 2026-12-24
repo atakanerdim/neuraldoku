@@ -1,11 +1,8 @@
+import { CONSENT_VERSION, NEEDED } from '../../web/src/league/rules';
 import { Refusal } from './env';
-
-/** Goes up whenever the text that players agree to changes. */
-export const CONSENT_VERSION = 'draft-1';
 
 /** One box each. Only `models` may stay empty. */
 export type Consent = { version: string; models: boolean };
-const NEEDED = ['adult', 'notice', 'league', 'public', 'abroad'] as const;
 
 /** Null if the request holds no consent: the person says they have joined before. */
 export function readConsent(input: unknown): Consent | null {

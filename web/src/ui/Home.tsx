@@ -3,6 +3,8 @@ import { dailyLevel, formatDay } from '../daily/daily';
 import { LEVELS } from '../engine/difficulty';
 import type { GameRecord } from '../game/events';
 import type { GameSession } from '../game/session';
+import { clockOf } from '../league/game';
+import { leagueInMenu } from '../league/server';
 import { TARGETS } from '../predict/decision';
 import type { GameChoice } from '../predict/decision';
 import { formatPercent, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
@@ -43,7 +45,12 @@ export function Home({ session, preparing, daily, target, onTarget, onStart, onC
     return (
       session &&
       choice === chosen && (
-        <LeaveQuestion choice={choice} onLeave={() => onStart(choice)} onCancel={cancel} />
+        <LeaveQuestion
+          choice={choice}
+          league={session.record.league}
+          onLeave={() => onStart(choice)}
+          onCancel={cancel}
+        />
       )
     );
   };
@@ -62,7 +69,7 @@ export function Home({ session, preparing, daily, target, onTarget, onStart, onC
         <section className="current" aria-label="Current game">
           <p>
             {gameName(session.record)} game in progress: {empty} empty cells,{' '}
-            {formatTime(session.elapsed())}.
+            {formatTime(clockOf(session))}.
           </p>
           <button type="button" className="primary" onClick={onContinue}>
             Resume
@@ -131,6 +138,14 @@ export function Home({ session, preparing, daily, target, onTarget, onStart, onC
           </button>
           {answer('race')}
         </li>
+        {leagueInMenu() && (
+          <li>
+            <a className="level" href="#league">
+              <strong>League</strong>
+              <span>The same three puzzles for everyone each week, and a public ranking.</span>
+            </a>
+          </li>
+        )}
       </ul>
       <h3>Or choose the level yourself</h3>
       <ul className="levels">
@@ -165,16 +180,25 @@ const newGameName = (choice: GameChoice) => {
   return `a new ${choice === 'daily' ? choice : LEVEL_NAMES[choice].toLowerCase()} game`;
 };
 
-type LeaveProps = { choice: GameChoice; onLeave: () => void; onCancel: () => void };
+type LeaveProps = {
+  choice: GameChoice;
+  /** The current game is a league game. */
+  league?: boolean;
+  onLeave: () => void;
+  onCancel: () => void;
+};
 
-function LeaveQuestion({ choice, onLeave, onCancel }: LeaveProps) {
+function LeaveQuestion({ choice, league, onLeave, onCancel }: LeaveProps) {
   const section = useRef<HTMLElement>(null);
   // Focus also scrolls the question into view when it opens below the edge of the screen.
   useEffect(() => section.current?.focus(), []);
 
   return (
     <section ref={section} tabIndex={-1} className="confirm" aria-label="Leave the current game">
-      <p>If you start {newGameName(choice)}, the current game is recorded as unfinished.</p>
+      <p>
+        If you start {newGameName(choice)}, the current game is recorded as unfinished.
+        {league && ' In the league it counts as given up, and you cannot play it again.'}
+      </p>
       <div className="hint-actions">
         <button type="button" className="primary" onClick={onLeave}>
           Leave it and start

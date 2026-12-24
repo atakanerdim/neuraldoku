@@ -36,8 +36,8 @@ export function offline(): Plugin {
         // Files without a hash in their name: a change in them must also change the worker, because
         // that is how the browser notices a new version.
         const hash = createHash('sha256');
-        const html = bundle['index.html'];
-        if (html?.type === 'asset') hash.update(html.source);
+        for (const [name, file] of Object.entries(bundle))
+          if (name.endsWith('.html') && file.type === 'asset') hash.update(file.source);
         for (const file of fixed) hash.update(await readFile(join(publicDir, file)));
         source += `\n// ${hash.digest('hex').slice(0, 16)}\n`;
         this.emitFile({ type: 'asset', fileName: 'sw.js', source });
