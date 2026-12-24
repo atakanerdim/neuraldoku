@@ -13,6 +13,14 @@ TECHNICAL_REPORT = ROOT / "docs" / "technical-report.md"
 
 WORLDS = ("markov", "bkt", "elo")
 SAYS_RIGHT = ("says", "right")
+PUZZLE_SETS = {
+    "easy": "Easy",
+    "easy-plus": "Easy+",
+    "medium": "Medium",
+    "hard": "Hard",
+    "expert": "Expert",
+    "extreme": "Sudoku-Extreme",
+}
 
 
 def load(name: str) -> dict[str, Any]:
@@ -176,18 +184,10 @@ def test_solver_table_matches_the_report() -> None:
 def test_arena_table_matches_the_measurement() -> None:
     results = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
     assert results["puzzlesPerSet"] == 100
-    names = {
-        "easy": "Easy",
-        "easy-plus": "Easy+",
-        "medium": "Medium",
-        "hard": "Hard",
-        "expert": "Expert",
-        "extreme": "Sudoku-Extreme",
-    }
     rows = []
     for key, solvers in results["results"].items():
         solved = [str(solvers[name]["solved"]) for name in ("search", "techniques", "network")]
-        rows.append(f"| {names[key]} | {' | '.join(solved)} |")
+        rows.append(f"| {PUZZLE_SETS[key]} | {' | '.join(solved)} |")
     assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
     extreme = results["results"]["extreme"]["network"]["solved"]
     for page in (ROOT / "README.md", TECHNICAL_REPORT):
@@ -358,6 +358,72 @@ def test_limits_of_the_solver_match_the_report() -> None:
 
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
+
+
+def test_version_numbers_match_the_report() -> None:
+    sets = load("solver-versions.json")["sets"]
+
+    def solved(name: str, way: str, steps: int) -> str:
+        assert sets[name]["puzzles"] == 100
+        return f"{100 * sets[name]['solved'][way][str(steps)]['value']:.0f}"
+
+    rows = []
+    for name, label in PUZZLE_SETS.items():
+        ways = [solved(name, way, 128) for way in ("longer", "new drafts", "versions")]
+        rows.append(f"| {label} | {solved(name, 'longer', 16)} | {' | '.join(ways)} |")
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+
+    leads = [
+        lead
+        for name in PUZZLE_SETS
+        if name != "easy"
+        for lead in sets[name]["versions_ahead_of"].values()
+    ]
+    smallest = min(leads, key=lambda lead: lead["value"])
+    assert smallest == sets["extreme"]["versions_ahead_of"]["new drafts"]
+    assert min(lead["low"] for lead in leads) > 0
+
+    def total(count: Callable[[dict[str, Any]], int]) -> int:
+        return sum(count(result) for result in sets.values())
+
+    def same_answer_again(way: str) -> float:
+        again = total(lambda s: s["first_attempt_wrong"]["with_the_same_answer"][way])
+        return 100 * again / total(lambda s: s["first_attempt_wrong"]["later_attempts"])
+
+    agreement = {name: sets[name]["agreement"] for name in PUZZLE_SETS}
+    same_wrong = total(lambda s: s["agreement"]["wrong_pairs_with_the_same_answer"])
+    wrong = total(lambda s: s["agreement"]["wrong_pairs"])
+    differ = {name: f"{100 * a['pairs_that_differ']:.0f}%" for name, a in agreement.items()}
+    vote = {name: f"{100 * a['right_by_vote']['value']:.0f}" for name, a in agreement.items()}
+    in_none, *_, in_all = agreement["medium"]["puzzles_by_versions_right"]
+    points = {key: 100 * value for key, value in smallest.items()}
+    text = " ".join(text.split())
+    for phrase in (
+        f"is {points['value']:.0f} puzzles (95% interval {points['low']:.0f} to "
+        f"{points['high']:.0f})",
+        f"exactly that answer {same_answer_again('longer'):.0f}% of the time",
+        f"comes back to it {same_answer_again('new drafts'):.0f}% of the time, from another "
+        f"version {same_answer_again('versions'):.1f}%",
+        f"is solved {100 * agreement['medium']['right_per_version']:.0f}% of the time",
+        f"different answers {differ['medium']} of the time; on Easy it is {differ['easy']}, on "
+        f"Sudoku-Extreme {differ['extreme']}",
+        f"Only {in_all} of the 100 Medium puzzles are solved in all eight versions, and only "
+        f"{in_none} in none",
+        f"the same in only {100 * same_wrong / wrong:.1f}% of the pairs",
+        f"right for {vote['medium']} Medium, {vote['hard']} Hard, {vote['expert']} Expert and "
+        f"{vote['extreme']} Sudoku-Extreme puzzles",
+    ):
+        assert phrase in text, phrase
+
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    versions, one, longer = (
+        solved("expert", way, steps)
+        for way, steps in (("versions", 128), ("versions", 16), ("longer", 128))
+    )
+    for page in (text, readme):
+        assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in page
+    assert f"about that one solves {longer}." in text
 
 
 def test_probe_numbers_match_the_report() -> None:

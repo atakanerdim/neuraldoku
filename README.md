@@ -123,6 +123,9 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
 - **The solver's limits.** Puzzles in which one digit has to wait for many others are hard for the
   network and slow for people. The network can tell when it has failed: its least certain cell separates
   a wrong board from a solved one 99% of the time. It is worse at pointing to the mistake.
+- **Asking again.** When the network fails on a puzzle, thinking longer hardly helps, but the same puzzle
+  with its digits renamed and its rows and columns reordered often does. Eight such versions solve 93
+  of 100 Expert puzzles; one solves 33. The app shows it each puzzle once.
 - **Difficulty.** Compared with the solving times of real people on 1,533 puzzles, the game's rating
   points the right way but misses most of what makes a puzzle slow. How few places offer a next digit
   says more than the hardest technique. The measured time per move now sets the ghost's pace and the
