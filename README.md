@@ -128,7 +128,8 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   assumption is wrong, and loses almost nothing where it is right.
 - **Not proven on people yet.** Nobody's sudoku games have been collected. On 2,000 school pupils
   answering maths questions, a recurrent network predicts best, once it has about 40 pupils to learn
-  from; the vote comes next, just ahead of Elo. Maths is not sudoku, so this is a hint and not proof.
+  from. Without it, the vote and Elo are about equal. Maths is not sudoku, so this is a hint and not
+  proof.
 
 The [technical report](docs/technical-report.md) begins with a summary and has the models, the full
 tables and the limits. It also answers questions like these:
