@@ -208,14 +208,32 @@
   border: 0;
 }
 
-/* The names say it all where there is no room for the pictures. */
+/* The names say it all where there is no room for the pictures. The table may not outgrow the paper. */
 @media (max-width: 19.99rem) {
+  .spots {
+    table-layout: fixed;
+  }
+
+  .spots thead th {
+    width: 3.5rem;
+  }
+
   .spots tbody th svg {
     display: none;
   }
 
+  .spots td,
+  .spots thead th {
+    padding-right: 0.5rem;
+  }
+
+  .spots tr > :last-child {
+    padding-right: 0;
+  }
+
   .spots tbody td {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
+    white-space: normal;
   }
 }
 
@@ -272,9 +290,22 @@
   line-height: 1.25;
 }
 
+/* Where the flag flies high up, its words would be in the way. */
+.under .caption {
+  top: auto;
+  bottom: 0.625rem;
+}
+
 @media (max-width: 19.99rem) {
   .caption {
     font-size: 0.875rem;
+  }
+}
+
+/* No room for both. */
+@media (max-width: 17rem) {
+  .caption b:not(:only-child) {
+    display: none;
   }
 }
 

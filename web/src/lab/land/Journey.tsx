@@ -248,8 +248,12 @@ export function Journey({ games, example, title, children }: Props) {
             {playing && (
               <p className={styles.caption} aria-hidden="true">
                 <b>{playing === 'last' ? 'Your last game' : `Game ${Math.max(1, upTo)}`}</b>
-                {surprise &&
-                  `${MOVES[surprise.technique].name.toLowerCase()}, ${surprise.success ? 'right!' : 'missed!'}`}
+                {surprise && (
+                  <span>
+                    {MOVES[surprise.technique].name.toLowerCase()},{' '}
+                    {surprise.success ? 'right!' : 'missed!'}
+                  </span>
+                )}
               </p>
             )}
           </LandMap>
