@@ -1,4 +1,6 @@
+/* Without a width of its own, Safari draws it as wide as it likes. */
 .glyph {
+  width: 100%;
   forced-color-adjust: none;
 }
 

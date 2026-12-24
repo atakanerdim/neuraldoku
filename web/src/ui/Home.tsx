@@ -240,8 +240,12 @@ function WaitingSlip({ session, starting, onContinue, children }: WaitingProps) 
 
 function LeaveQuestion({ onLeave, onCancel }: { onLeave: () => void; onCancel: () => void }) {
   const section = useRef<HTMLElement>(null);
-  // Focus also scrolls the question into view when it opens below the edge of the screen.
-  useEffect(() => section.current?.focus(), []);
+  // The question can open below the edge of the screen. Focus alone brings all of it into view only
+  // in Chrome.
+  useEffect(() => {
+    section.current?.focus({ preventScroll: true });
+    void section.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   return (
     <section

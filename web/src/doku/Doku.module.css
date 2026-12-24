@@ -1,4 +1,6 @@
+/* Without a width of its own, Safari draws it as wide as it likes. */
 .doku {
+  width: 100%;
   overflow: visible;
   forced-color-adjust: none;
 }
