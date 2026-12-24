@@ -523,7 +523,7 @@ puzzle and the draft, then updates the draft once. The rules of sudoku appear no
 or its loss; it learns from generated puzzles and their solutions.
 
 There are two such networks. The first has 421,760 parameters and trained on a CPU for 25 minutes. The
-trained one has 1,211,136 and trained for 11 hours on one Tesla T4; it is the one the app uses, while the
+trained one has 1,210,624 and trained for 11 hours on one Tesla T4; it is the one the app uses, while the
 first stays for visitors to break. The first shows how the network learns. Of 400 unseen puzzles from the generator of its training puzzles, it solves 12.5% with its first answer and
 53.8% after 16 steps, so it learned to correct itself. A puzzle counts as solved only if all 81 cells are
 right.
