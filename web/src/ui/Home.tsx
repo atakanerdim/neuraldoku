@@ -169,8 +169,8 @@ type LeaveProps = { choice: GameChoice; onLeave: () => void; onCancel: () => voi
 
 function LeaveQuestion({ choice, onLeave, onCancel }: LeaveProps) {
   const section = useRef<HTMLElement>(null);
-  // The question can open below the edge of the screen. Focus alone brings all of it into view only
-  // in Chrome.
+  // The question can open below the edge of the screen. Focus alone can leave a part of it there,
+  // as in Firefox.
   useEffect(() => {
     section.current?.focus({ preventScroll: true });
     void section.current?.scrollIntoView({ block: 'nearest' });
