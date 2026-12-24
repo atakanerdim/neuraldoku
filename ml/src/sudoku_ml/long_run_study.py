@@ -13,6 +13,11 @@ Remedies, simplest first. Each changes the vote of the game and nothing else:
 - the vote's weights recover: after every move each weight goes back a little toward its start;
 - the short formula with recent form (models/elo_plus.py) as a fourth member of the vote;
 - a smallest step and weights that recover.
+None of them passed the rule below in the first round: those that follow a change quickly enough are
+too restless about players who do not change. So a second round, decided after seeing the first, has
+players of new seeds, the same rule, two gentler versions of the above, and one new idea:
+- Elo notices a change: if the surprises of the last moves all lean one way, by more than chance
+  explains, its steps grow again, as if it had seen only a few moves.
 
 All models have the parameters the game starts from. Players play 80 games. "Better" and "rusty"
 players follow Elo's rule until something changes at once in all techniques, after about 40 games.
@@ -35,6 +40,7 @@ import argparse
 import json
 import math
 import random
+from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
@@ -43,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from sudoku_ml.compare import WARNING, format_gap, tool_stamp
-from sudoku_ml.data import History
+from sudoku_ml.data import Attempt, History
 from sudoku_ml.evaluation import (
     Interval,
     PlayerPredictions,
@@ -53,7 +59,7 @@ from sudoku_ml.evaluation import (
 )
 from sudoku_ml.formula_study import formula_of_the_pupils
 from sudoku_ml.models.base import Predictor
-from sudoku_ml.models.elo import Elo
+from sudoku_ml.models.elo import Elo, EloTracker
 from sudoku_ml.models.vote import STARTING_WEIGHTS
 from sudoku_ml.parameters import starting_models
 from sudoku_ml.real_students import DATA, EloOfTheGame, choose, read_answers
@@ -70,7 +76,9 @@ WINDOWS = {
     "next 1,000": (CHANGE_AFTER + 1000, CHANGE_AFTER + 2000),
 }
 TOLERANCE = 0.001
-CHOOSING_SEED, FINAL_SEED = 1, 0
+RESTART = 20
+"""Moves that Elo still counts after it has noticed a change: its steps are half as large as for a
+new player."""
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,10 @@ class Remedy:
     recovery: float = 0.0
     """The share of a weight that goes back to its start after every move."""
     formula: bool = False
+    alarm: float = 0.0
+    """How many standard deviations the surprises have to lean one way. 0: it never notices."""
+    window: int = 0
+    """Over how many of the last moves."""
 
 
 TODAY = "today"
@@ -97,7 +109,27 @@ REMEDIES: dict[str, Remedy] = {
     "formula": Remedy(formula=True),
     "smallest step 0.06, recovery 0.1%": Remedy(smallest_step=0.06, recovery=0.001),
 }
-"""Simplest first."""
+SECOND_ROUND: dict[str, Remedy] = {
+    TODAY: Remedy(),
+    "smallest step 0.02": Remedy(smallest_step=0.02),
+    "fading 0.2%": Remedy(fading=0.002),
+    "notices at 3, last 100": Remedy(alarm=3, window=100),
+    "notices at 4, last 100": Remedy(alarm=4, window=100),
+    "notices at 3, last 300": Remedy(alarm=3, window=300),
+    "notices at 4, last 300": Remedy(alarm=4, window=300),
+}
+"""Both simplest first."""
+
+
+@dataclass(frozen=True)
+class Round:
+    remedies: Mapping[str, Remedy]
+    choosing_seed: int
+    final_seed: int
+
+
+ROUNDS = {"first": Round(REMEDIES, 1, 0), "second": Round(SECOND_ROUND, 2, 3)}
+ALL_REMEDIES = {**REMEDIES, **SECOND_ROUND}
 
 
 class RemediedElo(Elo):
@@ -110,12 +142,40 @@ class RemediedElo(Elo):
         remembered = seen if kept == 1 else (1 - kept**seen) / (1 - kept)
         return max(self.remedy.smallest_step, super().step_size(remembered))
 
+    def start_player(self) -> EloTracker:
+        return NoticingTracker(self, self.remedy) if self.remedy.alarm else EloTracker(self)
+
+
+class NoticingTracker(EloTracker):
+    def __init__(self, model: Elo, remedy: Remedy) -> None:
+        super().__init__(model)
+        self.alarm = remedy.alarm
+        self.window = remedy.window
+        self.recent: deque[tuple[float, float]] = deque(maxlen=remedy.window)
+
+    def observe(self, attempt: Attempt) -> None:
+        chance = self.predict(attempt.question)
+        super().observe(attempt)
+        self.recent.append((attempt.success - chance, chance * (1 - chance)))
+        lean = sum(surprise for surprise, _ in self.recent)
+        by_chance = math.sqrt(sum(variance for _, variance in self.recent))
+        # Few moves say little, whatever they are: wait until the window is half full.
+        if 2 * len(self.recent) >= self.window and abs(lean) > self.alarm * by_chance:
+            self.recent.clear()
+            self.seen = min(self.seen, RESTART)
+            for technique, seen in self.seen_skill.items():
+                self.seen_skill[technique] = min(seen, RESTART)
+
 
 def elo_of_the_game(remedy: Remedy) -> Elo:
-    ours, start = RemediedElo(remedy), starting_models().elo
-    ours.step, ours.decay = start.step, start.decay
-    ours.difficulty, ours.usual_difficulty = start.difficulty, start.usual_difficulty
+    ours = RemediedElo(remedy)
+    copy_settings(starting_models().elo, ours)
     return ours
+
+
+def copy_settings(source: Elo, target: Elo) -> None:
+    target.step, target.decay = source.step, source.decay
+    target.difficulty, target.usual_difficulty = source.difficulty, source.usual_difficulty
 
 
 def changing_world(change: float) -> World:
@@ -167,7 +227,7 @@ def hold_vote(
 
 
 def vote_with(name: str, kind: str, settings: Mapping[str, int], seed: int) -> PlayerPredictions:
-    remedy = REMEDIES[name]
+    remedy = ALL_REMEDIES[name]
     _, markov, bkt, _ = starting_models()
     members: list[Predictor] = [markov, bkt, elo_of_the_game(remedy)]
     weights: tuple[float, ...] = STARTING_WEIGHTS
@@ -307,33 +367,72 @@ def choose_remedy(results: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> str
 
 
 class PupilElo(EloOfTheGame):
-    """The game's steps on pupils: the remedy changes how a pupil's ratings move, and the
-    difficulties are learned as before."""
+    """The game's steps on pupils. The difficulties are learned as before; the remedy changes only
+    how a pupil's own ratings move."""
 
     def __init__(self, remedy: Remedy) -> None:
         super().__init__()
-        self.remedy = remedy
-        self.fitted = False
+        self.remedied = RemediedElo(remedy)
 
     def fit(self, histories: Sequence[History]) -> None:
         super().fit(histories)
-        self.fitted = True
+        copy_settings(self, self.remedied)
 
-    def step_size(self, seen: float) -> float:
-        if not self.fitted:
-            return super().step_size(seen)
-        ours = RemediedElo(self.remedy)
-        ours.step, ours.decay = self.step, self.decay
-        return ours.step_size(seen)
+    def start_player(self) -> EloTracker:
+        # While the difficulties are learned, there are no remedied settings yet.
+        return self.remedied.start_player() if self.remedied.difficulty else super().start_player()
 
 
 def on_pupils(name: str, data: Path, count: int) -> dict[str, float]:
     histories = histories_of_pupils(choose(read_answers(data), count, 0), "areas")
     ours, today = (
         cross_validate(lambda remedy=remedy: PupilElo(remedy), histories, 5, 0)  # type: ignore[misc]
-        for remedy in (REMEDIES[name], REMEDIES[TODAY])
+        for remedy in (ALL_REMEDIES[name], Remedy())
     )
     return asdict(loss_difference(ours, today, histories, 0))
+
+
+def play_round(
+    round_: Round, settings: Mapping[str, int], data: Path, pupils: int
+) -> dict[str, Any]:
+    choosing = run(list(round_.remedies), settings, round_.choosing_seed)
+    chosen = choose_remedy(choosing)
+    final = run([TODAY, chosen], settings, round_.final_seed)
+    of_pupils = on_pupils(chosen, data, pupils)
+    better, rusty = (
+        final[chosen][kind]["windows"]["first 1,000 after"]["error_vs_today"] for kind in CHANGING
+    )
+    return {
+        "seeds": {"choosing": round_.choosing_seed, "final": round_.final_seed},
+        "choosing": choosing,
+        "chosen": chosen,
+        "final": final,
+        "on_pupils": of_pupils,
+        "passes": {
+            "1 after the change": better["value"] <= -1 / 3
+            and better["high"] < 0
+            and rusty["high"] < 0,
+            "2 costs nothing": costs_nothing(final[chosen]),
+            "3 on pupils": of_pupils["high"] < TOLERANCE,
+        },
+    }
+
+
+def format_round(result: Mapping[str, Any]) -> str:
+    lines = []
+    tables = {**result["choosing"], f"FINAL {result['chosen']}": result["final"][result["chosen"]]}
+    for name, kinds in tables.items():
+        verdict = "allowed" if costs_nothing(kinds) else "costs too much"
+        lines.append(f"{name}: after the change {after_the_change(kinds):+.4f}, {verdict}")
+        for kind, of_kind in kinds.items():
+            errors = " ".join(
+                f"{100 * w['error']:.1f} ({100 * w['too_high']:+.1f})"
+                for w in of_kind["windows"].values()
+            )
+            lines.append(f"  {kind:<9} {format_gap(of_kind['loss_vs_today'])}  errors {errors}")
+    lines.append(f"Pupils: {format_gap(result['on_pupils'])}")
+    lines.append(f"Passes: {json.dumps(result['passes'])}")
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -346,39 +445,18 @@ def main() -> None:
     options = parser.parse_args()
     settings = {"players": options.players, "games": options.games}
 
-    choosing = run(list(REMEDIES), settings, CHOOSING_SEED)
-    chosen = choose_remedy(choosing)
-    final = run([TODAY, chosen], settings, FINAL_SEED)
-    pupils = on_pupils(chosen, options.data, options.pupils)
-    after = {kind: final[chosen][kind]["windows"]["first 1,000 after"] for kind in CHANGING}
-    better, rusty = (after[kind]["error_vs_today"] for kind in CHANGING)
-    report = {
+    report: dict[str, Any] = {
         "data": "simulated, and the answers of real pupils in on_pupils",
         "warning": WARNING,
         "stamp": tool_stamp("long_run_study", {**settings, "pupils": options.pupils}),
-        "choosing": choosing,
-        "chosen": chosen,
-        "final": final,
-        "on_pupils": pupils,
-        "passes": {
-            "1 after the change": better["value"] <= -1 / 3
-            and better["high"] < 0
-            and rusty["high"] < 0,
-            "2 costs nothing": costs_nothing(final[chosen]),
-            "3 on pupils": pupils["high"] < TOLERANCE,
+        "rounds": {
+            name: play_round(round_, settings, options.data, options.pupils)
+            for name, round_ in ROUNDS.items()
         },
     }
     print(WARNING)
-    for name, kinds in choosing.items():
-        print(f"\n{name}: after the change {after_the_change(kinds):+.4f}, {costs_nothing(kinds)}")
-        for kind, result in kinds.items():
-            errors = " ".join(
-                f"{100 * w['error']:.1f} ({100 * w['too_high']:+.1f})"
-                for w in result["windows"].values()
-            )
-            print(f"  {kind:<9} {format_gap(result['loss_vs_today'])}  errors {errors}")
-    print(f"\nChosen: {chosen}\n{json.dumps(final[chosen], indent=1)}")
-    print(f"Pupils: {format_gap(pupils)}\nPasses: {json.dumps(report['passes'])}")
+    for round_name, result in report["rounds"].items():
+        print(f"\n{round_name} round\n{format_round(result)}")
     if options.output:
         text = json.dumps(report, ensure_ascii=False, indent=1)
         options.output.write_text(text + "\n", encoding="utf-8")
