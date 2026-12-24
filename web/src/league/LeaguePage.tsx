@@ -59,7 +59,6 @@ function SigningIn({ code }: { code: string }) {
   );
 }
 
-const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
 const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
 function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
@@ -67,7 +66,8 @@ function seasonLine({ startsAt, endsAt, weeks, week }: Season, now: number) {
   if (now >= endsAt) return `The season ended on ${day.format(endsAt)}.`;
   const next = startsAt + week * 7 * 24 * 3_600_000;
   const then = week === weeks ? 'The season ends' : 'New puzzles come';
-  return `Week ${week} of ${weeks}. ${then} on ${weekday.format(next)}.`;
+  // With the date: on the day a week begins, the name of the day alone would sound like today.
+  return `Week ${week} of ${weeks}. ${then} on ${day.format(next)}.`;
 }
 
 /** Doku's face and words on the league's page. */

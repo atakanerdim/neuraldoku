@@ -189,7 +189,9 @@ test('a visitor sees the ranking and is asked nothing', async () => {
   const [, first, second] = await screen.findAllByRole('row');
   expect(first).toHaveTextContent('1Ada3015:00');
   expect(second).toHaveTextContent('2hidden1210:00');
-  expect(screen.getByText(/^Week 2 of 4\. New puzzles come on/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/^Week 2 of 4\. New puzzles come on \w+, \w+ \d+\.$/),
+  ).toBeInTheDocument();
   expect(screen.queryByText('Report a nickname')).not.toBeInTheDocument();
   expect(server.asked.map((request) => request.route)).toEqual(['GET /ranking']);
 });
