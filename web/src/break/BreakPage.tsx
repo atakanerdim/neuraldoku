@@ -27,13 +27,16 @@ import type { Break } from './breaks';
 import { checkInWorker } from './check';
 import { Gauge } from './Gauge';
 import type { Attempt } from './Gauge';
-import { countDigits, takeAway, takeSomeAway } from './puzzle';
+import { countDigits, playableWithOneMore, takeAway, takeSomeAway } from './puzzle';
 import { PuzzleBoard } from './PuzzleBoard';
 
 /** An easy puzzle to start from; the network solves it with room to spare. */
 const FIRST = '8.4...1.996........7.29.86.....5.91659.6.7.43621.3.....39.26.7........317.5...6.2';
 
 const AT_ONCE = 3;
+
+/** How many ways to put a digit back are tried. It gets most of them wrong. */
+const MOST_TRIES = 8;
 
 const NOTHING_NEEDED: ReadonlySet<number> = new Set();
 
@@ -111,13 +114,15 @@ export default function BreakPage({ inGame, onPlay }: Props) {
     else change(next);
   };
 
-  const ask = () => {
+  /** `onSolved`: what to do instead of praising itself. */
+  const ask = (puzzle = givens, onSolved?: () => void) => {
     setRemark(null);
     bringUp(stage.current);
-    start(givens, (end) => {
+    start(puzzle, (end) => {
       const { solved, steps } = end;
-      setAttempts((before) => [...before, { left, steps, solved }]);
-      if (solved) {
+      setAttempts((before) => [...before, { left: countDigits(puzzle), steps, solved }]);
+      if (solved && onSolved) onSolved();
+      else if (solved) {
         setRemark({
           mood: 'glad',
           text:
@@ -125,13 +130,28 @@ export default function BreakPage({ inGame, onPlay }: Props) {
               ? 'Solved at first sight. Take more digits away.'
               : `Solved, but it took me ${steps} steps. Take more digits away.`,
         });
-        return;
+      } else {
+        setFailure(end);
+        const next = addBreak(breaks, { givens: formatGrid(puzzle), network: NETWORK_ID });
+        setBreaks(next);
+        saveBreaks(next);
       }
-      setFailure(end);
-      const next = addBreak(breaks, { givens: formatGrid(givens), network: NETWORK_ID });
-      setBreaks(next);
-      saveBreaks(next);
     });
+  };
+
+  /** Goes through puzzles that people can play until it gets one wrong. */
+  const askUntilWrong = ([puzzle, ...others]: readonly Grid[]) => {
+    if (!puzzle) {
+      setRemark({
+        mood: 'glad',
+        text: 'With a digit back I got it right every time. Take others away.',
+      });
+      return;
+    }
+    setFailure(null);
+    setNeeded(NOTHING_NEEDED);
+    setGivens(puzzle);
+    ask(puzzle, () => askUntilWrong(others));
   };
 
   const another = async () => {
@@ -210,11 +230,17 @@ export default function BreakPage({ inGame, onPlay }: Props) {
               solution={solution}
               inGame={inGame}
               onPlay={(puzzle) => onPlay(puzzle, NETWORK_ID)}
+              onEase={(puzzles) => askUntilWrong(puzzles.slice(0, MOST_TRIES))}
               onBack={() => setFailure(null)}
             />
           ) : (
             <div className={styles.controls}>
-              <button type="button" className="primary big" disabled={disabled} onClick={ask}>
+              <button
+                type="button"
+                className="primary big"
+                disabled={disabled}
+                onClick={() => ask()}
+              >
                 {thinking ? 'Doku is thinking' : 'Ask Doku'}
               </button>
               <button type="button" disabled={disabled} onClick={takeSome}>
@@ -265,21 +291,29 @@ type FailureProps = {
   solution: Grid;
   inGame: boolean;
   onPlay: (puzzle: Puzzle) => void;
+  /** Try these instead, which people can play. */
+  onEase: (puzzles: readonly Grid[]) => void;
   onBack: () => void;
 };
 
-function Failure({ givens, solution, inGame, onPlay, onBack }: FailureProps) {
+function Failure({ givens, solution, inGame, onPlay, onEase, onBack }: FailureProps) {
   const rating = useMemo(() => describe(givens), [givens]);
+  const easier = useMemo(
+    () => (rating ? [] : playableWithOneMore(givens, solution)),
+    [rating, givens, solution],
+  );
   return (
     <section aria-labelledby="your-turn" className={styles.turn}>
-      <h2 id="your-turn">Can you solve it?</h2>
-      {rating ? (
-        <p>Now it is your turn, on the same board.</p>
-      ) : (
-        <p>You cannot play this one here: it needs techniques that the game’s hints do not know.</p>
-      )}
+      <h2 id="your-turn">{rating ? 'Can you solve it?' : 'Too hard to play here'}</h2>
+      <p>
+        {rating
+          ? 'Now it is your turn, on the same board.'
+          : easier.length > 0
+            ? 'The hints cannot explain it. One more digit fixes that, and Doku often still fails.'
+            : 'The hints cannot explain the moves it needs.'}
+      </p>
       <div className={styles.controls}>
-        {rating && (
+        {rating ? (
           <button
             type="button"
             className="primary big"
@@ -287,6 +321,12 @@ function Failure({ givens, solution, inGame, onPlay, onBack }: FailureProps) {
           >
             {inGame ? 'Leave your game and play this' : 'Play it yourself'}
           </button>
+        ) : (
+          easier.length > 0 && (
+            <button type="button" className="primary big" onClick={() => onEase(easier)}>
+              Put one digit back
+            </button>
+          )
         )}
         <button type="button" onClick={onBack}>
           Back to the puzzle
