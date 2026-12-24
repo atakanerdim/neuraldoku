@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Mood } from '../../doku/Doku';
 import { TECHNIQUES } from '../../engine/techniques';
-import { capital, usePerson } from '../../profile/text';
+import { usePerson } from '../../profile/text';
 import type { Person } from '../../profile/text';
 import { isStill } from '../../ui/motion';
 import { MOVES, plural, timesInTen } from '../../ui/words';
@@ -234,7 +234,9 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
   }));
   const [playing, setPlaying] = useState(false);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const speaker = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const key = useRef<HTMLParagraphElement>(null);
 
   const { run, twin } = stage;
   const { config, dataset } = run;
@@ -267,17 +269,24 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
   };
   const changeSource = (next: Source) => {
     setWanted(next);
-    begin(newRun(config, next), null);
+    // The settings of an experiment belong to its made-up puzzles.
+    begin(newRun(experiment ? DEFAULT_CONFIG : config, next), null);
     setExperiment(null);
+  };
+  /** Whoever starts it should see it learn, and the rookie too if the screen has room for both. */
+  const show = () => {
+    const { top } = speaker.current!.getBoundingClientRect();
+    const { bottom } = key.current!.getBoundingClientRect();
+    // On a phone the menu covers the bottom of the screen.
+    const room = window.innerHeight - 80;
+    if (top >= 0 && bottom <= room) return;
+    const first = bottom - top <= room ? speaker : sheet;
+    first.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
   };
   const play = (from: Stage) => {
     setStage(isStill() ? forward(from, Infinity) : from);
     setPlaying(true);
-    // Whoever starts it further down the page should see it learn.
-    const { top, bottom } = sheet.current!.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) {
-      sheet.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
-    }
+    show();
   };
   const again = (): Stage => ({
     run: createRun(config, dataset),
@@ -318,57 +327,58 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
 
   return (
     <>
-      <div className={styles.asks}>
-        <fieldset className="choices">
-          <legend>What should it guess?</legend>
-          {(['regression', 'classification'] as const).map((task) => (
-            <label key={task}>
-              <input
-                type="radio"
-                name="task"
-                checked={config.task === task}
-                onChange={() => change({ task })}
-              />
-              <span>{TASKS[task]}</span>
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="choices">
-          <legend>From what?</legend>
-          {(['game', 'synthetic'] as const).map((id) => (
-            <label key={id}>
-              <input
-                type="radio"
-                name="source"
-                checked={source === id}
-                disabled={id === 'game' && missing !== null}
-                onChange={() => changeSource(id)}
-              />
-              <span>{id === 'game' ? `${capital(person.their)} moves` : 'Made-up ones'}</span>
-            </label>
-          ))}
-        </fieldset>
-        {missing && <p>{missingText(missing)}</p>}
-      </div>
-
       <div className={styles.stage}>
-        <div ref={sheet} className={`paper ${styles.sheet}`}>
-          <h2>
-            {experiment
-              ? experiment.title
-              : config.task === 'regression'
-                ? 'How long will it take?'
-                : 'Will it be a mistake?'}
-          </h2>
-          <p className={styles.about} aria-live="polite">
-            {!experiment ? (
-              about(source, config.task, person)
-            ) : over ? (
-              <b>{experiment.lesson}</b>
-            ) : (
-              experiment.question
-            )}
+        <div ref={speaker} className={styles.speaker}>
+          <Rookie
+            mood={said.mood}
+            health={said.health}
+            grown={Math.min(1, completedEpochs(run) / HURRY)}
+            {...(active && { look: { x: -0.8, y: 0.3 } })}
+          />
+          <p className={styles.speech} aria-live={active ? 'off' : 'polite'}>
+            {said.text}
           </p>
+        </div>
+        <button
+          type="button"
+          className="primary big"
+          onClick={() => (active ? setPlaying(false) : play(over ? again() : stage))}
+        >
+          {active
+            ? 'Stop for the exam'
+            : over
+              ? 'Train it again'
+              : steps > 0
+                ? 'Go on'
+                : 'Train it'}
+        </button>
+
+        <div ref={sheet} className={`paper ${styles.sheet}`}>
+          {experiment ? (
+            <>
+              <h2>{experiment.title}</h2>
+              <p className={styles.question} aria-live="polite">
+                {over ? <b>{experiment.lesson}</b> : experiment.question}
+              </p>
+            </>
+          ) : (
+            <fieldset className="choices">
+              <legend>
+                <h2>What should it guess?</h2>
+              </legend>
+              {(['regression', 'classification'] as const).map((task) => (
+                <label key={task}>
+                  <input
+                    type="radio"
+                    name="task"
+                    checked={config.task === task}
+                    onChange={() => change({ task })}
+                  />
+                  <span>{TASKS[task]}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <GuessPlot
             run={run}
             twin={twin && config.task === 'regression' ? twin.run : null}
@@ -378,7 +388,7 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
             }
             label={`${config.task === 'regression' ? 'The time it expects for each move' : 'The chance of a mistake it expects for each move'}. ${said.text}`}
           />
-          <p className="key">
+          <p ref={key} className="key">
             <span>
               <i className={styles.studiedKey} />
               {config.task === 'regression' ? 'studied' : 'right'}
@@ -400,86 +410,68 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
               </span>
             )}
           </p>
+          <div className={styles.about}>
+            {!experiment && <p>{about(source, config.task, person)}</p>}
+            {wanted === 'game' && missing && <p>{missingText(missing)}</p>}
+            {wanted === 'synthetic' && (
+              <button type="button" onClick={() => changeSource('game')}>
+                {missing ? 'Back to my own rookie' : `Back to ${person.their} moves`}
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className={styles.side}>
-          <div className={styles.speaker}>
-            <Rookie
-              mood={said.mood}
-              health={said.health}
-              grown={Math.min(1, completedEpochs(run) / HURRY)}
-              {...(active && { look: { x: -0.8, y: 0.3 } })}
-            />
-            <p className={styles.speech} aria-live={active ? 'off' : 'polite'}>
-              {said.text}
-            </p>
-          </div>
-
+        <div className={styles.small}>
           <button
             type="button"
-            className="primary big"
-            onClick={() => (active ? setPlaying(false) : play(over ? again() : stage))}
+            disabled={active || over}
+            onClick={() =>
+              setStage(forward(stage, Math.min(config.batchSize, dataset.train.length)))
+            }
           >
-            {active
-              ? 'Stop for the exam'
-              : over
-                ? 'Train it again'
-                : steps > 0
-                  ? 'Go on'
-                  : 'Train it'}
+            One step
           </button>
-          <div className={styles.small}>
-            <button
-              type="button"
-              disabled={active || over}
-              onClick={() =>
-                setStage(forward(stage, Math.min(config.batchSize, dataset.train.length)))
-              }
-            >
-              One step
-            </button>
-            <button
-              type="button"
-              disabled={active || over}
-              onClick={() => setStage(forward(stage, dataset.train.length))}
-            >
-              One pass
-            </button>
-            <button
-              type="button"
-              disabled={steps === 0}
-              onClick={() => begin(createRun(config, dataset), twin)}
-            >
-              Start over
-            </button>
-          </div>
-
-          <section className={`paper ${styles.card}`} aria-labelledby="exam">
-            <h3 id="exam">Exam</h3>
-            {exam && run.status !== 'diverged' ? (
-              <>
-                <p className={styles.grade}>
-                  <b>{points(run)}</b> of 100 points
-                </p>
-                <div className={styles.scale} aria-hidden="true">
-                  {marks.map(({ who, points: share, className }) => (
-                    <span key={who} className={className} style={{ width: `${share}%` }} />
-                  ))}
-                </div>
-                {twin && <p>Its twin gets {points(twin.run)}.</p>}
-                <p className={styles.rule}>
-                  Someone who {always} gets 0. Being right every time is 100.
-                </p>
-              </>
-            ) : (
-              <p>
-                {run.status === 'diverged'
-                  ? `Nothing to grade: its answers went off the paper.${twin ? ` Its twin gets ${points(twin.run)} of 100 points.` : ''}`
-                  : `${dataset.validation.length} ${examplesOf(dataset)} lie face down. It gets to see them only in the exam.`}
-              </p>
-            )}
-          </section>
+          <button
+            type="button"
+            disabled={active || over}
+            onClick={() => setStage(forward(stage, dataset.train.length))}
+          >
+            One pass
+          </button>
+          <button
+            type="button"
+            disabled={steps === 0}
+            onClick={() => begin(createRun(config, dataset), twin)}
+          >
+            Start over
+          </button>
         </div>
+
+        <section className={`paper ${styles.card}`} aria-labelledby="exam">
+          <h3 id="exam">Exam</h3>
+          {exam && run.status !== 'diverged' ? (
+            <>
+              <p className={styles.grade}>
+                <b>{points(run)}</b> of 100 points
+              </p>
+              <div className={styles.scale} aria-hidden="true">
+                {marks.map(({ who, points: share, className }) => (
+                  <span key={who} className={className} style={{ width: `${share}%` }} />
+                ))}
+              </div>
+              {twin && <p>Its twin gets {points(twin.run)}.</p>}
+              <p className={styles.rule}>
+                Someone who {always} gets 0. Being right every time is 100.
+              </p>
+            </>
+          ) : (
+            <p>
+              {run.status === 'diverged'
+                ? `Nothing to grade: its answers went off the paper.${twin ? ` Its twin gets ${points(twin.run)} of 100 points.` : ''}`
+                : `${dataset.validation.length} ${examplesOf(dataset)} lie face down. It gets to see them only in the exam.`}
+            </p>
+          )}
+        </section>
       </div>
 
       <div className={styles.charts}>
@@ -528,7 +520,14 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
 
       <details className={`paper ${styles.build}`}>
         <summary>Build your own</summary>
-        <Settings config={config} source={source} count={dataset.train.length} onChange={change} />
+        <Settings
+          config={config}
+          source={source}
+          missing={missing !== null}
+          count={dataset.train.length}
+          onChange={change}
+          onSource={changeSource}
+        />
         <div className={styles.small}>
           <button type="button" onClick={() => change({ seed: config.seed + 1 })}>
             {source === 'game' ? 'Pick other exam moves' : 'Make up other puzzles'}

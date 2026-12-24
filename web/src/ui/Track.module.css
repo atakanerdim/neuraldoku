@@ -6,8 +6,12 @@
   forced-color-adjust: none;
 }
 
+/* A new expectation or a new score slides to its place. */
 .track > * {
   position: absolute;
+  transition:
+    left 0.45s cubic-bezier(0.3, 0.9, 0.4, 1),
+    width 0.45s cubic-bezier(0.3, 0.9, 0.4, 1);
 }
 
 .track::before {

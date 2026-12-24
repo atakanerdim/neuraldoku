@@ -31,16 +31,23 @@ export function useFrames(active: boolean, frame: (seconds: number) => boolean |
   }, [active]);
 }
 
-/** Whether an element has been in view: what moves should wait for someone to see it. */
+/**
+ * Whether an element has been in view: half of it, or enough to fill a third of the screen. What
+ * moves waits for someone to see it.
+ */
 export function useSeen<T extends Element>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(() => !('IntersectionObserver' in window));
   useEffect(() => {
     if (seen || !ref.current) return;
     const observer = new IntersectionObserver(
-      ([entry]) => entry!.isIntersecting && setSeen(true),
+      ([entry]) => {
+        const { intersectionRatio, intersectionRect } = entry!;
+        if (intersectionRatio >= 0.5 || intersectionRect.height > window.innerHeight / 3)
+          setSeen(true);
+      },
       // On a phone the menu covers the bottom of the screen.
-      { threshold: 0.5, rootMargin: '0px 0px -10% 0px' },
+      { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5], rootMargin: '0px 0px -10% 0px' },
     );
     observer.observe(ref.current);
     return () => observer.disconnect();

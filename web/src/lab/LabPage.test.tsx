@@ -61,6 +61,19 @@ test('the slider goes back to what it knew after fewer games', async () => {
   expect(guess()).toBe(now);
 });
 
+test('what the last game changed plays by itself', async () => {
+  allowMotion();
+  await open(playGames(2, { mistakeEvery: 6 }));
+  // First it stands where it was before that game.
+  expect(within(map()).getByText('After game 1')).toBeInTheDocument();
+  expect(screen.getByText('Your last game')).toBeInTheDocument();
+  play(0.5);
+  expect(within(map()).getByText('After game 1')).toBeInTheDocument();
+  play(8);
+  expect(within(map()).getByText('After game 2')).toBeInTheDocument();
+  expect(screen.queryByText('Your last game')).not.toBeInTheDocument();
+});
+
 test('its games can be watched one after the other', async () => {
   allowMotion();
   await open(playGames(2, { mistakeEvery: 6 }));
@@ -78,6 +91,18 @@ test('someone who has not played sees a made-up player, and is told so', async (
   expect(screen.getByText(/the map of a made-up player/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Play a round' })).toHaveAttribute('href', '#');
   expect(map('them')).toBeInTheDocument();
+});
+
+test('all games of the made-up player play by themselves, and can be skipped', async () => {
+  allowMotion();
+  await open();
+  const slider = () => within(map('them')).getByRole<HTMLInputElement>('slider');
+  const first = Number(slider().value);
+  play(6);
+  expect(Number(slider().value)).toBeGreaterThan(first);
+  fireEvent.click(button('Skip to the end'));
+  expect(slider().value).toBe(slider().max);
+  expect(button('Watch it get to know them')).toBeInTheDocument();
 });
 
 test('unreadable games are reported, and the map of the made-up player is shown', async () => {

@@ -3,6 +3,7 @@ import type { GameStore } from '../game/storage';
 import { attemptsOf } from '../predict/attempts';
 import styles from './Lab.module.css';
 import { Journey } from './land/Journey';
+import landStyles from './land/Land.module.css';
 import { landOf } from './land/land';
 import { Race } from './land/Race';
 import { OtherRooms, Rooms } from './Rooms';
@@ -23,17 +24,7 @@ function Room({ games, example, failed }: LabGames) {
   const attempts = useMemo(() => attemptsOf(games ?? []), [games]);
   const land = useMemo(() => landOf(attempts), [attempts]);
 
-  const title = (
-    <header className={styles.lead}>
-      <h1>Inside Doku’s head</h1>
-      <p>
-        Doku has two halves: one studies you, the other solves sudoku. This is how the first one
-        sees you. Every spot on the map is a player someone could be: the deeper, the better it
-        explains {example ? 'the' : 'your'} moves. Doku feels its way down, one step after every
-        move.
-      </p>
-    </header>
-  );
+  const title = <h1>Inside Doku’s head</h1>;
 
   return (
     <>
@@ -50,14 +41,18 @@ function Room({ games, example, failed }: LabGames) {
       )}
       {games ? (
         <>
-          <Journey games={games} example={example}>
-            {title}
+          <Journey games={games} example={example} title={title}>
+            <p>
+              This is the half of Doku that studies you. Every spot on the map is a player someone
+              could be: the deeper, the better it explains {example ? 'their' : 'your'} moves. After
+              every move, Doku takes a step towards {example ? 'them' : 'you'}.
+            </p>
           </Journey>
           <Race land={land} example={example} />
           <OtherRooms current="#lab" />
         </>
       ) : (
-        title
+        <div className={landStyles.journey}>{title}</div>
       )}
     </>
   );

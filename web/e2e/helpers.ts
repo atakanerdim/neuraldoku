@@ -24,7 +24,7 @@ const PAGES = {
 };
 const ROOMS = {
   lab: 'Inside Doku’s head',
-  models: 'Four opinions about you',
+  models: /^Who knows (you|them) best\?$/,
   training: 'Train your own rookie',
   solver: 'Now it is Doku’s turn',
   break: 'Can you break it?',

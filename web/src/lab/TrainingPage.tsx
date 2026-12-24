@@ -20,7 +20,7 @@ export default function TrainingPage({ store }: { store: GameStore }) {
 
 function Room({ games, example, failed }: LabGames) {
   const moves = useMemo(() => games && latestMoves(games), [games]);
-  const { them, their } = example ? EXAMPLE : YOU;
+  const { their } = example ? EXAMPLE : YOU;
   return (
     <>
       {failed && (
@@ -37,9 +37,8 @@ function Room({ games, example, failed }: LabGames) {
       <header className={styles.lead}>
         <h1>Train your own rookie</h1>
         <p>
-          Doku’s advisers came with the game. This small network is your own: it starts out knowing
-          nothing about {them}, studies {their} moves, and then takes an exam on some it has never
-          seen.
+          A small network of your own. It studies {their} moves, then takes an exam on some it has
+          never seen.
         </p>
       </header>
       {moves && (

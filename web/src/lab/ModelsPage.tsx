@@ -20,7 +20,7 @@ export default function ModelsPage({ store }: { store: GameStore }) {
 }
 
 function Room({ games, example, failed }: LabGames) {
-  const { them } = example ? EXAMPLE : YOU;
+  const { they, them } = example ? EXAMPLE : YOU;
   return (
     <>
       {failed && (
@@ -35,11 +35,10 @@ function Room({ games, example, failed }: LabGames) {
         </p>
       )}
       <header className={styles.lead}>
-        <h1>Four opinions about you</h1>
+        <h1>Who knows {them} best?</h1>
         <p>
-          The half of Doku that studies you is not of one mind. It has three advisers, Scout,
-          Detective and Goldfish, and each draws its own conclusions from the same moves. Sleeper
-          never looks at a move, so whoever knows {them} should beat it.
+          Before every move, four models say how likely {they} are to get it right. Three of them
+          advise Doku. Sleeper never looks at {them}, so the others should beat it.
         </p>
       </header>
       {games && (

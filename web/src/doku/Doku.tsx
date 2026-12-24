@@ -80,7 +80,7 @@ export function Doku({ mood = 'calm', look, jumps = 0, brow = false, className =
       <g
         key={i}
         className={styles.tile}
-        style={{ '--dx': column - 1, '--dy': row - 1, '--i': i } as CSSProperties}
+        style={{ '--dx': column - 1, '--dy': brow ? 0 : row - 1, '--i': i } as CSSProperties}
       >
         <rect className={styles.edge} x={at(column)} y={at(row) + 9} {...box} />
         <rect className={styles.top} x={at(column)} y={at(row)} {...box} />

@@ -260,6 +260,14 @@
   gap: 1.75rem;
 }
 
+.journey {
+  gap: 1.125rem;
+}
+
+.journey > p {
+  max-width: 62ch;
+}
+
 .race {
   gap: 1.125rem;
   margin-top: 3.5rem;
@@ -333,20 +341,19 @@
 
 @media (min-width: 58rem) {
   .journey {
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(24rem, 28.5rem);
-    gap: 1.5rem 3.5rem;
+    gap: 0.75rem 3.5rem;
   }
 
   .head {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     grid-column: 1;
     /* The whole face fits on the screen. */
     max-width: max(25rem, min(38rem, (100dvh - 12rem) / 1.42));
   }
 
-  .journey > :first-child,
-  .journey > .desk {
+  .journey > :not(.head) {
     grid-column: 2;
   }
 
@@ -356,6 +363,7 @@
 
   .journey .desk {
     align-self: start;
+    margin-top: 0.75rem;
   }
 
   .race {

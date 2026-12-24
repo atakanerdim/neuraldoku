@@ -1,20 +1,13 @@
-.asks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.asks > p {
-  flex-basis: 100%;
-  max-width: 62ch;
-}
-
 .stage,
 .charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+}
+
+/* The rookie and its button come first, then what they are about. */
+.stage {
+  gap: 0.875rem;
 }
 
 .charts {
@@ -32,9 +25,21 @@
   margin-top: 0.375rem;
 }
 
+.sheet legend {
+  margin-bottom: 0.625rem;
+}
+
 /* As high as the longest text, so that the plot does not jump when an experiment is over. */
-.sheet .about {
+.sheet .question {
   min-height: 5.7em;
+}
+
+.about {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+  max-width: 62ch;
+  margin-top: 0.625rem;
 }
 
 /* The plot */
@@ -251,29 +256,15 @@
   background: #d9cbd3;
 }
 
-/* The rookie and what it says. On a phone the button comes first, next to what it starts. */
-
-.side {
-  display: grid;
-  gap: 0.875rem;
-  align-content: start;
-  min-width: 0;
-}
-
-.side > button {
-  order: -2;
-}
-
-.side > .small {
-  order: -1;
-}
+/* The rookie and what it says */
 
 .speaker {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
+  grid-template-columns: 5.25rem minmax(0, 1fr);
   gap: 1.125rem;
   align-items: end;
-  min-height: 12.5rem;
+  min-height: 8.25rem;
+  scroll-margin-top: 0.75rem;
 }
 
 .speech {
@@ -301,7 +292,7 @@
 .rookie {
   position: relative;
   display: block;
-  padding-top: 3.25rem;
+  padding-top: 46%;
 }
 
 .rookie > svg:last-child {
@@ -311,9 +302,8 @@
 .sprout {
   position: absolute;
   top: 0;
-  left: 50%;
-  width: 4.5rem;
-  margin-left: -2.25rem;
+  left: 18%;
+  width: 64%;
   overflow: visible;
   forced-color-adjust: none;
 }
@@ -385,7 +375,7 @@
   gap: 0.5rem;
 }
 
-.side .small button {
+.stage .small button {
   flex: 1 1 auto;
   padding: 0.5rem 0.625rem;
   font-size: 1rem;
@@ -649,7 +639,7 @@
     padding: 1.375rem 1.5rem 1.25rem;
   }
 
-  .sheet .about {
+  .sheet .question {
     min-height: 2.9em;
   }
 
@@ -664,13 +654,27 @@
 
 @media (min-width: 58rem) {
   .stage {
+    grid-template-rows: auto auto auto 1fr;
     grid-template-columns: minmax(0, 1fr) 21.5rem;
-    gap: 2rem;
+    column-gap: 2rem;
   }
 
-  .side > button,
-  .side > .small {
-    order: 0;
+  .stage > .sheet {
+    grid-row: 1 / span 4;
+    grid-column: 1;
+  }
+
+  .stage > :not(.sheet) {
+    grid-column: 2;
+  }
+
+  .speaker {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    min-height: 12.5rem;
+  }
+
+  .stage > .card {
+    align-self: start;
   }
 
   .charts {

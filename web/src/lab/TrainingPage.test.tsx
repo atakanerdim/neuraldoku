@@ -16,6 +16,8 @@ afterEach(() => {
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const choice = (name: string) => screen.getByRole('radio', { name });
+/** Where the examples come from: one of the settings. */
+const source = () => screen.getByLabelText('It studies');
 const exam = () => screen.getByRole('region', { name: 'Exam' });
 const points = () => Number(/(\d+) of 100 points/.exec(exam().textContent)?.[1] ?? NaN);
 const picture = () => screen.getByRole('img', { name: /it expects for each move/ });
@@ -41,7 +43,7 @@ async function open(games: readonly GameRecord[] = []) {
 test('it studies the player’s own moves and passes an exam on the others', async () => {
   await open(playGames(2));
   expect(screen.queryByText(/made-up player/)).not.toBeInTheDocument();
-  expect(choice('Your moves')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Your moves');
   expect(screen.getByText(/^I have never seen you play/)).toBeInTheDocument();
   expect(exam()).toHaveTextContent('moves lie face down');
   expect(points()).toBeNaN();
@@ -56,15 +58,15 @@ test('it studies the player’s own moves and passes an exam on the others', asy
 test('someone who has not played sees it learn from a made-up player', async () => {
   await open();
   expect(screen.getByText(/so it learns from a made-up player/)).toBeInTheDocument();
-  expect(choice('Their moves')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Their moves');
   click('Train it');
   expect(points()).toBeGreaterThan(5);
 });
 
 test('with too few moves it studies made-up puzzles and says how many are missing', async () => {
   await open(playGames(1));
-  expect(choice('Your moves')).toBeDisabled();
-  expect(choice('Made-up ones')).toBeChecked();
+  expect(source()).toBeDisabled();
+  expect(source()).toHaveDisplayValue('Made-up ones');
   expect(screen.getByText(/^It takes 50 moves to learn from your own games/)).toHaveTextContent(
     /so far there are 4\d\. Until then it studies made-up puzzles\.$/,
   );
@@ -72,12 +74,13 @@ test('with too few moves it studies made-up puzzles and says how many are missin
 
 test('the visitor can switch to made-up puzzles and back', async () => {
   await open(playGames(2));
-  fireEvent.click(choice('Made-up ones'));
+  fireEvent.change(source(), { target: { value: 'synthetic' } });
   expect(screen.getByText(/^Every tile is a made-up puzzle/)).toBeInTheDocument();
   click('Train it');
   expect(screen.getByText(/minutes for an easy puzzle and \d+ for a hard one/)).toBeInTheDocument();
-  fireEvent.click(choice('Your moves'));
+  click('Back to your moves');
   expect(screen.getByText(/^Every tile is a digit you placed/)).toBeInTheDocument();
+  expect(source()).toHaveDisplayValue('Your moves');
   expect(button('Train it')).toBeInTheDocument();
 });
 
@@ -85,15 +88,15 @@ test('too few mistakes: only the guess about mistakes needs made-up moves', asyn
   await open(playGames(2));
   fireEvent.click(choice('Mistakes'));
   expect(screen.getByText(/^It takes 5 mistakes/)).toHaveTextContent('it studies made-up moves');
-  expect(choice('Made-up ones')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Made-up ones');
   fireEvent.click(choice('How long'));
-  expect(choice('Your moves')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Your moves');
 });
 
 test('with enough mistakes it learns from the player’s own', async () => {
   await open(playGames(3, { mistakeEvery: 6 }));
   fireEvent.click(choice('Mistakes'));
-  expect(choice('Your moves')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Your moves');
   click('Train it');
   expect(
     screen.getByText(/^(The riskiest of these is|I am no better than|I was better after)/),
@@ -105,25 +108,35 @@ test('giant steps blow up while the twin arrives', async () => {
   click(/^Giant steps/);
   expect(screen.getByRole('heading', { name: 'Giant steps' })).toBeInTheDocument();
   // The claims hold for made-up puzzles, so these are studied even if the player has moves.
-  expect(choice('Made-up ones')).toBeChecked();
+  expect(source()).toHaveDisplayValue('Made-up ones');
   expect(screen.getByText(/^Every giant step overshot/)).toBeInTheDocument();
   expect(screen.getByText(/^Help!/)).toBeInTheDocument();
   expect(exam()).toHaveTextContent(/Nothing to grade.* Its twin gets \d+ of 100 points/);
 });
 
-test('another task, other puzzles or another source send the twin away', async () => {
+test('other puzzles or another source send the twin away', async () => {
   await open(playGames(2));
   const twin = () => screen.queryByText(/^the twin: /);
-  for (const leave of [
-    () => fireEvent.click(choice('Mistakes')),
-    () => click('Make up other puzzles'),
-    () => fireEvent.click(choice('Your moves')),
-  ]) {
+  for (const leave of ['Make up other puzzles', 'Back to your moves']) {
     click(/^With a run-up/);
     expect(twin()).toHaveTextContent('the twin: no momentum');
-    leave();
+    click(leave);
     expect(twin()).not.toBeInTheDocument();
   }
+});
+
+test('after an experiment the rookie is the usual one again', async () => {
+  await open(playGames(2));
+  const rate = () => screen.getByLabelText('Learning rate').ariaValueText;
+  const usual = rate();
+  click(/^Giant steps/);
+  expect(rate()).not.toBe(usual);
+  // What it guesses belongs to the experiment.
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  click('Back to your moves');
+  expect(rate()).toBe(usual);
+  expect(choice('How long')).toBeChecked();
+  expect(screen.queryByRole('heading', { name: 'Giant steps' })).not.toBeInTheDocument();
 });
 
 test('one step and one pass at a time', async () => {

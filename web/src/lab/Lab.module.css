@@ -12,6 +12,18 @@
   border-radius: 1rem;
 }
 
+/* The rooms have two rows of doors above their title. On a phone it is smaller than on other pages,
+   so that what there is to see begins on the first screen. */
+@media (max-width: 47.49rem) {
+  .lab h1 {
+    font-size: clamp(1.375rem, 6.7vw, 2.25rem);
+  }
+
+  .lab > .lead {
+    margin-bottom: 1.25rem;
+  }
+}
+
 /* Form fields (controls.tsx) */
 
 .field {
