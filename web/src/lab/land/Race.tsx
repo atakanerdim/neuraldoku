@@ -89,9 +89,11 @@ function hop(from: Place, to: Place, share: number): Place & { lift: number } {
 }
 
 /** What the winner's walk says about its way of walking. */
-const LESSONS: Partial<Record<OptimizerId, string>> = {
+const LESSONS: Record<OptimizerId, string> = {
   sgd: 'On a smooth map, simple is enough.',
   momentum: 'With small steps, speed pays off.',
+  rmsprop: 'On flat ground, even steps help.',
+  adam: 'Speed and even steps: a good pair.',
 };
 
 /** `walks`: the first to arrive comes first. */
@@ -102,7 +104,7 @@ function resultOf([first, second]: readonly Walk[]): string {
   const { name } = WALKERS[first.id];
   return second?.arrived === first.arrived
     ? `${name} and ${WALKERS[second.id].name} got there first, in ${plural(first.arrived, 'step')}.`
-    : `${name} got there first, in ${plural(first.arrived, 'step')}. ${LESSONS[first.id] ?? ''}`.trim();
+    : `${name} got there first, in ${plural(first.arrived, 'step')}. ${LESSONS[first.id]}`;
 }
 
 /** Four optimizers on the player's own moves. */
