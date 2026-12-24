@@ -28,7 +28,7 @@ The browser keeps the sign-in in `localStorage`. All pages with the same origin 
 This costs nothing on Cloudflare's free plan. When a limit of the plan is reached, the league stops until midnight UTC and the game goes on. The first limit is what the database may read in a day (5 million rows). Working out the rankings reads about 3,500 rows a day for each player who solves everything, so a season has room for about 1,400 of them.
 
 1. Finish the texts (`terms.ts`, `notice.ts` and `joining.ts` in `web/src/league/`) and set `CONSENT_VERSION` (`rules.ts`).
-2. `npx wrangler login`, then `npx wrangler deploy`. This creates the database in the European Union and prints the Worker's address. Nobody can sign in yet. Check the place before any player's data is in it: `npx wrangler d1 info neuraldoku-league --json` should name the jurisdiction `eu`. If it does not, delete the database and make it with `npx wrangler d1 create neuraldoku-league --jurisdiction eu`, because the place cannot be changed later.
+2. `npx wrangler login`, then make the database: `npx wrangler d1 create neuraldoku-league --jurisdiction eu`. Its place cannot be changed later, so check that `npx wrangler d1 info neuraldoku-league --json` names the jurisdiction `eu`. Then `npx wrangler deploy`, which finds the database by its name and prints the Worker's address. Nobody can sign in yet.
 3. `npx wrangler d1 migrations apply neuraldoku-league --remote`
 4. In the settings of the GitHub repository, under Secrets and variables > Actions > Variables, set:
    - `LEAGUE_URL`: the Worker's address, starting with `https://` and without a slash at the end
@@ -38,9 +38,9 @@ This costs nothing on Cloudflare's free plan. When a limit of the plan is reache
 
 5. In the Google Cloud console, open Google Auth Platform:
    - Branding: the links to the game, to the privacy notice and to the terms, and both authorized domains (the site's and the Worker's).
-   - Audience: External, then Publish app.
+   - Audience: External, then Publish app. Until then, Google calls the app a test, but this keeps nobody out: whoever has a Google Account can sign in to an app that asks for no more than `openid` and `email`.
    - Clients: a client of the type Web application with the redirect address `https://<the Worker's address>/sign-in/back`. Download its JSON file at once; Google shows the secret only then.
-6. `npm run make-secrets -- <the JSON file>`, then `npx wrangler secret bulk private/secrets.json`. Keep a copy of `FINGERPRINT_KEY` in a password manager and delete both files. If the key is lost or changed, nobody finds their nickname again.
+6. `npm run make-secrets -- <the JSON file>`, then `npx wrangler secret bulk private/secrets.json`. Keep a copy of `FINGERPRINT_KEY` in a password manager and delete both files. Cloudflare does not show the key again, and if it is lost or changed, nobody finds their nickname again.
 7. Try it yourself for a week: `npm run make-season -- 1 <today> 1`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git. Three things only show here, because the tests simulate them: signing in with a real Google Account, also from the home screen of an iPhone; the clean-up, which runs once a day; and the limit on requests. For the limit, ask for `<the Worker's address>/ranking?week=1` forty times within a minute: the last answers should have the status 429.
 8. The owner signs in at `#league`, chooses a nickname and is made owner: `npx wrangler d1 execute neuraldoku-league --remote --command "UPDATE player SET owner = 1 WHERE nick = '<nickname>'"`
 9. When everything works, load the first season, `npm run make-season -- 2 <first day>` and `private/season-2.sql` as in step 7. Then run `scripts/end-trial.sql` in the same way: it deletes the trial and keeps the owner. A season starts at midnight UTC.
