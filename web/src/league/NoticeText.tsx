@@ -28,12 +28,14 @@ export function LanguageChoice({ language, onLanguage }: Props) {
   );
 }
 
-export function NoticeText({ language }: { language: Language }) {
+type TextProps = { language: Language; /** One below the page's title. */ heading: 'h2' | 'h3' };
+
+export function NoticeText({ language, heading: Heading }: TextProps) {
   return (
     <div className={styles.notice} lang={language}>
       {NOTICE[language].parts.map(({ title, text, items, after }) => (
         <section key={title}>
-          <h3>{title}</h3>
+          <Heading>{title}</Heading>
           {text && <p>{text}</p>}
           {items && (
             <ul>

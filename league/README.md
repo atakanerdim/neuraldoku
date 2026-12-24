@@ -20,7 +20,7 @@ Everyone solves the same three puzzles each week: Easy, Easy+ and Medium. More s
 
 ## Putting it online
 
-This costs nothing on Cloudflare's free plan. When a limit of the plan is reached, the league stops until midnight UTC and the game goes on.
+This costs nothing on Cloudflare's free plan. When a limit of the plan is reached, the league stops until midnight UTC and the game goes on. The first limit is what the database may read in a day (5 million rows). Working out the rankings reads about 3,500 rows a day for each player who solves everything, so a season has room for about 1,400 of them.
 
 1. Finish the privacy notice and the consent text (`web/src/league/notice.ts`) and set `CONSENT_VERSION` (`rules.ts`).
 2. `npx wrangler login`, then `npx wrangler deploy`. This creates the database in the European Union and prints the Worker's address. Nobody can sign in yet.

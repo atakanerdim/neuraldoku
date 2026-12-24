@@ -202,7 +202,7 @@ test('joining needs five boxes, none of them ticked beforehand, and then a nickn
   expect(await screen.findByRole('alert')).toHaveTextContent('Someone has this nickname');
   server.refusals.clear();
   await press('Take this nickname');
-  expect(await screen.findByRole('heading', { name: 'This week, Zoe' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'This week, Zoe' })).toHaveFocus();
   expect(server.asked.at(-1)!.session).toBe('Bearer session-1');
 });
 
@@ -277,6 +277,7 @@ test('a game can be given up on the league’s page', async () => {
   expect(screen.getByText(/You cannot play this puzzle again/)).toBeInTheDocument();
   await press('Give up');
   expect(await screen.findByText('Given up.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /^This week/ })).toHaveFocus();
   expect((await store.all())[0]!.events.at(-1)?.type).toBe('abandon');
 });
 

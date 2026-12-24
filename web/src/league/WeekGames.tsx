@@ -32,21 +32,33 @@ type Props = {
   me: Me;
   store: GameStore;
   current: GameRecord | null;
+  /** The player has just picked the nickname, and the form with the focus is gone. */
+  isNew: boolean;
   onPlay: (slot: number) => Promise<void>;
   onGaveUp: (id: string) => void;
 };
 
-export function WeekGames({ me, store, current, onPlay, onGaveUp }: Props) {
+export function WeekGames({ me, store, current, isNew, onPlay, onGaveUp }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [asking, setAsking] = useState<{ slot: number; what: 'start' | 'give up' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // When what had the focus goes away, a keyboard or a screen reader goes on from the heading.
+  useEffect(() => {
+    if (isNew) heading.current?.focus();
+  }, [isNew]);
+  const close = () => {
+    setAsking(null);
+    heading.current?.focus();
+  };
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setProblem(null);
     try {
       await work();
-      setAsking(null);
+      close();
     } catch (error) {
       setProblem(codeOf(error));
     }
@@ -60,7 +72,9 @@ export function WeekGames({ me, store, current, onPlay, onGaveUp }: Props) {
 
   return (
     <section aria-labelledby="week-games">
-      <h2 id="week-games">This week, {me.nick}</h2>
+      <h2 id="week-games" ref={heading} tabIndex={-1}>
+        This week, {me.nick}
+      </h2>
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
       <ul className={styles.games}>
         {LEVELS.map((level, slot) => {
@@ -107,7 +121,7 @@ export function WeekGames({ me, store, current, onPlay, onGaveUp }: Props) {
                   yes="Start the clock"
                   busy={busy}
                   onYes={() => void run(() => onPlay(slot))}
-                  onNo={() => setAsking(null)}
+                  onNo={close}
                 />
               )}
               {question === 'give up' && (
@@ -116,7 +130,7 @@ export function WeekGames({ me, store, current, onPlay, onGaveUp }: Props) {
                   yes="Give up"
                   busy={busy}
                   onYes={() => void run(() => giveUp(game!))}
-                  onNo={() => setAsking(null)}
+                  onNo={close}
                 />
               )}
             </li>

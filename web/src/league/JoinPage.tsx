@@ -63,7 +63,7 @@ export function JoinPage({ problem }: { problem?: string }) {
       {failure && <p role="alert">{sentenceFor(failure)}</p>}
       <LanguageChoice language={language} onLanguage={setLanguage} />
       <h2 lang={language}>{text.title}</h2>
-      <NoticeText language={language} />
+      <NoticeText language={language} heading="h3" />
       <div className={styles.boxes} lang={language}>
         <fieldset>
           <legend>{text.needed}</legend>

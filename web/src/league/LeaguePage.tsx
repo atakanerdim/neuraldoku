@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
 import { JoinPage } from './JoinPage';
@@ -70,6 +70,7 @@ type HomeProps = Omit<LeagueProps, 'page'> & { problem?: string };
 
 function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
   const { ranking, me, failure, now, reload } = useLeague(store);
+  const [isNew, setIsNew] = useState(false);
   const season = ranking?.season;
   const open = season && now >= season.startsAt && now < season.endsAt;
   const trouble = failure ?? problem;
@@ -100,13 +101,20 @@ function LeagueHome({ problem, store, current, onPlay, onGaveUp }: HomeProps) {
         </section>
       )}
       {open && me?.joined && (me.nick === null || me.hidden) && (
-        <NickForm hidden={me.hidden} onDone={() => void reload()} />
+        <NickForm
+          hidden={me.hidden}
+          onDone={() => {
+            setIsNew(true);
+            void reload();
+          }}
+        />
       )}
       {open && me?.joined && me.nick !== null && !me.hidden && (
         <WeekGames
           me={me}
           store={store}
           current={current}
+          isNew={isNew}
           onPlay={onPlay}
           onGaveUp={(id) => {
             onGaveUp(id);

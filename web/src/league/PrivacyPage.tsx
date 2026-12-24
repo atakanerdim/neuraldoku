@@ -8,7 +8,7 @@ export function PrivacyPage() {
     <main className="records">
       <LanguageChoice language={language} onLanguage={setLanguage} />
       <h1 lang={language}>{NOTICE[language].title}</h1>
-      <NoticeText language={language} />
+      <NoticeText language={language} heading="h2" />
       <p>
         <a href="./">Neuraldoku</a>
       </p>
