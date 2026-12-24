@@ -2,6 +2,9 @@
 
 const DARK = '#2b0718';
 
+/** Half as wide as Doku, in hundredths of the map. */
+export const DOKU_SIZE = 4.2;
+
 /** The shadow under a figure; it shrinks while the figure is in the air. */
 function shadow(c: CanvasRenderingContext2D, x: number, y: number, r: number, lift: number) {
   c.fillStyle = 'rgb(43 7 24 / 0.4)';

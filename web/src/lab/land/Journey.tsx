@@ -5,7 +5,7 @@ import type { GameRecord } from '../../game/events';
 import { formatPercent } from '../../ui/labels';
 import { isStill, useFrames } from '../../ui/motion';
 import { MOVES } from '../../ui/words';
-import { paintDoku } from './figures';
+import { DOKU_SIZE, paintDoku } from './figures';
 import { filmOf } from './film';
 import type { Beat } from './film';
 import { frameAround, groundOf, middleOf, placeOf } from './ground';
@@ -156,7 +156,7 @@ export function Journey({ games, example, children }: Props) {
       c.stroke();
       c.globalAlpha = 1;
     }
-    paintDoku(c, x(here), y(here), unit * 4.2, here.lift * unit * 8);
+    paintDoku(c, x(here), y(here), unit * DOKU_SIZE, here.lift * unit * 8);
   };
 
   const goTo = (game: number) => {
@@ -224,6 +224,7 @@ export function Journey({ games, example, children }: Props) {
             ground={ground}
             paint={paint}
             flag={upTo === 0 ? 'Anyone' : example ? 'Them' : 'You'}
+            doku={placeOf(ground, spots.doku)}
             label={`Layers of paper with a hole. Doku has walked from the typical new player to the spot that fits ${them} best.`}
           >
             {playing && (

@@ -76,6 +76,20 @@
   line-height: 1;
 }
 
+.left b {
+  right: -1.5px;
+  left: auto;
+  border-radius: 0.4375rem 0 0 0.4375rem;
+}
+
+.high::before {
+  height: 6rem;
+}
+
+.high b {
+  bottom: 5.25rem;
+}
+
 .across,
 .up {
   position: absolute;

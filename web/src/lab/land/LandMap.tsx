@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef } from 'react';
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { isStill, useSize } from '../../ui/motion';
+import { DOKU_SIZE } from './figures';
 import { placeOf } from './ground';
 import type { Ground, Place } from './ground';
 import styles from './Land.module.css';
@@ -21,6 +22,8 @@ type Props = {
   paint: (context: CanvasRenderingContext2D, view: View) => void;
   /** What the flag at the lowest spot says. */
   flag: string;
+  /** Where Doku stands, if it does. The flag flies where Doku does not cover it. */
+  doku?: Place;
   /** The whole picture in words. */
   label: string;
   onPick?: (place: Place) => void;
@@ -31,8 +34,25 @@ type Props = {
 /** How long one land takes to turn into another (ms). */
 const FADE = 450;
 
+/** The words on the flag, measured from the foot of its pole (px). */
+const FLAG = { width: 60, bottom: -44, top: -70 };
+
+/** The style for a flag to the right of its pole (none), to the left, or above Doku's head. */
+function flagStyle(goal: Place, doku: Place | undefined, width: number) {
+  const pole = (goal.u / 2 + 0.5) * width;
+  const fits = { right: pole + FLAG.width <= width, left: pole - FLAG.width >= 0 };
+  if (!doku) return fits.right ? '' : styles.left;
+  const r = DOKU_SIZE * (width / 100);
+  const [x, y] = [((doku.u - goal.u) / 2) * width, ((goal.v - doku.v) / 2) * width];
+  // The words begin a little away from the pole.
+  const beside = y - 1.6 * r > FLAG.bottom || y + r < FLAG.top;
+  if (fits.right && (beside || x + 1.2 * r < 8 || x - 1.2 * r > FLAG.width)) return '';
+  if (fits.left && (beside || x - 1.2 * r > -8 || x + 1.2 * r < -FLAG.width)) return styles.left;
+  return styles.high;
+}
+
 /** The land of possible players, with a flag at its lowest spot. */
-export function LandMap({ ref, ground, paint, flag, label, onPick, children }: Props) {
+export function LandMap({ ref, ground, paint, flag, doku, label, onPick, children }: Props) {
   const [box, { width }] = useSize<HTMLDivElement>();
   const size = Math.round(width * Math.min(2, window.devicePixelRatio));
   const before = useRef<HTMLCanvasElement>(null);
@@ -82,7 +102,7 @@ export function LandMap({ ref, ground, paint, flag, label, onPick, children }: P
       <canvas ref={before} width={size} height={size} aria-hidden="true" />
       <canvas ref={sheets} width={size} height={size} aria-hidden="true" />
       <span
-        className={styles.flag}
+        className={`${styles.flag} ${flagStyle(goal, doku, width)}`}
         style={{ left: `${(goal.u / 2 + 0.5) * 100}%`, top: `${(0.5 - goal.v / 2) * 100}%` }}
         aria-hidden="true"
       >
