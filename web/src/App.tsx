@@ -69,6 +69,7 @@ const TITLES: Record<string, string> = {
   '#game': 'Game',
   '#daily': 'Daily puzzle',
   '#learn': 'Sudoku in a minute',
+  '#install': 'Put it on your phone',
   '#profile': 'You',
   '#example': 'Example player',
   '#records': 'Your games',

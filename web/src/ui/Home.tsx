@@ -11,12 +11,14 @@ import { filledIn } from '../game/race';
 import type { GameSession } from '../game/session';
 import { clockOf } from '../league/game';
 import { leagueInMenu } from '../league/server';
+import { placeOf } from '../platform/install';
 import { attemptsOf } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
 import { leadAt, rivalProgress, roundsOf } from '../predict/rounds';
 import type { Round } from '../predict/rounds';
 import { Glyph } from './Glyph';
 import styles from './Home.module.css';
+import { Install } from './Install';
 import { ScoreTiles } from './Score';
 import { formatMinutes, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
 import { isStill, useQueue, useSeen } from './motion';
@@ -58,6 +60,7 @@ export function Home(props: Props) {
 
   const rounds = useMemo(() => roundsOf(past), [past]);
   const known = useMemo(() => attemptsOf(past).length > 0, [past]);
+  const [place] = useState(placeOf);
 
   const choose = (choice: GameChoice) => {
     chosenButton.current = document.activeElement as HTMLElement;
@@ -191,12 +194,16 @@ export function Home(props: Props) {
       </Holding>
       {rounds.length > 0 && <Score rounds={rounds} />}
       {!known && (
-        <a href="#learn" className={styles.lesson}>
-          Never played sudoku? Learn it in a minute
-        </a>
+        <p className={styles.first}>
+          <a href="#learn">Never played sudoku? Learn it in a minute</a>
+          {place !== 'installed' && place !== 'computer' && (
+            <a href="#install">Put it on your Home Screen, like an app</a>
+          )}
+        </p>
       )}
 
       {known ? [ways, howItGoes] : [howItGoes, ways]}
+      <Install place={place} className={styles.section} />
 
       <section className={styles.solver}>
         <div>

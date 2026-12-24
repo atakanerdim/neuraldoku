@@ -2,7 +2,7 @@
 
 **A sudoku rival that studies you, and lets you look inside its head.**
 
-**[Play it in your browser](https://atakanerdim.github.io/neuraldoku/)**. You can also install it on a phone, and it works offline.
+**[Play it in your browser](https://atakanerdim.github.io/neuraldoku/)**. You can also [put it on your phone’s Home Screen](https://atakanerdim.github.io/neuraldoku/#install), and it works offline.
 
 Your rival is an AI called Doku. Before every round it says how long you will take, and it has a
 guess about every move you are going to make. You play. Then its cards are turned over, and it learns

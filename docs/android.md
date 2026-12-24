@@ -19,6 +19,8 @@ GitHub Pages serves it at https://atakanerdim.github.io/neuraldoku/. After every
 
 - `web/public/manifest.webmanifest`: name, icon, colors. `npm run icons` draws the icons from `doku.svg`.
 - `web/offline/`: the service worker and the plugin that gives it the list of files.
+- The start page says how to put the site on the Home Screen (`web/src/ui/Install.tsx`), and `#install` leads there. What it says depends on the browser: the steps for an iPhone or for Android, Chrome's own install button when Chrome offers it, or the way out of the browser inside another app, such as LinkedIn. The APK and the installed site do not show it.
+- On an iPhone the installed site has its own storage: games played in Safari stay there.
 - The records belong to the site's address. If the address changes later, players start from zero.
 
 ## The APK
