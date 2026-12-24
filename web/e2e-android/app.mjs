@@ -1,5 +1,5 @@
 // Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
-// With OLD_APK, a test APK of the first version signed with the same key, it also tries the update.
+// With OLD_APK, a test APK of an older version signed with the same key, it also tries the update.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { _android as android, expect as playwright } from '@playwright/test';
@@ -61,7 +61,7 @@ const records = () =>
     return games;
   });
 
-/** Plays a move in the first version, installs this one over it and goes on with the game. */
+/** Plays a move in the older version, installs this one over it and goes on with the game. */
 async function update(oldApk) {
   await device.installApk(oldApk);
   page = await open();
@@ -83,7 +83,7 @@ async function update(oldApk) {
   await page.getByRole('button', { name: 'Go on' }).click();
   await expect(page.getByRole('gridcell')).toHaveCount(81);
   await picture('updated-game');
-  console.log('ok: an update keeps the games of the first version');
+  console.log('ok: an update keeps the games of the older version');
 
   await shell(`pm clear ${PACKAGE}`);
 }

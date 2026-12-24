@@ -3,6 +3,10 @@ name: Android
 # Builds the APK and tries it on an emulator, when the Android side changes or by hand.
 on:
   workflow_dispatch:
+    inputs:
+      from:
+        description: The commit of the older version to update from. Empty for the first version.
+        required: false
   pull_request:
     paths:
       - .github/workflows/android.yml
@@ -42,16 +46,17 @@ jobs:
       # The release build is unsigned here; it only shows that it still builds.
       - run: ./gradlew assembleDebug assembleRelease --console=plain
         working-directory: web/android
-      # The first version that a player had, signed with the same key, to try the update from it.
+      # An older version that a player had, signed with the same key, to try the update from it.
+      # Without a choice it is the first one.
       - uses: actions/checkout@v7
         with:
-          ref: adb3f29304cbbd2580c1668440feab04ae177150
-          path: first
+          ref: ${{ inputs.from || 'adb3f29304cbbd2580c1668440feab04ae177150' }}
+          path: old
       - run: |
           npm ci
           npm run build:android
           cd android && ./gradlew assembleDebug --console=plain
-        working-directory: first/web
+        working-directory: old/web
       - name: Let the emulator use the processor's virtualization
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -67,7 +72,7 @@ jobs:
           working-directory: web
           script: node e2e-android/app.mjs
         env:
-          OLD_APK: ${{ github.workspace }}/first/web/android/app/build/outputs/apk/debug/app-debug.apk
+          OLD_APK: ${{ github.workspace }}/old/web/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
