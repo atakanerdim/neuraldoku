@@ -17,6 +17,8 @@ const Arrow = ({ up }: { up: boolean }) => (
 /** The cards turn over in the order of the moves; at a wrong guess Doku needs a moment. */
 export function useTurning(calls: readonly Call[]) {
   const [turned, setTurned] = useState(() => (isStill() ? calls.length : 0));
+  /** How often the player has watched it again. */
+  const [round, setRound] = useState(0);
   const over = turned >= calls.length;
   useEffect(() => {
     if (over) return;
@@ -30,10 +32,16 @@ export function useTurning(calls: readonly Call[]) {
   return {
     turned,
     over,
+    round,
     /** The card that has just turned over. */
     now: turned > 0 && !over ? calls[turned - 1]! : null,
+    /** The latest wrong guess that has come to light. */
+    surprise: calls.slice(0, turned).findLast((call) => call.surprise) ?? null,
     turnAll: () => setTurned(calls.length),
-    again: () => setTurned(0),
+    again: () => {
+      setTurned(0);
+      setRound(round + 1);
+    },
   };
 }
 
@@ -47,11 +55,17 @@ type Props = {
 };
 
 /** The board of the finished game: under every digit lies what the model had said about that move. */
-export function Cards({ record, lesson: { calls, right }, turning, asked, onAsk }: Props) {
+export function Cards({ record, lesson: { calls }, turning, asked, onAsk }: Props) {
   const { turned, over, turnAll, again } = turning;
   const { givens, solution } = record.puzzle;
-  const surprises = calls.filter((call) => call.surprise);
-  const better = surprises.filter((call) => call.success).length;
+  /** How many cards of a kind there are, and how many of them are open. */
+  const count = (kind: (call: Call) => boolean) => ({
+    all: calls.filter(kind).length,
+    open: calls.slice(0, turned).filter(kind).length,
+  });
+  const right = count(({ surprise }) => !surprise);
+  const better = count(({ surprise, success }) => surprise && success);
+  const worse = count(({ surprise, success }) => surprise && !success);
 
   const cardOf = (cell: number) => {
     const index = calls.findIndex((call) => call.cell === cell);
@@ -106,20 +120,20 @@ export function Cards({ record, lesson: { calls, right }, turning, asked, onAsk 
       <p className={`key ${styles.legend}`}>
         <span>
           <i />
-          as it thought: {right}
+          as it thought: {right.open}
         </span>
-        {better > 0 && (
+        {better.all > 0 && (
           <span>
             <i className="you" />
             <Arrow up />
-            better: {better}
+            better: {better.open}
           </span>
         )}
-        {surprises.length > better && (
+        {worse.all > 0 && (
           <span>
             <i className="you" />
             <Arrow up={false} />
-            worse: {surprises.length - better}
+            worse: {worse.open}
           </span>
         )}
         <button type="button" className="text" onClick={over ? again : turnAll}>

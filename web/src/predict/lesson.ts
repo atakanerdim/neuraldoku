@@ -16,6 +16,8 @@ export type Call = {
   technique: Technique;
   /** The chance of success it gave before the move. */
   chance: number;
+  /** The chance it gives the next such move, now that it has seen this one. */
+  after: number;
   success: boolean;
   /** It had thought the other outcome the likelier one. */
   surprise: boolean;
@@ -26,6 +28,9 @@ export type Change = {
   technique: Technique;
   moves: number;
   successes: number;
+  /** So many successes it had expected, and so far off luck alone can be: a standard deviation. */
+  expected: number;
+  luck: number;
   from: number;
   to: number;
 };
@@ -51,14 +56,17 @@ export function lessonOf(before: readonly GameRecord[], game: GameRecord): Lesso
   const calls = moves.map(({ cell, technique, success }): Call => {
     const chance = tracker.predict({ technique });
     tracker.observe({ technique, success });
-    return { cell, technique, chance, success, surprise: chance > 0.5 !== success };
+    const after = tracker.predict({ technique });
+    return { cell, technique, chance, after, success, surprise: chance > 0.5 !== success };
   });
   const to = chances();
 
   const kinds = met.map((technique, i) => {
     const own = calls.filter((call) => call.technique === technique);
     const successes = own.filter(({ success }) => success).length;
-    return { technique, moves: own.length, successes, from: from[i]!, to: to[i]! };
+    const expected = own.reduce((sum, { chance }) => sum + chance, 0);
+    const luck = Math.sqrt(own.reduce((sum, { chance }) => sum + chance * (1 - chance), 0));
+    return { technique, moves: own.length, successes, expected, luck, from: from[i]!, to: to[i]! };
   });
   return { calls, right: calls.filter((call) => !call.surprise).length, kinds };
 }

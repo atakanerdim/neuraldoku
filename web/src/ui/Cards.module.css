@@ -132,6 +132,7 @@
 
 .legend {
   margin-top: 0.625rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .legend .mark {

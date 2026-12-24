@@ -16,9 +16,10 @@ import { Cards, useTurning } from './Cards';
 import styles from './End.module.css';
 import { Glyph } from './Glyph';
 import { formatGap, formatMinutes, formatPercent, formatRange, formatTime } from './labels';
+import { isStill, useGlide, useSeen } from './motion';
 import { Pips } from './Pips';
 import { RoundChart } from './RoundChart';
-import { inTen, MOVES } from './words';
+import { MOVES } from './words';
 
 /** How the round went, in one line. */
 function titleOf(ending: Ending | null): string {
@@ -63,17 +64,40 @@ function closing({ calls, right }: Lesson, won: boolean): string {
   return won ? `${all}, and still you beat me.` : `${all}. No surprises.`;
 }
 
+/** Its words about one move. The numbers stand below them. */
+function about(
+  { technique, chance, success, surprise }: Call,
+  /** The player asked for a hint before they placed the digit. */
+  hinted: boolean,
+): string {
+  const sure = Math.max(chance, 1 - chance) >= 0.9 ? 'I was sure' : 'I thought';
+  const guess = `${sure} you would ${chance > 0.5 ? 'get' : 'miss'} it`;
+  const outcome = hinted
+    ? 'you took a hint.'
+    : !surprise
+      ? 'you did.'
+      : success
+        ? 'you got it!'
+        : 'you missed it.';
+  return `${MOVES[technique].name}. ${guess}, and ${outcome}`;
+}
+
 /** From this many percents on, a change of its mind is worth words of its own. */
 const CLEAR_SHIFT = 3;
 
 function noteText(change: Change): string {
+  const { moves, successes, expected, luck } = change;
   const shift = shiftOf(change);
-  const missed = change.moves - change.successes;
   if (shift >= CLEAR_SHIFT) return 'You are better at this than I thought.';
   if (shift <= -CLEAR_SHIFT) return 'This goes wrong more often than I thought.';
-  return missed === 0
-    ? 'You keep getting these right.'
-    : `You missed ${missed} of ${change.moves}, about as often as I expected.`;
+  if (successes === moves) return 'You keep getting these right.';
+  const off = successes - expected;
+  if (moves === 1)
+    return `You missed the only one. ${off < -0.7 ? 'But a single move hardly changes my mind.' : 'I was not so sure of it myself.'}`;
+  const misses = `You missed ${moves - successes} of ${moves}`;
+  if (off < -1.5 * luck)
+    return `${misses}, more than I expected. But one round hardly changes my mind.`;
+  return `${misses}, ${off > 1.5 * luck ? 'fewer than' : 'about as many as'} I expected.`;
 }
 
 type Props = {
@@ -101,32 +125,33 @@ export function End({ record, state, past, store, children }: Props) {
   const won = !ending || ending.verdict === 'won';
 
   const heading = useRef<HTMLHeadingElement>(null);
+  const [noted, sawNotes] = useSeen<HTMLHeadingElement>();
+  const showNotes = () => {
+    noted.current?.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
+    noted.current?.focus({ preventScroll: true });
+  };
   useEffect(() => {
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
   }, []);
 
-  const about = asked ?? (turning.now?.surprise ? turning.now : null);
-  /** The player asked for a hint before they placed the digit. */
+  // Between two surprises it stays with the first of them, so that there is time to read.
+  const topic = asked ?? (turning.over ? null : turning.surprise);
   const hinted = (cell: number) =>
     record.events.find((e) => (e.type === 'place' || e.type === 'hint') && e.cell === cell)
       ?.type === 'hint';
-  const line = about
-    ? `${MOVES[about.technique].name}. I gave you ${inTen(about.chance)}, and ${
-        about.success ? 'you got it.' : hinted(about.cell) ? 'you took a hint.' : 'you missed it.'
-      }`
+  const line = topic
+    ? about(topic, hinted(topic.cell))
     : turning.over
       ? closing(lesson, won)
       : opening(record, state.elapsed);
-  const mood: Mood = about
-    ? about.surprise
-      ? 'wow'
-      : 'smug'
-    : turning.over
-      ? won
+  const mood: Mood = (asked ?? turning.now)?.surprise
+    ? 'wow'
+    : asked || !turning.over
+      ? 'smug'
+      : won
         ? 'sore'
-        : 'glad'
-      : 'smug';
+        : 'glad';
 
   return (
     <main className={`page ${styles.end}`}>
@@ -152,9 +177,22 @@ export function End({ record, state, past, store, children }: Props) {
 
       <div className={styles.verdict}>
         <Doku mood={mood} look={{ x: -0.3, y: 0.55 }} />
-        <p className={`paper ${styles.bubble}`} role="status">
-          {line}
-        </p>
+        <div className={`paper ${styles.bubble}`}>
+          <p role="status">{line}</p>
+          {topic ? (
+            <Shift key={`${topic.cell} ${turning.round}`} from={topic.chance} to={topic.after} />
+          ) : (
+            turning.over &&
+            lesson.calls.length > 0 &&
+            (sawNotes ? (
+              <small>Pick a card to ask why.</small>
+            ) : (
+              <button type="button" className="text" onClick={showNotes}>
+                See what I wrote down
+              </button>
+            ))
+          )}
+        </div>
       </div>
 
       <div className={styles.cards}>
@@ -162,13 +200,17 @@ export function End({ record, state, past, store, children }: Props) {
       </div>
 
       <section className={`paper ${styles.notes}`} aria-labelledby="notes">
-        <h2 id="notes">
+        <h2 id="notes" ref={noted} tabIndex={-1}>
           {notes.length > 0 ? 'What I wrote down about you' : 'Nothing new to write down'}
         </h2>
         {notes.length === 0 && <p>You played just as I expected.</p>}
         <ul>
           {notes.map((change) => (
-            <Note key={change.technique} change={change} open={turning.over} />
+            <Note
+              key={`${change.technique} ${turning.round}`}
+              change={change}
+              open={turning.over}
+            />
           ))}
         </ul>
         {lesson.kinds.length > 0 && <Kinds kinds={lesson.kinds} />}
@@ -214,23 +256,52 @@ const Arrow = () => (
   </svg>
 );
 
+type Shift = {
+  from: number;
+  to: number;
+  /** Where it is by now, on its way from the one to the other; null while that is a secret. */
+  now: number | null;
+};
+
+/** "80% to 87%", or one number if it stayed the same. */
+const Chances = ({ from, to, now }: Shift) => (
+  <span className={styles.chances}>
+    {formatPercent(from)}
+    {formatPercent(from) !== formatPercent(to) && (
+      <>
+        <Arrow />
+        <b>{now === null ? '?' : formatPercent(now)}</b>
+      </>
+    )}
+  </span>
+);
+
+/** What a single move does to its opinion, while it speaks about that move. */
+function Shift({ from, to }: { from: number; to: number }) {
+  const now = useGlide(from, to, true);
+  return (
+    <div className={styles.shift} aria-hidden="true">
+      <Pips from={from} to={now} />
+      <Chances from={from} to={to} now={now} />
+    </div>
+  );
+}
+
 /** One change of mind. `open`: the cards it rests on are turned over. */
 function Note({ change, open }: { change: Change; open: boolean }) {
   const { technique, from, to } = change;
+  const [note, seen] = useSeen<HTMLLIElement>();
+  const now = useGlide(from, to, open && seen);
   return (
-    <li className={styles.note}>
+    <li className={styles.note} ref={note}>
       <Glyph technique={technique} />
       <div>
         <p className={styles.change}>
           <strong>{MOVES[technique].name}</strong>
-          <span>
-            {formatPercent(from)}
-            <Arrow />
-            <b>{formatPercent(to)}</b>
-          </span>
+          <Chances from={from} to={to} now={open ? now : null} />
         </p>
-        <Pips from={from} to={open ? to : from} />
-        <p>{noteText(change)}</p>
+        <Pips from={from} to={now} />
+        <p className={open ? undefined : styles.hidden}>{noteText(change)}</p>
       </div>
     </li>
   );
