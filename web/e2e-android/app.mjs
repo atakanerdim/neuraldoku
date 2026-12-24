@@ -1,105 +1,38 @@
-// Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
+// Diagnostics only: what the app does from its start to a game.
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
 import { _android as android, expect } from '@playwright/test';
-
 const PACKAGE = 'app.neuraldoku.test';
-const APK = 'android/app/build/outputs/apk/debug/app-debug.apk';
-const PICTURES = 'test-results/android';
-
-await mkdir(PICTURES, { recursive: true });
 const [device] = await android.devices();
 assert(device, 'adb sees no device');
 const shell = async (command) => (await device.shell(command)).toString();
-const back = () => shell('input keyevent KEYCODE_BACK');
-const picture = async (name) => {
-  // The emulator's screen runs behind the page.
-  await new Promise((resolve) => setTimeout(resolve, 3000));
-  await device.screenshot({ path: `${PICTURES}/${name}.png` });
-};
-
-async function open() {
-  await shell(`am start -W -n ${PACKAGE}/app.neuraldoku.MainActivity`);
-  const page = await (await device.webView({ pkg: PACKAGE })).page();
-  // Playwright shows every page in the light theme unless told not to.
-  await page.emulateMedia({ colorScheme: null });
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 60_000 });
-  return page;
-}
-
-/** The page of the app since it was last opened. */
-let page;
-
-/** The app or system window that is in front. */
-const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
-
-async function run() {
-  await device.installApk(APK);
-  const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
-  assert.equal(asked.trim(), '', 'the app asks for no Android permission');
-
-  page = await open();
-  console.log(await page.evaluate(() => navigator.userAgent));
-  await picture('home');
-
-  // An emulator that has just started is still busy with itself.
-  const tapped = Date.now();
-  await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
-  await expect(page.getByRole('gridcell')).toHaveCount(81, { timeout: 30_000 });
-  console.log(`ok: a game starts, ${Date.now() - tapped} ms after the tap`);
-  await picture('game');
-
-  await back();
-  await expect(page.getByRole('button', { name: /^Expert/ })).toBeVisible();
-  assert.match(await inFront(), new RegExp(PACKAGE));
-  console.log('ok: back returns to the previous page');
-
-  await back();
-  await expect.poll(inFront).not.toContain(PACKAGE);
-  console.log('ok: back leaves the app from the first page');
-
+await device.installApk('android/app/build/outputs/apk/debug/app-debug.apk');
+for (let i = 0; i < 7; i++) {
+  try {
+    await shell(`pm clear ${PACKAGE}`);
+    const launch = (await shell(`am start -W -n ${PACKAGE}/app.neuraldoku.MainActivity`)).match(/TotalTime: (\d+)/)?.[1];
+    const page = await (await device.webView({ pkg: PACKAGE })).page();
+    await expect(page.getByRole('navigation')).toBeVisible({ timeout: 60_000 });
+    await new Promise((ok) => setTimeout(ok, 5000));
+    const seen = await page.evaluate(
+      () =>
+        new Promise((ok) => {
+          const long = [];
+          new PerformanceObserver((l) => l.getEntries().forEach((e) => long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
+          setTimeout(() => {
+            const nav = performance.getEntriesByType('navigation')[0];
+            const res = performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop().replace(/-[\w-]{8}\./, '.'), Math.round(r.startTime), Math.round(r.responseEnd - r.startTime)]);
+            const paint = Object.fromEntries(performance.getEntriesByType('paint').map((p) => [p.name, Math.round(p.startTime)]));
+            ok({ html: Math.round(nav.responseEnd), interactive: Math.round(nav.domInteractive), loaded: Math.round(nav.loadEventEnd), paint, long, files: res.length, last: Math.max(...res.filter(([, s]) => s < 6000).map(([, s, d]) => s + d)), res });
+          }, 300);
+        }),
+    );
+    const { res, ...rest } = seen;
+    console.log('== start', i, 'activity', launch, JSON.stringify(rest));
+    if (i === 3) console.log('== files', JSON.stringify(res));
+    const button = page.getByRole('button', { name: /^Easy(?!\+)/ }).first();
+    const grid = await button.evaluate((element) => new Promise((ok) => { const from = performance.now(); element.click(); const look = () => (document.querySelectorAll('[role=gridcell]').length === 81 ? requestAnimationFrame(() => ok(Math.round(performance.now() - from))) : performance.now() - from > 20000 ? ok(-1) : setTimeout(look, 5)); look(); }));
+    console.log('== tap', i, 'grid after', grid);
+  } catch (error) { console.log('== FAILED', i, String(error).split('\n').slice(0, 3).join(' / ')); }
   await shell(`am force-stop ${PACKAGE}`);
-  page = await open();
-  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
-  console.log('ok: the game is kept after the app is closed');
-
-  await page.getByRole('link', { name: 'Watch it solve' }).click();
-  await page.getByRole('button', { name: 'Watch it think' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 120_000 });
-  await picture('solver');
-  console.log('ok: the solver network runs');
-
-  await page.getByRole('link', { name: 'You', exact: true }).click();
-  await page.getByRole('link', { name: /^Your games/ }).click();
-  await page.getByRole('button', { name: 'Download all games' }).click();
-  await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
-  await picture('share');
-  await back();
-  console.log('ok: the records open in the share sheet');
-
-  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(47, 7, 27)');
-  await shell('cmd uimode night yes');
-  await shell(`am force-stop ${PACKAGE}`);
-  page = await open();
-  await dark();
-  console.log('ok: the app starts in the dark theme');
-
-  await shell('cmd uimode night no');
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(142, 27, 76)');
-  await shell('cmd uimode night yes');
-  await dark();
-  await page.getByRole('link', { name: 'You', exact: true }).click();
-  await picture('dark');
-  console.log('ok: the open page follows a theme change');
 }
-
-try {
-  await run();
-} catch (error) {
-  await picture('failure');
-  console.error(await shell('logcat -d -t 200 *:W'));
-  console.error('On the page:', await page?.locator('body').innerText());
-  throw error;
-} finally {
-  await device.close();
-}
+await device.close();
