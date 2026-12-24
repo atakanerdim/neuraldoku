@@ -10,8 +10,8 @@ import { roundsOf } from '../predict/rounds';
 import { Glyph } from './Glyph';
 import { formatMinutes, formatRange, LEVEL_NAMES } from './labels';
 import styles from './Slip.module.css';
-import type { NextRound } from './useNextRound';
-import { list, MOVES, timesInTen } from './words';
+import type { Offer } from './useNextRound';
+import { reasonFor } from './words';
 
 type SlipProps = { title: string; level?: string; held?: boolean; children: ReactNode };
 
@@ -100,47 +100,52 @@ const MOODS: Record<(typeof TEMPERS)[number]['name'], Mood> = {
 };
 const OFTEN = { Kind: '9 in 10 right', Fair: '7 in 10 right', Mean: 'half right' };
 
-/** Why the model picked this puzzle. `met`: the player has tried its trickiest technique before. */
-function reasonFor(
-  { technique, chance, target, trying }: NextRound['choice'],
-  met: boolean,
-): string {
-  if (trying) {
-    const moves = trying.map((id) => MOVES[id].one);
-    return `I picked it to see you try something new: ${list(moves)}.`;
-  }
-  const trickiest = `The trickiest move in it is ${MOVES[technique].one}.`;
-  if (!met) return `${trickiest} I have never seen you try one.`;
-  const fit =
-    Math.abs(chance - target) < 0.08
-      ? `so it should feel ${temperOf(target).name.toLowerCase()}`
-      : chance > target
-        ? 'and I found nothing harder for you'
-        : 'and I found nothing easier for you';
-  return `${trickiest} I think you get those right ${timesInTen(chance)}, ${fit}.`;
+type TemperProps = Pick<Offer, 'target' | 'onTarget'> & {
+  /** Whom it should be hard on. */
+  on?: string;
+};
+
+/** How hard the next puzzle should be. */
+export function Temper({ target, onTarget, on = 'you' }: TemperProps) {
+  return (
+    <fieldset className={`choices ${styles.temper}`}>
+      <legend>How hard should it be on {on}?</legend>
+      {TEMPERS.map((temper) => (
+        <label key={temper.name}>
+          <input
+            type="radio"
+            name="temper"
+            checked={temper === temperOf(target)}
+            onChange={() => onTarget(temper.target)}
+          />
+          <span>
+            <Doku mood={MOODS[temper.name]} look={{ x: 0, y: 0.2 }} />
+            {temper.name}
+            <small>{OFTEN[temper.name]}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
-type NextProps = {
+type NextProps = Offer & {
   /** All of the player's records. */
   past: readonly GameRecord[];
-  /** Null while the model is still picking. */
-  round: NextRound | null;
   /** On the home page Doku holds it. */
   held?: boolean;
-  starting: boolean;
-  target: number;
-  onPlay: () => void;
-  onTarget: (target: number) => void;
+  /** The page has the choice of how hard it should be somewhere else. */
+  plain?: boolean;
 };
 
 /** The round it offers next: its guess about the player's time, and why it picked this puzzle. */
 export function NextSlip(props: NextProps) {
-  const { past, round, held, starting, target, onPlay, onTarget } = props;
+  const { past, round, held, plain, starting, target, onPlay, onTarget } = props;
   const number = useMemo(() => roundsOf(past).length + 1, [past]);
   const attempts = useMemo(() => attemptsOf(past), [past]);
   const known = attempts.length > 0;
   const met = attempts.some((attempt) => attempt.technique === round?.choice.technique);
-  const { technique } = round?.choice ?? {};
+  const { technique, trying: [tried] = [] } = round?.choice ?? {};
   return (
     <Slip
       title={`Round ${number}`}
@@ -165,7 +170,7 @@ export function NextSlip(props: NextProps) {
       <div className={styles.why}>
         {round && technique && (
           <>
-            <Glyph technique={known ? technique : 'hidden-single'} />
+            <Glyph technique={known ? (tried ?? technique) : 'hidden-single'} />
             <p>
               {known
                 ? reasonFor(round.choice, met)
@@ -174,26 +179,7 @@ export function NextSlip(props: NextProps) {
           </>
         )}
       </div>
-      {known && (
-        <fieldset className={`choices ${styles.temper}`}>
-          <legend>How hard should it be on you?</legend>
-          {TEMPERS.map((temper) => (
-            <label key={temper.name}>
-              <input
-                type="radio"
-                name="temper"
-                checked={temper === temperOf(target)}
-                onChange={() => onTarget(temper.target)}
-              />
-              <span>
-                <Doku mood={MOODS[temper.name]} look={{ x: 0, y: 0.2 }} />
-                {temper.name}
-                <small>{OFTEN[temper.name]}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {known && !plain && <Temper target={target} onTarget={onTarget} />}
     </Slip>
   );
 }

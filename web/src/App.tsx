@@ -30,6 +30,7 @@ import { Home } from './ui/Home';
 import { Records } from './ui/Records';
 import { NextSlip } from './ui/Slip';
 import { pickRound, useNextRound } from './ui/useNextRound';
+import type { Offer } from './ui/useNextRound';
 
 // Separate chunks: the code of these pages is downloaded only when one of them is opened.
 const LabPage = lazyPage(() => import('./lab/LabPage'));
@@ -217,16 +218,14 @@ export function App({ store, games }: Props) {
     );
   }
 
-  const slip = (
-    <NextSlip
-      past={past}
-      round={next.round}
-      starting={starting}
-      target={target}
-      onTarget={changeTarget}
-      onPlay={() => void start('personal')}
-    />
-  );
+  const offer: Offer = {
+    round: next.round,
+    target,
+    onTarget: changeTarget,
+    starting,
+    onPlay: () => void start('personal'),
+  };
+  const slip = <NextSlip past={past} {...offer} />;
   const page = () => {
     switch (route) {
       case '#game':
@@ -271,7 +270,7 @@ export function App({ store, games }: Props) {
           />
         );
       case '#lab':
-        return <LabPage store={store} />;
+        return <LabPage store={store} offer={offer} onBack={active && goOn} />;
       case '#models':
         return <ModelsPage store={store} />;
       case '#training':

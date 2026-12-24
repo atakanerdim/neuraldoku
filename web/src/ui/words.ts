@@ -5,6 +5,8 @@
 import { completeAt } from '../engine/grid';
 import type { Grid, Unit } from '../engine/grid';
 import type { Technique } from '../engine/techniques';
+import type { GameRecord } from '../game/events';
+import { temperOf } from '../predict/decision';
 
 type Move = {
   name: string;
@@ -106,6 +108,26 @@ export function timesInTen(chance: number): string {
   const times = Math.max(1, Math.round(chance * 10));
   if (times === 5) return 'about half the time';
   return times === 1 ? 'about once in 10 times' : `about ${times} times in 10`;
+}
+
+/** Why the model picked this puzzle. `met`: the player has tried its trickiest technique before. */
+export function reasonFor(
+  { technique, chance, target, trying }: NonNullable<GameRecord['choice']>,
+  met: boolean,
+): string {
+  if (trying) {
+    const moves = trying.map((id) => MOVES[id].one);
+    return `I picked it to see you try something new: ${list(moves)}.`;
+  }
+  const trickiest = `The trickiest move in it is ${MOVES[technique].one}.`;
+  if (!met) return `${trickiest} I have never seen you try one.`;
+  const fit =
+    Math.abs(chance - target) < 0.08
+      ? `so it should feel ${temperOf(target).name.toLowerCase()}`
+      : chance > target
+        ? 'and I found nothing harder for you'
+        : 'and I found nothing easier for you';
+  return `${trickiest} I think you get those right ${timesInTen(chance)}, ${fit}.`;
 }
 
 /** Why a digit breaks a rule: "this column has an 8 already." */

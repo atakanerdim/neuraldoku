@@ -1,8 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { weakestDemand } from '../engine/choose';
+import { generate } from '../engine/generator';
 import type { GameRecord } from '../game/events';
 import { memoryStore } from '../game/storage';
 import { attemptsOf } from '../predict/attempts';
+import { chancesFor } from '../predict/decision';
+import type { NextRound, Offer } from '../ui/useNextRound';
+import { MOVES } from '../ui/words';
 import LabPage from './LabPage';
 import { playGames } from './ml/testGames';
 
@@ -26,10 +31,22 @@ const play = (seconds: number) => {
 const allowMotion = () =>
   vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
 
-async function open(games: readonly GameRecord[] = []) {
+const offer: Offer = {
+  round: null,
+  target: 0.85,
+  onTarget: vi.fn<Offer['onTarget']>(),
+  starting: false,
+  onPlay: vi.fn<Offer['onPlay']>(),
+};
+
+async function open(
+  games: readonly GameRecord[] = [],
+  round: Offer['round'] = null,
+  onBack: (() => void) | null = null,
+) {
   const store = memoryStore();
   for (const game of games) await store.save(game);
-  render(<LabPage store={store} />);
+  render(<LabPage store={store} offer={{ ...offer, round }} onBack={onBack} />);
   await screen.findByRole('region', { name: 'Is there a faster way down?' });
 }
 
@@ -107,9 +124,66 @@ test('all games of the made-up player play by themselves, and can be skipped', a
 
 test('unreadable games are reported, and the map of the made-up player is shown', async () => {
   const store = { ...memoryStore(), all: () => Promise.reject(new Error('unreadable')) };
-  render(<LabPage store={store} />);
+  render(<LabPage store={store} offer={offer} onBack={null} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Your games could not be read');
   expect(map('them')).toBeInTheDocument();
+});
+
+test('the room shows how the next round was picked, and leads to it', async () => {
+  const games = playGames(3, { mistakeEvery: 6 });
+  const puzzle = generate('medium', 3);
+  const { technique, chance } = weakestDemand(puzzle.givens, chancesFor(games));
+  const round: NextRound = {
+    puzzle,
+    choice: { model: 'vote', target: 0.85, technique, chance },
+    forecast: null,
+  };
+  await open(games, round);
+  const pick = within(screen.getByRole('region', { name: 'How it picks your next round' }));
+  expect(pick.getByText(MOVES[technique].name)).toBeInTheDocument();
+  expect(pick.getByRole('radio', { name: /^Kind/ })).toBeChecked();
+  fireEvent.click(pick.getByRole('radio', { name: /^Mean/ }));
+  expect(offer.onTarget).toHaveBeenCalledExactlyOnceWith(0.5);
+  fireEvent.click(pick.getByRole('button', { name: /^Play round \d+$/ }));
+  expect(offer.onPlay).toHaveBeenCalledOnce();
+});
+
+test('a pick that is not the closest to the flag says why', async () => {
+  const puzzle = generate('medium', 3);
+  const choice = { model: 'vote', target: 0.85, technique: 'xy-wing', chance: 0.2 } as const;
+  await open(playGames(3), { puzzle, choice, forecast: null });
+  expect(screen.getByText(/are closer to the flag, but every puzzle with them/)).toBeVisible();
+});
+
+test('a round for something new says that the flag comes second', async () => {
+  const puzzle = generate('medium', 3);
+  const choice = { model: 'vote', target: 0.85, technique: 'xy-wing', chance: 0.2 } as const;
+  await open(playGames(3), { puzzle, choice: { ...choice, trying: ['x-wing'] }, forecast: null });
+  expect(screen.getByText(/Then the flag comes second\.$/)).toBeVisible();
+});
+
+test('while a game is open, nothing new is picked', async () => {
+  const onBack = vi.fn();
+  await open(playGames(2), null, onBack);
+  const pick = within(screen.getByRole('region', { name: 'How it picks your next round' }));
+  const [only, ...others] = pick.getAllByRole('button');
+  expect(only).toHaveAccessibleName('Back to your game');
+  expect(others).toEqual([]);
+  fireEvent.click(only!);
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('the flag of the made-up player changes nothing for the visitor', async () => {
+  vi.mocked(offer.onTarget).mockClear();
+  await open();
+  const pick = within(screen.getByRole('region', { name: 'How it picks their next round' }));
+  const line = pick.getByRole('img');
+  expect(line).toHaveAccessibleName(/The flag stands at 85%\.$/);
+  const before = pick.getByRole('status').textContent;
+  fireEvent.click(pick.getByRole('radio', { name: /^Mean/ }));
+  expect(line).toHaveAccessibleName(/The flag stands at 50%\.$/);
+  expect(pick.getByRole('status')).not.toHaveTextContent(before);
+  expect(offer.onTarget).not.toHaveBeenCalled();
 });
 
 test('the race names the first to arrive, and starts over when the steps change', async () => {

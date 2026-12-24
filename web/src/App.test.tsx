@@ -408,7 +408,8 @@ test('games are listed, and deleted after confirmation', async () => {
   expect(await store.all()).toEqual([]);
 });
 
-test('the model picks the round, says why, and plays by how hard it should be', async () => {
+/** Saves a game that ended after one right digit. */
+async function playOneMove() {
   const puzzle = generate('easy', 7);
   const played = newRecord(puzzle, { id: 'old', player: 'me', startedAt: new Date(0) });
   const cell = puzzle.givens.indexOf(0);
@@ -420,6 +421,10 @@ test('the model picks the round, says why, and plays by how hard it should be', 
       { t: 6000, type: 'abandon' },
     ],
   });
+}
+
+test('the model picks the round, says why, and plays by how hard it should be', async () => {
+  await playOneMove();
   await open();
   const slip = part('Round 1');
   expect(within(slip).getByRole('radio', { name: /^Kind/ })).toBeChecked();
@@ -436,6 +441,26 @@ test('the model picks the round, says why, and plays by how hard it should be', 
   expect(choice).toMatchObject({ model: 'vote', target: 0.5 });
   expect(shown).toContain(formatMinutes(forecast!.expected));
   expect(shown).toContain(MOVES[choice!.technique].one);
+}, 30_000);
+
+test('the lab shows how the round is picked; it can be changed and played there', async () => {
+  await playOneMove();
+  await open();
+  window.location.hash = '#lab';
+  const section = { name: 'How it picks your next round' };
+  const pick = await screen.findByRole('region', section);
+  fireEvent.click(within(pick).getByRole('radio', { name: /^Mean/ }));
+  await waitFor(() => expect(pick).toHaveTextContent('The trickiest move in it is'));
+  fireEvent.click(within(pick).getByRole('button', { name: 'Play round 1' }));
+  await screen.findByRole('grid');
+  expect((await store.all()).at(-1)!.choice).toMatchObject({ target: 0.5 });
+
+  // While that game is open, the lab leads back to it.
+  window.location.hash = '#lab';
+  const again = await screen.findByRole('region', section);
+  fireEvent.click(within(again).getByRole('button', { name: 'Back to your game' }));
+  expect(await screen.findByRole('grid')).toBeInTheDocument();
+  expect((await store.all()).at(-1)!.events.at(-1)!.type).toBe('resume');
 }, 30_000);
 
 test('every fifth round tries a move the player has not met, and says so', async () => {
@@ -455,7 +480,9 @@ test('every fifth round tries a move the player has not met, and says so', async
   }
   await open();
   const slip = part('Round 1');
-  await waitFor(() => expect(slip).toHaveTextContent('to see you try something new'));
+  const why = await within(slip).findByText(/to see you try something new: an only spot\.$/);
+  // Next to the words is the picture of an only spot: a full box with a 5 in it.
+  expect(why.previousElementSibling).toHaveTextContent(/^5$/);
   fireEvent.click(within(slip).getByRole('button', { name: 'Play round 1' }));
   await screen.findByRole('grid');
 

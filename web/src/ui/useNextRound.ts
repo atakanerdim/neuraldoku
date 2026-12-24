@@ -17,6 +17,18 @@ export type NextRound = {
   forecast: Forecast | null;
 };
 
+/** The next round, as a page offers it. */
+export type Offer = {
+  /** Null while the model is still picking. */
+  round: NextRound | null;
+  /** How often the player should get the trickiest move of a puzzle right. */
+  target: number;
+  onTarget: (target: number) => void;
+  /** The game is about to open. */
+  starting: boolean;
+  onPlay: () => void;
+};
+
 /** `past`: all of the player's records. A race never tries a technique. */
 export async function pickRound(
   past: readonly GameRecord[],
