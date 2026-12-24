@@ -1,6 +1,6 @@
 {
  "question": "Does a harder training mix teach the solver network faster?",
- "answer": "No sign of it: after 700 more steps the harder mix is not ahead on any set.",
+ "answer": "No: neither after 700 more steps nor after 3,750.",
  "tool": {
   "script_sha256": "28f1105368c4",
   "start_state_sha256": "749c61aadcc8",
@@ -76,6 +76,125 @@
     "expert": 0.52,
     "current_mix": 0.677,
     "sudoku_extreme": 0.203
+   }
+  }
+ },
+ "longer": {
+  "what": "Both runs continued from step 1950 to 5000, with a learning rate that falls until step 6000. Stopped at 5000: the harder mix was behind or level on every set but one at the start.",
+  "tool": {
+   "script_sha256": "9e21d4b1c30f",
+   "test_levels_sha256": "ae9e5b46d590"
+  },
+  "test_sets": {
+   "easy ... expert": "100 puzzles each, those of the arena before the puzzle bank was remade",
+   "sudoku_extreme_100": "the arena's 100 puzzles",
+   "sudoku_extreme": "the same 300 puzzles as above",
+   "current_mix": "the same 300 puzzles as above"
+  },
+  "share_solved_by_step": {
+   "current": {
+    "1950": {
+     "easy": 1.0,
+     "easy-plus": 0.73,
+     "medium": 0.61,
+     "hard": 0.55,
+     "expert": 0.54,
+     "sudoku_extreme_100": 0.13,
+     "current_mix": 0.707,
+     "sudoku_extreme": 0.243
+    },
+    "2000": {
+     "easy": 1.0,
+     "easy-plus": 0.81,
+     "medium": 0.68,
+     "hard": 0.56,
+     "expert": 0.55,
+     "sudoku_extreme_100": 0.14,
+     "current_mix": 0.72,
+     "sudoku_extreme": 0.243
+    },
+    "3000": {
+     "easy": 1.0,
+     "easy-plus": 0.9,
+     "medium": 0.74,
+     "hard": 0.71,
+     "expert": 0.64,
+     "sudoku_extreme_100": 0.14,
+     "current_mix": 0.843,
+     "sudoku_extreme": 0.253
+    },
+    "4000": {
+     "easy": 1.0,
+     "easy-plus": 0.94,
+     "medium": 0.87,
+     "hard": 0.77,
+     "expert": 0.84,
+     "sudoku_extreme_100": 0.19,
+     "current_mix": 0.873,
+     "sudoku_extreme": 0.29
+    },
+    "5000": {
+     "easy": 1.0,
+     "easy-plus": 0.99,
+     "medium": 0.96,
+     "hard": 0.85,
+     "expert": 0.83,
+     "sudoku_extreme_100": 0.18,
+     "current_mix": 0.9,
+     "sudoku_extreme": 0.303
+    }
+   },
+   "harder": {
+    "1950": {
+     "easy": 1.0,
+     "easy-plus": 0.76,
+     "medium": 0.57,
+     "hard": 0.5,
+     "expert": 0.52,
+     "sudoku_extreme_100": 0.08,
+     "current_mix": 0.677,
+     "sudoku_extreme": 0.203
+    },
+    "2000": {
+     "easy": 1.0,
+     "easy-plus": 0.81,
+     "medium": 0.6,
+     "hard": 0.52,
+     "expert": 0.54,
+     "sudoku_extreme_100": 0.13,
+     "current_mix": 0.707,
+     "sudoku_extreme": 0.223
+    },
+    "3000": {
+     "easy": 1.0,
+     "easy-plus": 0.77,
+     "medium": 0.73,
+     "hard": 0.61,
+     "expert": 0.52,
+     "sudoku_extreme_100": 0.14,
+     "current_mix": 0.73,
+     "sudoku_extreme": 0.237
+    },
+    "4000": {
+     "easy": 0.99,
+     "easy-plus": 0.89,
+     "medium": 0.8,
+     "hard": 0.68,
+     "expert": 0.66,
+     "sudoku_extreme_100": 0.14,
+     "current_mix": 0.813,
+     "sudoku_extreme": 0.267
+    },
+    "5000": {
+     "easy": 1.0,
+     "easy-plus": 0.98,
+     "medium": 0.87,
+     "hard": 0.74,
+     "expert": 0.72,
+     "sudoku_extreme_100": 0.16,
+     "current_mix": 0.85,
+     "sudoku_extreme": 0.303
+    }
    }
   }
  }

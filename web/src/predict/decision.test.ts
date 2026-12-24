@@ -110,4 +110,13 @@ describe('trying a technique the player has not met', () => {
     expect(pick(own, ['x-wing', 'swordfish'], 0.8)).toBe('x-wing');
     expect(pick(own, ['hidden-triple'])).toBe('naked-single');
   });
+
+  test.each(['hidden-triple', 'x-wing', 'swordfish'] as const)(
+    'finds a puzzle for %s, which the usual candidates rarely need',
+    (technique) => {
+      const request = { seed: 1, target: 0.85, untried: [technique] };
+      const puzzle = producePuzzle({ ...request, chances: chances([], 0.85) });
+      expect(demandsOf(puzzle.givens)).toContain(technique);
+    },
+  );
 });

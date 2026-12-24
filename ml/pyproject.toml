@@ -2,7 +2,7 @@
 name = "sudoku-ml"
 version = "0.0.0"
 description = "Neuraldoku: model training and evaluation"
-license = "PolyForm-Noncommercial-1.0.0"
+license = "LicenseRef-All-Rights-Reserved"
 requires-python = ">=3.13"
 dependencies = [
     "numba>=0.68.1",

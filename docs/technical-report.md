@@ -319,7 +319,9 @@ as hard as its weakest link: the technique it requires with which the player is 
 succeed. The puzzle whose weakest link is closest to the target wins. An average over all moves
 would let dozens of easy ones hide the few that matter. Every fifth of these games tries a technique
 the player has not met: then only puzzles that need one are compared, unless even the closest gives
-the player a chance more than 25 points below the target.
+the player a chance more than 25 points below the target. Hidden triples, X-wings and swordfish are so
+rare that few puzzles in the bank need them. They have a small list of their own, ten puzzles each, and
+these games compare one of its puzzles for each of the three that the player has not met.
 
 The weighted vote (section 2) makes this choice. Elo starts with most of the weight, because it can
 judge techniques the player has not met yet. The default target
@@ -373,16 +375,21 @@ them:
 | Rule | Techniques met before game 30 | Ever get Hard or Expert | Success, all games | Points off target, games 21 to 30 |
 |---|---|---|---|---|
 | Always the closest | 2.7 | 3.4% | 82.0% | 8.0 |
-| With the turns | 4.8 | 52.0% | 80.2% | 8.1 |
+| With the turns | 5.0 | 52.0% | 80.0% | 8.1 |
 
-About 2.3 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
-is right 66% of the time with their weakest technique. That is the price for meeting more
+About 2.6 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
+is right 65% of the time with their weakest technique. That is the price for meeting more
 techniques; later picks do not get closer to the target.
 
+The list of rare techniques adds little for the average player: they meet 5.0 techniques instead of 4.8
+without it. For the strongest third it is 6.8 instead of 6.2, and for players who improve with every
+move, 7.6 instead of 6.8. The latter also pay for it: their picks in games 21 to 30 land 12.2 points
+off instead of 9.9.
+
 Two other kinds of players show where all this ends. If players improve with every move, the closest
-picks are 8.9 points off in games 21 to 30, 9.9 with the turns for new techniques, and 9.5 without a
+picks are 8.9 points off in games 21 to 30, 12.2 with the turns for new techniques, and 9.5 without a
 model. If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
-does not help the picks at all: 10.1, 10.8 and 10.1. All of this is about simulated players; how
+does not help the picks at all: 10.1, 10.9 and 10.1. All of this is about simulated players; how
 real ones are spread is not known.
 
 **What the vote changes.** The same players once more, always with the closest pick: with Elo alone,
@@ -476,6 +483,13 @@ and the early network solves 9 of 100. From the full test set it solves 16% of 3
 set the paper reports 87.4%, with a larger network and far longer training. A later paper [7]
 measured 79.5% for that network's released weights, and more than 99.9% for its own network of
 800,000 parameters.
+
+Few of the training puzzles need several advanced moves, so would harder ones teach more? Two runs
+continued the same early network, one with the usual puzzles and one in which half of them were made
+harder. At step 5,000 the usual puzzles had taught it to solve 83 of 100 Expert puzzles and the
+harder ones 72; on 300 of Sudoku-Extreme both reached 30%. The harder puzzles were not ahead at any
+measurement after the start. It was one run each, on a small network
+([`solver-training-mix.json`](../ml/reports/solver-training-mix.json)).
 
 Search solves every puzzle, in about a millisecond. The point of the network is that it was never
 told the rules. The arena also lists the results of language models in [7], which this project did

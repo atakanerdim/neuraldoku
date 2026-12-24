@@ -149,7 +149,8 @@ the limits.
 
 ## Running it
 
-You need [Node](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/).
+Running the code yourself needs permission, see [License](#license). The tools are
+[Node](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 ./scripts/setup.sh          # install the dependencies
@@ -174,9 +175,9 @@ again.
 
 ## License
 
-You may read, run, copy and change this project for any noncommercial
-purpose, such as learning, research or a hobby. Commercial use needs permission. The full terms are
-the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+All rights reserved. You are welcome to play the game and to read the code here. Running, copying,
+changing or distributing the code needs written permission. The full terms are in
+[LICENSE.md](LICENSE.md).
 
 The puzzles with human solving times in [`ml/data/cloud-sudoku`](ml/data/cloud-sudoku) come from
 another project and stay in the public domain (CC0).

@@ -4,6 +4,7 @@ import { ADVANCED_MOVES, describe, LEVELS, movesOf, rate, wavesOf } from './diff
 import { disguise, generate } from './generator';
 import { parseGrid } from './grid';
 import { seededRandom } from './random';
+import rare from './rare.json';
 import { findSolutions } from './solver';
 
 const SINGLES = ['hidden-single', 'naked-single'];
@@ -33,8 +34,20 @@ test('every puzzle in the bank still has its level', () => {
   }
 });
 
+test('every rare puzzle has its technique as the hardest one, and a level', () => {
+  for (const [technique, puzzles] of Object.entries(rare)) {
+    expect(new Set(puzzles).size).toBe(puzzles.length);
+    for (const givens of puzzles) {
+      expect(findSolutions(parseGrid(givens), 2)).toHaveLength(1);
+      expect(rate(parseGrid(givens))?.hardest).toBe(technique);
+    }
+  }
+});
+
 test('renaming digits and turning the grid changes nothing about the difficulty', () => {
-  for (const [i, givens] of Object.values(bank).flat().entries()) {
+  for (const [i, givens] of [bank, rare]
+    .flatMap((lists) => Object.values(lists).flat())
+    .entries()) {
     const puzzle = parseGrid(givens);
     for (const seed of [2 * i, 2 * i + 1]) {
       const turned = disguise(puzzle, seededRandom(seed));
