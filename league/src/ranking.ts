@@ -59,8 +59,10 @@ export async function ranking(context: Context, query: URLSearchParams) {
   const season = await latestSeason(context);
   if (!season) return { season: null };
   const current = weekOf(season, context.now);
-  const asked = Number(query.get('week') ?? current);
-  const week = Number.isInteger(asked) && asked >= 0 && asked <= season.weeks ? asked : current;
+  // Once the season is over, its own ranking comes first.
+  const usual = context.now < endOf(season) ? current : 0;
+  const asked = Number(query.get('week') ?? usual);
+  const week = Number.isInteger(asked) && asked >= 0 && asked <= season.weeks ? asked : usual;
   const { madeAt, rows } = await listFor(context, season, week);
   return {
     season: {
