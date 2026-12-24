@@ -133,8 +133,8 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
                   className={
                     eliminated.some((e) => e.digit === d)
                       ? 'eliminated'
-                      : showsCandidates && step?.digits.includes(d)
-                        ? 'key'
+                      : showsCandidates && inPattern && step?.digits.includes(d)
+                        ? 'about'
                         : undefined
                   }
                 >

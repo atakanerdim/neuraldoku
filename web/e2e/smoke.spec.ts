@@ -148,6 +148,37 @@ test('the pictures on the start page play when someone gets to them', async ({ p
   await expect(solver).toContainText('784159362', { timeout: 15_000 });
 });
 
+test('a button that moves under the pointer does not slip away from it', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'A finger does not hover');
+  // Without the short transition, a button that slips away starts over with every frame.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const play = page.getByRole('button', { name: /^Play/ });
+  const race = page.getByRole('button', { name: /^Race Doku/ });
+  const easy = page.getByRole('button', { name: /^Easy(?!\+)/ });
+  for (const button of [play, race, easy]) {
+    await button.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await button.boundingBox())!;
+    await page.mouse.move(x + 0.9 * width, y + height - 1);
+    const lost = await button.evaluate(async (element) => {
+      let frames = 0;
+      for (let i = 0; i < 20; i++) {
+        await new Promise(requestAnimationFrame);
+        if (!element.matches(':hover')) frames++;
+      }
+      return frames;
+    });
+    expect(lost, `frames without the pointer on “${await button.textContent()}”`).toBe(0);
+  }
+
+  // A pressed button shrinks, most of all at its sides.
+  const { x, y, height } = (await easy.boundingBox())!;
+  await page.mouse.click(x + 1, y + height / 2, { delay: 100 });
+  await expect(page.getByRole('grid')).toBeVisible();
+});
+
 test('every page fits a narrow screen, with all its drawings', async ({ page }) => {
   // A folded phone, or a larger one whose owner has made the page bigger.
   await page.setViewportSize({ width: 280, height: 640 });

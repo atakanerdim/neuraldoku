@@ -20,13 +20,19 @@
 }
 
 .cell {
+  --top: var(--between-tiles);
+  --right: var(--between-tiles);
+  --bottom: var(--between-tiles);
+  --left: var(--between-tiles);
+
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   isolation: isolate;
   place-items: center;
   min-width: 0;
   min-height: 0;
-  padding: 0;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
   border: 0;
   border-radius: 0;
   background: none;
@@ -37,29 +43,30 @@
   line-height: 1;
 }
 
+.cell:nth-child(3n + 1) {
+  --left: var(--around-boxes);
+}
+
+.cell:nth-child(3n) {
+  --right: var(--around-boxes);
+}
+
+.board-row:nth-child(3n + 1) .cell {
+  --top: var(--around-boxes);
+}
+
+.board-row:nth-child(3n) .cell {
+  --bottom: var(--around-boxes);
+}
+
+/* The tile. What is on it lies in its middle, too. */
 .cell::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: var(--between-tiles);
+  inset: var(--top) var(--right) var(--bottom) var(--left);
   border-radius: max(5px, 1.3cqi);
   background: var(--tile);
-}
-
-.cell:nth-child(3n + 1)::before {
-  left: var(--around-boxes);
-}
-
-.cell:nth-child(3n)::before {
-  right: var(--around-boxes);
-}
-
-.board-row:nth-child(3n + 1) .cell::before {
-  top: var(--around-boxes);
-}
-
-.board-row:nth-child(3n) .cell::before {
-  bottom: var(--around-boxes);
 }
 
 /* Order matters: a later state covers an earlier one. */
@@ -160,32 +167,48 @@
 
 .marks {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   place-items: center;
-  width: 86%;
-  height: 86%;
+  width: 92%;
+  height: 92%;
   color: var(--ink-soft);
-  font-size: 2.75cqi;
+  font-size: 3.1cqi;
 }
 
 .cell:is(.selected, .pattern, .same) .marks {
   color: #4a2136;
 }
 
-.marks .key {
+/* What a hint is about, and what it takes away. */
+.marks .about {
   color: var(--ink);
+  font-size: 3.6cqi;
   font-weight: 800;
 }
 
-.cell.pattern .marks .key {
+.cell.pattern .marks .about {
   color: var(--dark);
 }
 
 .marks .eliminated {
+  position: relative;
   color: var(--error-text);
+  font-size: 3.6cqi;
   font-weight: 700;
-  text-decoration: line-through 2px;
+}
+
+/* This tile is as light by night as by day. */
+.cell.pattern .marks .eliminated {
+  color: #b0152a;
+}
+
+/* At a slant, because a line through the middle of a small 9 makes it an 8. */
+.marks .eliminated::after {
+  content: '';
+  position: absolute;
+  inset: 50% -12% auto;
+  border-top: max(1.25px, 0.36cqi) solid;
+  transform: translateY(-50%) rotate(-45deg);
 }
 
 /* From a digit that is the reason to the cells it blocks: over the tiles, under the digits. */

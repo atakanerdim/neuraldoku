@@ -51,10 +51,9 @@
 }
 
 .notesKey .wrong {
-  background: var(--error);
-  color: var(--on-error);
+  background: #c8202f;
+  color: #ffffff;
   font-weight: 700;
-  text-decoration: line-through 1.5px;
 }
 
 .notesKey .dropped {

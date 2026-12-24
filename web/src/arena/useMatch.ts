@@ -45,11 +45,5 @@ export function useMatch() {
     worker.current.postMessage({ run: run.current, givens } satisfies MatchRequest);
   }, []);
 
-  /** The puzzle changed: drops the results and ignores the ones still to come. */
-  const reset = useCallback(() => {
-    run.current++;
-    setResults(null);
-  }, []);
-
-  return { results, percent, start, reset };
+  return { results, percent, start };
 }

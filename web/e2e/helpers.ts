@@ -1,8 +1,11 @@
 /** What several of the browser tests do or ask. */
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import type { Rating } from '../src/engine/difficulty';
+import { parseGrid } from '../src/engine/grid';
 import { solveUnique } from '../src/engine/solver';
 import type { GameRecord } from '../src/game/events';
+import { newRecord } from '../src/game/state';
 
 /** Collects everything that goes wrong on the page from now on. */
 export function errorsOf(page: Page): string[] {
@@ -138,6 +141,29 @@ export const saveGames = (page: Page, games: readonly GameRecord[]) =>
       }),
     games,
   );
+
+/** Opens a game with this puzzle: 81 characters, with a dot for an empty cell. */
+export async function openPuzzle(page: Page, text: string) {
+  const givens = parseGrid(text);
+  const rating: Rating = { level: 'hard', hardest: 'x-wing', advanced: 1, uses: [] };
+  const puzzle = { givens, solution: solveUnique(givens)!, rating, seed: 0 };
+  await page.goto('/');
+  await expect(page.getByRole('main')).toBeVisible();
+  await saveGames(page, [
+    newRecord(puzzle, { id: 'opened', player: 'test', startedAt: new Date() }),
+  ]);
+  await page.reload();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+}
+
+/** The next step here is an X-wing between the first row and the last: many words, no room. */
+export const X_WING =
+  '..5.8.9..896....72.249.658168.4.3..7.4.7.1..8..78.9.344.....82997...8.....8.9.7..';
+
+/** The way to the next digit leads over a naked triple and a hidden pair, with many notes. */
+export const PAIR_AND_TRIPLE =
+  '.9.6.52...28.39..6.6...8.7.149.67.2.2...416..8.659214.6...84..2982..6...417..386.';
 
 /** Opens a hint, reads it to its end and places its digit. */
 export async function placeWithHint(page: Page) {

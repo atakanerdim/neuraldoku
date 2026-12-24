@@ -52,7 +52,7 @@
   font-size: calc(2cqi + 4cqi * var(--odds));
 }
 
-/* Its notes: the digits it counts as possible. */
+/* Its notes: the digits it counts as possible. Its tiles are as light by night as by day. */
 .known {
   color: var(--dark);
   font-weight: 700;
@@ -61,15 +61,15 @@
 .wrong {
   padding: 0 0.1em;
   border-radius: 0.2em;
-  background: var(--error);
-  color: var(--on-error);
+  background: #c8202f;
+  color: #ffffff;
   font-weight: 700;
-  text-decoration: line-through 1.5px;
 }
 
 .dropped {
   padding: 0 0.15em;
   outline: 1px dashed var(--dark);
+  outline-offset: -1px;
   color: var(--dark);
 }
 
@@ -88,6 +88,10 @@
 @media (forced-colors: active) {
   .answer:global(.conflict) {
     text-decoration: underline wavy 2px;
+  }
+
+  .wrong {
+    text-decoration: line-through;
   }
 
   .against::before {
