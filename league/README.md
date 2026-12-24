@@ -20,7 +20,7 @@ The browser keeps the sign-in in `localStorage`. All pages with the same origin 
 
 `npm ci`, then `npm run check`. The tests run the real server in Cloudflare's runtime on this computer, with simulated players and a simulated Google. Nothing is sent anywhere.
 
-`npm run test:e2e` tries the pages in Chromium with that server behind them: joining, playing, coming back on another device, downloading and deleting. It needs `npm ci` in `web/` too. The workflow "Other browsers" does the same in the engines of Firefox and Safari.
+`npm run test:e2e` tries the pages in Chromium with that server behind them: joining, playing, coming back on another device, downloading and deleting. It also looks at every state of every page, from the width of a small phone to that of a large screen. It needs `npm ci` in `web/` too. The workflow "Other browsers" does the same in the engines of Firefox and Safari.
 
 ## Putting it online
 
@@ -43,7 +43,7 @@ This costs nothing on Cloudflare's free plan. When a limit of the plan is reache
 7. Try it yourself for a week: `npm run make-season -- 1 <today> 1`, then `npx wrangler d1 execute neuraldoku-league --remote --file private/season-1.sql`. The file holds the solutions: keep it out of git.
 8. The owner signs in at `#league`, chooses a nickname and is made owner: `npx wrangler d1 execute neuraldoku-league --remote --command "UPDATE player SET owner = 1 WHERE nick = '<nickname>'"`
 9. When everything works, load the first season, `npm run make-season -- 2 <first day>` and `private/season-2.sql` as in step 7. Then run `scripts/end-trial.sql` in the same way: it deletes the trial and keeps the owner. A season starts at midnight UTC.
-10. Set the variable `LEAGUE_IN_MENU` to `1` and run the workflow again. Now everyone sees the league, and until the first day when it starts.
+10. Change the sentence in the main README that says there is no account and no server. Set the variable `LEAGUE_IN_MENU` to `1` and run the workflow again. Now everyone sees the league, and until the first day when it starts.
 
 To take the league off the site, delete the variable `LEAGUE_URL` and run the workflow again.
 
