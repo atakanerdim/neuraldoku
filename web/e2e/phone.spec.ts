@@ -8,7 +8,7 @@ import { exampleGames } from '../src/profile/examplePlayer';
 import { saveGames, WHOLE } from './helpers';
 
 /** Reads a hint to its end and places its digit. No screen of it may hide a cell it talks about. */
-async function readHint(page: Page) {
+async function readHint(page: Page, look?: () => Promise<void>) {
   const panel = page.getByRole('region', { name: 'Hint', exact: true });
   /** How far the marked cells reach over the top of the screen or under the panel, in pixels. */
   const hidden = () =>
@@ -29,9 +29,11 @@ async function readHint(page: Page) {
   while (!(await place.isVisible())) {
     await expect(panel).toBeInViewport({ ratio: 0.99 });
     expect(await hidden()).toBeLessThan(1);
+    await look?.();
     await next.click();
   }
   expect(await hidden()).toBeLessThan(1);
+  await look?.();
   await place.click();
 }
 
@@ -58,6 +60,18 @@ const TALL = parseGrid(
   '..5.8.9..896....72.249.658168.4.3..7.4.7.1..8..78.9.344.....82997...8.....8.9.7..',
 );
 
+async function openTall(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('main')).toBeVisible();
+  const rating: Rating = { level: 'hard', hardest: 'x-wing', advanced: 1, uses: [] };
+  const puzzle = { givens: TALL, solution: solveUnique(TALL)!, rating, seed: 0 };
+  const about = { id: 'tall', player: 'test', startedAt: new Date() };
+  await saveGames(page, [newRecord(puzzle, about)]);
+  await page.reload();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+}
+
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 360, height: 640 },
@@ -67,16 +81,24 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/');
-    await expect(page.getByRole('main')).toBeVisible();
-    const rating: Rating = { level: 'hard', hardest: 'x-wing', advanced: 1, uses: [] };
-    const puzzle = { givens: TALL, solution: solveUnique(TALL)!, rating, seed: 0 };
-    const about = { id: 'tall', player: 'test', startedAt: new Date() };
-    await saveGames(page, [newRecord(puzzle, about)]);
-    await page.reload();
-    await page.getByRole('button', { name: 'Go on' }).click();
-    await expect(page.getByRole('grid')).toBeVisible();
+    await openTall(page);
     await readHint(page);
+  });
+}
+
+for (const viewport of [
+  { width: 1280, height: 600 },
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`the tallest hint does not move the board at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openTall(page);
+    const top = () => page.getByRole('grid').evaluate((grid) => grid.getBoundingClientRect().top);
+    const before = await top();
+    await readHint(page, async () => expect(await top()).toBeCloseTo(before, 0));
   });
 }
 

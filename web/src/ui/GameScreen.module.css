@@ -340,22 +340,28 @@
 @media (min-width: 58rem) and (min-height: 30.01rem) and (min-aspect-ratio: 1/1) {
   .game {
     --board: min(100dvh - 5rem, 41.25rem, 100vw - 30rem);
+    /* What is left above and below the board. Doku's face starts where the board does. */
+    --margin: calc((100dvh - var(--board)) / 2);
+    --top: max(1.5rem, var(--margin) - 3.375rem);
 
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-columns: var(--board) minmax(20rem, 23.75rem);
     row-gap: 1.125rem;
     column-gap: 2.75rem;
-    align-content: center;
     justify-content: center;
     width: auto;
     min-height: 100dvh;
-    padding: 1.5rem 2rem;
+    padding: var(--top) 2rem 1.5rem;
   }
 
+  /* It stays in the middle of the screen, however long the hint beside it is. */
   .board {
+    position: sticky;
+    top: var(--margin);
     grid-row: 1 / -1;
     grid-column: 1;
-    align-self: center;
+    align-self: start;
+    margin-top: calc(var(--margin) - var(--top));
     padding: 0.625rem;
     border-radius: 1.125rem;
   }
@@ -409,7 +415,7 @@
   }
 
   .lane {
-    grid-template-columns: 3.375rem minmax(0, 1fr) 3.625rem;
+    grid-template-columns: 3.375rem minmax(0, 1fr) 4.125rem;
     font-size: 1rem;
   }
 
@@ -433,6 +439,7 @@
 
   .help {
     position: static;
+    scroll-margin-bottom: 1.5rem;
   }
 
   .keys {
@@ -442,7 +449,7 @@
     font-size: 0.9375rem;
   }
 
-  .help:not(:empty) + .keys {
+  .help:not(:empty) ~ .keys {
     display: none;
   }
 }
