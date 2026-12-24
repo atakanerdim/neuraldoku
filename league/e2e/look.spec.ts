@@ -107,6 +107,9 @@ for (const colorScheme of ['light', 'dark'] as const)
     await look('the question before giving up');
     await button('Not now').click();
     await page.getByText('Report a nickname').click();
+    await page.setViewportSize({ width: 240, height: 800 });
+    await page.waitForTimeout(500);
+    console.log('SEEN', await page.evaluate(() => { const d = document.documentElement; return JSON.stringify([d.scrollWidth, d.offsetWidth, d.clientWidth, innerWidth, [...document.querySelectorAll('body *')].map((e) => { const r = e.getBoundingClientRect(); return [e.tagName, String(e.className), Math.round(r.left), Math.round(r.right * 10) / 10, e.scrollWidth, e.clientWidth] as const; }).filter((r) => r[3] > d.offsetWidth - 20 || r[4] > r[5] + 1)]); }));
     await look('reporting a nickname');
     await page.goto('/#league/you');
     await button('Leave the league').click();
