@@ -86,8 +86,9 @@ test.describe('in motion', () => {
   test('round: it guesses, you play, it learns', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 770 });
     await page.clock.install();
-    // The same puzzle every time.
+    // The same puzzle every time: the same dice, and none made in advance while the page was open.
     await page.addInitScript(() => {
+      localStorage.removeItem('neuraldoku-stock');
       crypto.getRandomValues = (numbers) => {
         if (numbers instanceof Uint32Array) numbers.fill(20);
         return numbers;
