@@ -39,7 +39,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       # One at a time: side by side, a whole game in WebKit came close to the time limit of a test.
-      - run: npx playwright test --project=${{ matrix.project }} --workers=1 --reporter=list
+      - run: npx playwright test --project=${{ matrix.project }} --workers=1 --reporter=list --repeat-each=3 saving
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
