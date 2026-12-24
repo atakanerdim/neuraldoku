@@ -226,6 +226,46 @@ In how many of 100 simulated studies the right model won clearly (section 3):
   predict better, and intervals over five people are not reliable. From 20 people on, a wrong model
   won clearly in at most 4 of 100.
 
+### When may the game learn its starting values from players?
+
+The game starts from hand-picked values: how hard each technique is, how fast it is learned, and so on.
+A first trial will have about twelve people. Values learned from so few can be worse than the
+hand-picked ones, so the report on their records decides by a rule, and “keep the current values” is its
+answer unless the records say otherwise:
+
+1. Every learned value is pulled towards the current one, as if ten more people had confirmed the
+   current one. It counts how many people met a technique, not how often, because a hundred attempts of
+   one person still show one person.
+2. The pulled values are adopted only if they predict people they were not learned from better than the
+   current values do, by more than chance would explain (95% interval over players).
+
+The rule was tried on simulated trials with 3 to 15 games per person, 100 for each of the four kinds of players
+(Markov, BKT, Elo, mixed). In each, the true difficulty of every technique differs from the game's by a
+random amount with a standard deviation of 0 (“exactly right”), 0.3 (“slightly off”) or 1 (“far off”) in
+log-odds. Then 60 new players of the same kind show who was right. Out of 400 trials per row, with the
+mean change in log loss for new players, where negative is better:
+
+| The current values are | People | Learned values are better | Pulled values are better | The rule adopts them | … although they are worse | Change, learned | Change, pulled | Change, by the rule |
+|---|---|---|---|---|---|---|---|---|
+| exactly right | 12 | 3 | 22 | 5 | 5 | +0.0025 | +0.0009 | +0.0000 |
+| exactly right | 6 | 1 | 35 | 13 | 13 | +0.0035 | +0.0007 | +0.0000 |
+| slightly off | 12 | 78 | 167 | 58 | 6 | +0.0012 | −0.0001 | −0.0004 |
+| slightly off | 6 | 48 | 165 | 65 | 12 | +0.0021 | −0.0000 | −0.0003 |
+| far off | 12 | 355 | 374 | 302 | 4 | −0.0090 | −0.0064 | −0.0061 |
+| far off | 6 | 311 | 361 | 238 | 2 | −0.0076 | −0.0039 | −0.0036 |
+
+- **Taking over the learned values as they are is a bad bet** unless the current ones are far off. When
+  those are slightly off, the learned ones were better in only 78 of 400 trials with twelve people.
+- **Pulling helps, but the check on other people is what makes it safe.** By the rule, new players are on
+  average never noticeably worse off, whatever the truth is. It adopted worse values in
+  at most 3 of 100 trials with twelve people and 7 with six, for any kind of player.
+- **The rule is careful.** When the current values are slightly off, it usually keeps them although the
+  pulled ones would be a little better. When they are far off, it acts in three of four trials with
+  twelve people.
+
+These are simulated players again. Real ones differ from the game's assumptions in more ways than the
+difficulty of the techniques, so this shows that the rule is careful, not what it will decide.
+
 ### Does it help to let the models vote?
 
 The weighted vote was compared with each of its members and with their plain average, on 300 players of
@@ -327,7 +367,8 @@ How many people does a model need to learn from? Each time, the same 2,000 pupil
 None of this shows which model fits people who play sudoku. The simulated players follow rules that we
 chose, and the pupils practiced something else. The command `sudoku_ml.player_report` makes the same
 comparison on records downloaded from the game. It also puts the parameters learned from those players
-next to the hand-picked ones, and checks the assumed times and pauses. No records have been collected
+next to the hand-picked ones, says whether the game may adopt them, checks the assumed times and pauses,
+and counts how many people come back in their second week. No records have been collected
 yet.
 
 ## 5. Does the difficulty rating agree with people?
@@ -880,6 +921,7 @@ cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
+uv run python -m sudoku_ml.starting_values --output reports/starting-values.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
 uv run python data/xes3g5m/download.py
 uv run python -m sudoku_ml.real_students --output reports/real-students.json

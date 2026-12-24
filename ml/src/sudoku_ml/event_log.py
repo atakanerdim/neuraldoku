@@ -38,15 +38,39 @@ TECHNIQUES = (
 )
 
 
-def load_games(paths: Iterable[Path]) -> list[dict[str, Any]]:
-    """Merges the files, oldest game first. A game in two files is taken from the later file."""
-    games: dict[str, dict[str, Any]] = {}
+def load_exports(paths: Iterable[Path], by_folder: bool = False) -> list[dict[str, Any]]:
+    """The files as the game wrote them, the one downloaded first at the front.
+
+    A player id belongs to one browser: a second phone, or the app on the Home Screen next to the
+    same site in Safari, has its own. With `by_folder`, all files in one folder are one player's.
+    """
+    exports = []
+    folder_of: dict[str, Path] = {}
     for path in paths:
         export = json.loads(path.read_text(encoding="utf-8"))
         for record in (export, *export["games"]):
             if record["schema"] != SCHEMA:
                 raise ValueError(f"{path}: schema {record['schema']}, expected {SCHEMA}.")
-        games.update({game["id"]: game for game in export["games"]})
+        if by_folder:
+            for game in export["games"]:
+                if folder_of.setdefault(game["player"], path.parent) != path.parent:
+                    raise ValueError(f"{path}: its player is also in {folder_of[game['player']]}.")
+                game["player"] = str(path.parent)
+        exports.append(export)
+    return sorted(exports, key=lambda export: export["exportedAt"])
+
+
+def load_games(paths: Iterable[Path]) -> list[dict[str, Any]]:
+    return merge_games(load_exports(paths))
+
+
+def merge_games(exports: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every game once, oldest first. `exports`: in the order of `load_exports`.
+
+    A game in two files is taken from the one downloaded later: in the earlier one it may not be
+    finished yet. The names of the files do not tell which that is.
+    """
+    games = {game["id"]: game for export in exports for game in export["games"]}
     # startedAt is always UTC and ISO 8601, so text order is time order.
     return sorted(games.values(), key=lambda game: game["startedAt"])
 

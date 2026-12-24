@@ -10,7 +10,12 @@ import pytest
 
 from sudoku_ml.event_log import load_games
 from sudoku_ml.pace import WEB, Assumptions, DigitTime, Stretch, StuckRates, read_pace
-from sudoku_ml.player_report import build_report, check_promises, similar_studies, to_markdown
+from sudoku_ml.player_report import (
+    build_report,
+    check_promises,
+    models_to_markdown,
+    similar_studies,
+)
 from sudoku_ml.simulation import WORLDS, simulate
 
 ROOT = Path(__file__).parents[2]
@@ -44,7 +49,7 @@ def simulated_games(players: int) -> list[Any]:
 def test_report_covers_every_question_and_names_nobody() -> None:
     games = simulated_games(6)
     report = build_report(games, (ASSUMED, TIMES, STRETCHES), folds=5, seed=0)
-    text = to_markdown(report)
+    text = models_to_markdown(report)
     assert report["players"] == report["games"] == report["finished_games"] == 6
     assert "Elo, starting parameters" in text
     assert "Weighted vote, starting parameters" in text

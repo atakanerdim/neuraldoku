@@ -24,6 +24,7 @@ export function newRecord(
     id,
     player,
     startedAt,
+    version,
     daily,
     broke,
     choice,
@@ -32,6 +33,7 @@ export function newRecord(
     id: string;
     player: string;
     startedAt: Date;
+    version?: string;
     daily?: string;
     broke?: string;
     choice?: GameRecord['choice'];
@@ -44,6 +46,7 @@ export function newRecord(
     id,
     player,
     startedAt: startedAt.toISOString(),
+    ...(version && { version }),
     ...(daily && { daily }),
     ...(broke && { broke }),
     puzzle: {
