@@ -172,6 +172,15 @@ describe('playing', () => {
 });
 
 describe('the ranking', () => {
+  test('opens on the current week, and on the season once it is over', async () => {
+    const shown = async () => (await league.ask<{ week: number }>('GET /ranking')).week;
+    expect(await shown()).toBe(1);
+    league.now = START + 3 * WEEK + DAY;
+    expect(await shown()).toBe(4);
+    league.now = START + 4 * WEEK;
+    expect(await shown()).toBe(0);
+  });
+
   test('counts puzzles, then hints, then time, and is open to everyone', async () => {
     const plans = {
       Slow: [{ pace: 1.5 }, { pace: 1.5 }],
