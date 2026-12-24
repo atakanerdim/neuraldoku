@@ -1,76 +1,88 @@
-/* Keeps its place while empty, so the buttons below do not jump. */
-.status {
-  min-height: 3rem;
-  font-weight: 650;
-}
-
-.won {
-  font-weight: 650;
-  font-size: 1.375rem;
-  line-height: 1.2;
-}
-
-.actions {
+.controls {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
-.heading {
-  font-size: 1.0625rem;
+.controls > :global(.big) {
+  grid-column: 1 / -1;
 }
 
-.list {
-  padding: 0;
-  list-style: none;
-}
-
-.list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.375rem 0;
-  border-bottom: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
-.own,
-.breaks {
-  max-width: 40rem;
-}
-
-.own summary {
-  min-height: 2.75rem;
-  font-weight: 600;
-  line-height: 2.75rem;
-  cursor: pointer;
-}
-
-.own form,
-.breaks {
+/* It was wrong: the way back is less important than the way on. */
+.turn {
   display: grid;
   gap: 0.5rem;
-  justify-items: start;
+}
+
+.turn h2 {
+  color: var(--title);
+}
+
+.turn .controls {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0.5rem;
+}
+
+.breaks {
+  margin-top: 2.5rem;
+}
+
+.breaks h2 {
+  margin-bottom: 0.75rem;
+  color: var(--title);
 }
 
 .breaks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.5rem;
+}
+
+.breaks li button {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: center;
   width: 100%;
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.breaks li svg {
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.breaks li small {
+  display: block;
+  color: var(--on-table-soft);
+}
+
+.extras {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 62ch;
+  margin-top: 2rem;
+}
+
+.own form {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding-bottom: 0.75rem;
 }
 
 .own textarea {
   width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
   font-variant-numeric: tabular-nums;
 }
 
 .problem {
-  color: var(--error);
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--butter);
+  color: var(--dark);
 }
 
 .problem:empty {

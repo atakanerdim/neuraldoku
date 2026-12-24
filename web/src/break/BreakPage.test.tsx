@@ -20,7 +20,8 @@ const onPlay = vi.fn();
 const open = (inGame = false) => render(<BreakPage inGame={inGame} onPlay={onPlay} />);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const cells = () => screen.getAllByRole('gridcell');
-const digitsLeft = () => Number(screen.getByText('Digits left').nextElementSibling!.textContent);
+const digitsLeft = () =>
+  Number(/^\d+/.exec(screen.getByText(/digits left$/, { selector: 'figcaption' }).textContent)![0]);
 const status = () => screen.getByRole('status');
 
 /** The network answers the last question, rightly or with one wrong cell. */
@@ -57,20 +58,22 @@ test('a digit that keeps the answer unique cannot go', () => {
 
 test('a solved puzzle counts as an attempt, not as a break', () => {
   open();
-  click('Ask the network');
+  click('Ask Doku');
   answer(true);
-  expect(status()).toHaveTextContent('Solved on the first try');
-  expect(screen.getByText('Solved at step 1')).toBeInTheDocument();
+  expect(status()).toHaveTextContent('Solved at first sight');
+  const attempts = screen.getByRole('list', { name: 'Your attempts on this puzzle' });
+  expect(attempts).toHaveTextContent(`${digitsLeft()} digits left: solved in 1 step`);
   expect(loadBreaks()).toEqual([]);
 });
 
 test('a wrong answer is a break: it is shown, kept, and can be played', () => {
   open();
   const left = digitsLeft();
-  click('Ask the network');
+  click('Ask Doku');
   const { givens } = FakeWorker.last.requests[0]!;
   answer(false);
   expect(status()).toHaveTextContent(`You broke it with ${left} digits left.`);
+  expect(screen.getByText(`Your best break: ${left} digits left`)).toBeInTheDocument();
   expect(cells().some((c) => /breaks a rule/.test(c.getAttribute('aria-label')!))).toBe(true);
   expect(loadBreaks()).toEqual([{ givens: formatGrid(givens), network: NETWORK_ID }]);
 
@@ -83,19 +86,32 @@ test('a wrong answer is a break: it is shown, kept, and can be played', () => {
   expect(screen.getByRole('grid', { name: 'Your puzzle' })).toBeInTheDocument();
 });
 
+test('while it thinks, the board shows what it thinks and cannot be changed', () => {
+  open();
+  click('Ask Doku');
+  const { givens } = FakeWorker.last.requests[0]!;
+  FakeWorker.last.answer(solveUnique(givens)!.with(givens.indexOf(0), 1), {
+    solved: false,
+    last: false,
+  });
+  expect(screen.getByRole('grid', { name: 'The network’s answer so far' })).toBeInTheDocument();
+  expect(status()).toHaveTextContent('Step 1 of up to 16.');
+  expect(screen.getByRole('button', { name: 'Doku is thinking' })).toBeDisabled();
+});
+
 test('says that playing ends the current game', () => {
   open(true);
-  click('Ask the network');
+  click('Ask Doku');
   answer(false);
-  expect(screen.getByRole('button', { name: /^Leave your current game/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Leave your game and play this' })).toBeInTheDocument();
 });
 
 test('a break of an earlier network is not the best break, but can be tried again', () => {
   saveBreaks([{ givens: PUZZLE, network: 'earlier.onnx' }]);
   open();
-  expect(screen.getByText('None yet')).toBeInTheDocument();
-  click('Try it on the new network');
-  click('Ask the network');
+  expect(screen.getByText(/^No break yet/)).toBeInTheDocument();
+  click(/Try it on the new network$/);
+  click('Ask Doku');
   expect(formatGrid(FakeWorker.last.requests[0]!.givens)).toBe(PUZZLE);
   answer(false);
   const list = screen.getByRole('region', { name: 'Your breaks' });

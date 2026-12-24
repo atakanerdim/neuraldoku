@@ -3,9 +3,13 @@ import type { KeyboardEvent } from 'react';
 import { colOf, ROWS, rowOf } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 import { ARROWS, cellName } from '../ui/labels';
+import styles from './PuzzleBoard.module.css';
 
 type Props = {
   givens: Grid;
+  /** The puzzle as it was before the visitor took digits away. */
+  start: Grid;
+  solution: Grid;
   /** Digits found to be needed for a single answer. */
   needed: ReadonlySet<number>;
   disabled: boolean;
@@ -13,7 +17,7 @@ type Props = {
 };
 
 /** Pressing a digit takes it away; pressing an empty cell puts its digit back. */
-export function PuzzleBoard({ givens, needed, disabled, onPress }: Props) {
+export function PuzzleBoard({ givens, start, solution, needed, disabled, onPress }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
 
@@ -39,10 +43,17 @@ export function PuzzleBoard({ givens, needed, disabled, onPress }: Props) {
         type="button"
         role="gridcell"
         data-cell={cell}
+        // Seen while it falls, and as a shadow when the visitor could put it back.
+        data-digit={solution[cell]}
         tabIndex={cell === current ? 0 : -1}
         aria-disabled={disabled}
         aria-label={label.filter(Boolean).join(', ')}
-        className={['cell', digit !== 0 && 'given', needed.has(cell) && 'same']
+        className={[
+          'cell',
+          digit === 0 && styles.empty,
+          digit === 0 && start[cell] !== 0 && styles.taken,
+          needed.has(cell) && styles.needed,
+        ]
           .filter(Boolean)
           .join(' ')}
         onFocus={() => setCurrent(cell)}
@@ -54,7 +65,13 @@ export function PuzzleBoard({ givens, needed, disabled, onPress }: Props) {
   };
 
   return (
-    <div className="board" role="grid" aria-label="Your puzzle" ref={grid} onKeyDown={onKeyDown}>
+    <div
+      className={`board ${styles.puzzle}`}
+      role="grid"
+      aria-label="Your puzzle"
+      ref={grid}
+      onKeyDown={onKeyDown}
+    >
       {ROWS.map((cells, row) => (
         <div className="board-row" role="row" key={row}>
           {cells.map(cellView)}
