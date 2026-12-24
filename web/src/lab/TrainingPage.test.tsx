@@ -55,6 +55,22 @@ test('it studies the player’s own moves and passes an exam on the others', asy
   expect(button('Train it again')).toBeInTheDocument();
 });
 
+test('the tiles of very quick moves lie above the words on the axis', async () => {
+  const hurried = playGames(2).map((game) => ({
+    ...game,
+    events: game.events.map((event) => ({ ...event, t: event.t / 20 })),
+  }));
+  await open(hurried);
+  click('Train it');
+  const words = Number(within(picture()).getByText('first digit').getAttribute('y'));
+  const tiles = [...picture().querySelectorAll('g[style*="translate"]')].map((tile) =>
+    Number(/, ([\d.-]+)px/.exec(tile.getAttribute('style')!)![1]),
+  );
+  expect(tiles.length).toBeGreaterThan(80);
+  // A letter reaches up some 12 pixels, and half a tile down 5.
+  expect(Math.max(...tiles)).toBeLessThan(words - 17);
+});
+
 test('someone who has not played sees it learn from a made-up player', async () => {
   await open();
   expect(screen.getByText(/so it learns from a made-up player/)).toBeInTheDocument();

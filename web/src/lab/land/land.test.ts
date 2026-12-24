@@ -4,7 +4,9 @@ import { MODELS } from '../../predict';
 import { STARTING_PARAMETERS } from '../../predict/parameters';
 import type { Attempt } from '../../predict/types';
 import { playGames } from '../ml/testGames';
+import { DOKU_SIZE } from './figures';
 import { FILMED, filmOf } from './film';
+import { flagAt } from './flag';
 import { frameAround, groundOf, middleOf, placeOf, spotAt } from './ground';
 import type { Place } from './ground';
 import type { Journey } from './journey';
@@ -65,6 +67,50 @@ describe('the land', () => {
       (at(dx, dy, land.best) - 2 * land.floor + at(-dx, -dy, land.best)) / (h * h);
     expect(curvatures(land)[0]).toBeCloseTo(bend(h, 0), 4);
     expect(curvatures(land)[1]).toBeCloseTo(bend(0, h), 4);
+  });
+});
+
+describe('the flag', () => {
+  /** What the words cover, from the upper left corner of the map (px). */
+  const wordsOf = (goal: Place, doku: Place | undefined, width: number) => {
+    const { side, up, top } = flagAt(goal, doku, width);
+    const pole = (goal.u / 2 + 0.5) * width;
+    const [left, right] = side === 'right' ? [pole, pole + 73] : [pole - 73, pole];
+    return { side, up, left, right, top, bottom: (0.5 - goal.v / 2) * width - up };
+  };
+  const SHARES = [-0.88, -0.6, -0.3, 0, 0.3, 0.6, 0.88];
+  const PLACES = SHARES.flatMap((u) => SHARES.map((v): Place => ({ u, v })));
+  /** The map on a phone 240 and 320 px wide, and on a computer. */
+  const WIDTHS = [161, 241, 420];
+
+  test('its words fly beside the pole, and on the other side if there is no room', () => {
+    expect(wordsOf({ u: 0, v: 0 }, undefined, 420)).toMatchObject({ side: 'right', up: 44 });
+    expect(wordsOf({ u: 0.88, v: 0 }, undefined, 420)).toMatchObject({ side: 'left', up: 44 });
+  });
+
+  test('its words stay on the map, or at most touch its frame, wherever it stands', () => {
+    for (const width of WIDTHS)
+      for (const goal of PLACES) {
+        const { left, right, top, bottom } = wordsOf(goal, undefined, width);
+        expect(Math.min(left, top)).toBeGreaterThanOrEqual(-6);
+        expect(Math.max(right, bottom)).toBeLessThanOrEqual(width + 6);
+      }
+  });
+
+  test('its words never cover Doku, not even where both stand right below the edge', () => {
+    for (const width of WIDTHS)
+      for (const goal of PLACES)
+        for (const doku of [...PLACES, { u: goal.u + 0.02, v: goal.v + 0.02 }]) {
+          const { left, right, top, bottom } = wordsOf(goal, doku, width);
+          const r = (DOKU_SIZE / 100) * width;
+          const [x, y] = [(doku.u / 2 + 0.5) * width, (0.5 - doku.v / 2) * width];
+          const covers = x + r > left && x - r < right && y + 0.7 * r > top && y - 1.4 * r < bottom;
+          expect(covers).toBe(false);
+        }
+  });
+
+  test('above Doku’s head the words fly higher', () => {
+    expect(wordsOf({ u: 0, v: 0 }, { u: 0, v: 0.25 }, 420)).toMatchObject({ up: 84 });
   });
 });
 
