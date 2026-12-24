@@ -393,6 +393,20 @@ describe('what is kept', () => {
     expect(await league.ask('GET /me', { session: ada })).toMatchObject({ nick: 'Ada' });
   });
 
+  test('the owner stays, even without playing', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    await league.makeOwner('Ada');
+    await league.play(ada, 0);
+    await league.play(bob, 0);
+    await league.addSeason(2, START + 4 * WEEK);
+    league.now = START + 4 * WEEK + 31 * DAY;
+    await league.cleanUp();
+    expect(await league.all('SELECT nick FROM player')).toEqual([{ nick: 'Ada' }]);
+    expect(await league.all('SELECT * FROM game')).toEqual([]);
+    const { session } = await league.signIn('google-Ada', null);
+    expect((await league.ask('GET /owner', { session })).status).toBe(200);
+  });
+
   test('who reported whom goes with the season, even if both play on', async () => {
     const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
     await league.ask('POST /report', { session: ada, body: { nick: 'Bob' } });

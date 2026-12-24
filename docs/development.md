@@ -1,6 +1,6 @@
 # Development
 
-- `web/`: React + TypeScript app. `ml/`: Python training and evaluation package. `league/`: server for an optional league, not online ([README](../league/README.md)).
+- `web/`: React + TypeScript app. `ml/`: Python training and evaluation package. `league/`: server for the league ([README](../league/README.md)).
 - Needs: Node (`.nvmrc`) and uv.
 - Setup: `./scripts/setup.sh`
 - All checks (format, lint, types, tests, build): `./scripts/check.sh`

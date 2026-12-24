@@ -28,6 +28,7 @@ class FakeServer {
   online = true;
   /** How long ago the season ended. */
   over: number | null = null;
+  week = 2;
   me: Me = {
     nick: null,
     hidden: false,
@@ -55,7 +56,7 @@ class FakeServer {
   fetch = (address: string, { method, headers, body }: RequestInit) => {
     if (!this.online) return Promise.reject(new TypeError('Failed to fetch'));
     const url = new URL(address);
-    const route = `${method} ${url.pathname}`;
+    const route = `${method} ${url.pathname}${url.search}`;
     const sent = JSON.parse((body as string | undefined) ?? '{}') as Record<string, unknown>;
     const session = (headers as Record<string, string>).Authorization ?? null;
     this.asked.push({ route, body: sent, session });
@@ -92,9 +93,11 @@ class FakeServer {
             startsAt: Date.now() - WEEK - 1000,
             endsAt: Date.now() + (this.over === null ? WEEK : -this.over),
             weeks: 4,
-            week: 2,
+            week: this.week,
+            goesOn: true,
+            hasLast: true,
           },
-          week: this.over === null ? 2 : 0,
+          week: this.over === null ? this.week : 0,
           madeAt: Date.now(),
           players: 2,
           rows: [
@@ -120,6 +123,12 @@ class FakeServer {
         return this.overview;
       case 'POST /owner/find':
         return this.found;
+      case 'GET /ranking?week=last':
+        return {
+          ...this.answer('GET /ranking', {}),
+          week: 'last',
+          rows: [{ nick: 'Eve', solved: 12, hints: 0, ms: 900_000 }],
+        };
       default:
         return {};
     }
@@ -194,6 +203,18 @@ test('a visitor sees the ranking and is asked nothing', async () => {
   ).toBeInTheDocument();
   expect(screen.queryByText('Report a nickname')).not.toBeInTheDocument();
   expect(server.asked.map((request) => request.route)).toEqual(['GET /ranking']);
+});
+
+test('the page names the next season and still shows the last one', async () => {
+  server.week = 4;
+  await open();
+  expect(
+    await screen.findByText(/^Week 4 of 4\. A new season starts on \w+, \w+ \d+\.$/),
+  ).toBeInTheDocument();
+  await press('Last season');
+  expect(await screen.findByRole('cell', { name: 'Eve' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Last season', pressed: true })).toBeInTheDocument();
+  expect(screen.queryByText(/^New results appear/)).not.toBeInTheDocument();
 });
 
 test('once the season is over, the page shows its ranking and asks nobody to join', async () => {

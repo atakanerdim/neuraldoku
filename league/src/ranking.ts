@@ -5,7 +5,7 @@
 import { GAME_LASTS } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { MINUTE } from './env';
-import { endOf, latestSeason, WEEK, weekOf } from './season';
+import { endOf, goesOn, latestSeason, seasonBefore, WEEK, weekOf } from './season';
 import type { Season } from './season';
 
 /** While games are still coming in. The whole season is longer to read and changes less. */
@@ -64,8 +64,12 @@ export async function ranking(context: Context, query: URLSearchParams) {
   // Once the season is over, its own ranking comes first.
   const usual = context.now < endOf(season) ? current : 0;
   const asked = Number(query.get('week') ?? usual);
+  const before = await seasonBefore(context, season);
+  const asksBefore = before !== null && query.get('week') === 'last';
   const week = Number.isInteger(asked) && asked >= 0 && asked <= season.weeks ? asked : usual;
-  const { madeAt, rows } = await listFor(context, season, week);
+  const { madeAt, rows } = asksBefore
+    ? await listFor(context, before, 0)
+    : await listFor(context, season, week);
   return {
     season: {
       number: season.id,
@@ -73,8 +77,10 @@ export async function ranking(context: Context, query: URLSearchParams) {
       endsAt: endOf(season),
       weeks: season.weeks,
       week: current,
+      goesOn: await goesOn(context, season),
+      hasLast: before !== null,
     },
-    week,
+    week: asksBefore ? 'last' : week,
     madeAt,
     players: rows.length,
     rows: rows.slice(0, SHOWN).map(({ nick, solved, hints, ms }) => ({ nick, solved, hints, ms })),

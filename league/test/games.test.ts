@@ -190,6 +190,36 @@ describe('the ranking', () => {
     expect(await shown()).toBe(0);
   });
 
+  test('shows the season before for as long as it is kept, once the next has begun', async () => {
+    const [ada, bob] = [await league.player('Ada'), await league.player('Bob')];
+    await league.makeOwner('Ada');
+    await league.play(ada, 0);
+    league.now = START + 3 * WEEK;
+    await league.play(bob, 0);
+    type Shown = Ranking & { season: { goesOn: boolean; hasLast: boolean }; week: unknown };
+    const shown = async (week: string) => {
+      const { season, week: which, rows } = await league.ask<Shown>(`GET /ranking?week=${week}`);
+      return { ...season, which, nicks: rows.map(({ nick }) => nick) };
+    };
+    expect(await shown('4')).toMatchObject({ goesOn: false, hasLast: false });
+    // Without a season before, the open week is shown.
+    expect(await shown('last')).toMatchObject({ which: 4, nicks: ['Bob'] });
+    await league.addSeason(2, START + 4 * WEEK);
+    await league.addSeason(3, START + 8 * WEEK);
+    expect(await shown('4')).toMatchObject({ goesOn: true, hasLast: false });
+
+    league.now = START + 4 * WEEK + DAY;
+    expect(await shown('1')).toMatchObject({ goesOn: true, hasLast: true, nicks: [] });
+    expect((await shown('last')).nicks.sort()).toEqual(['Ada', 'Bob']);
+    expect(await shown('last')).toMatchObject({ week: 1, which: 'last' });
+    // The owner still gets to see who was ahead in the last week.
+    const { leading } = await league.ask<{ leading: object[] }>('GET /owner', { session: ada });
+    expect(leading).toMatchObject([{ nick: 'Bob', week: 4 }]);
+    league.now = START + 4 * WEEK + 30 * DAY;
+    // By now the third season is on, and the second is the one before.
+    expect(await shown('last')).toMatchObject({ which: 'last', nicks: [] });
+  });
+
   test('counts puzzles, then hints, then time, and is open to everyone', async () => {
     const plans = {
       Slow: [{ pace: 1.5 }, { pace: 1.5 }],

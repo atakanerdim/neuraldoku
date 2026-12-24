@@ -1,7 +1,7 @@
 /** What the pages and the league's server (league/ in this repo) both have to go by. */
 
 /** Goes up whenever the meaning of the terms, the notice or the boxes (terms.ts, notice.ts, joining.ts) changes. */
-export const CONSENT_VERSION = '1';
+export const CONSENT_VERSION = '2';
 
 /** The puzzles of a week, by their slot. */
 export const LEVELS = ['easy', 'easy-plus', 'medium'] as const;

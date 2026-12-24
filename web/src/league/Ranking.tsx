@@ -3,7 +3,7 @@ import { formatTime } from '../ui/labels';
 import styles from './League.module.css';
 import { SEASON_KEPT } from './rules';
 import { ask, codeOf } from './server';
-import type { Me, Ranking as Data } from './server';
+import type { Me, Ranking as Data, Span } from './server';
 import { placeName, sentenceFor } from './words';
 
 type Loaded = Extract<Data, { rows: unknown }>;
@@ -19,7 +19,7 @@ export function Ranking({ first, me, now }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const { season, week, rows, players } = data;
 
-  const show = async (wanted: number) => {
+  const show = async (wanted: Span) => {
     setProblem(null);
     try {
       const answer = await ask<Data>(`GET /ranking?week=${wanted}`);
@@ -51,6 +51,11 @@ export function Ranking({ first, me, now }: Props) {
         <button type="button" aria-pressed={week === 0} onClick={() => void show(0)}>
           Season
         </button>
+        {season.hasLast && (
+          <button type="button" aria-pressed={week === 'last'} onClick={() => void show('last')}>
+            Last season
+          </button>
+        )}
       </div>
       {problem && <p role="alert">{sentenceFor(problem)}</p>}
       {place && (

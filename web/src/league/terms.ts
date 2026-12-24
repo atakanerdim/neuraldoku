@@ -12,7 +12,7 @@ export const TERMS: Record<Language, Text> = {
     parts: [
       {
         title: 'What the league is',
-        text: `The league is a free sudoku competition. ${CONTROLLER} (“the organizer”) runs it alone, as a private person, and earns nothing from it. There is no fee and no prize. Three new puzzles come each week, the same for everyone. You have one try per puzzle, the clock does not stop, and after three hours the game is over. Whoever solves more is ahead; then fewer hints count, then less time.`,
+        text: `The league is a free sudoku competition. ${CONTROLLER} (“the organizer”) runs it alone, as a private person, and earns nothing from it. There is no fee and no prize. Three new puzzles come each week, the same for everyone. You have one try per puzzle, the clock does not stop, and after three hours the game is over. Whoever solves more is ahead; then fewer hints count, then less time. A season lasts four weeks, and then the next one begins. For each season you accept the terms again.`,
       },
       {
         title: 'Who can join',
@@ -72,7 +72,7 @@ export const TERMS: Record<Language, Text> = {
     parts: [
       {
         title: 'Yarışma nedir?',
-        text: `Bu, ücretsiz bir sudoku yarışmasıdır. ${CONTROLLER} (“düzenleyen”) onu özel kişi olarak, tek başına ve para kazanmadan yürütür. Katılım ücreti de ödül de yoktur. Her hafta herkes için aynı olan üç yeni bulmaca gelir. Her bulmaca için bir hakkın vardır, süre durmaz ve üç saat sonra oyun biter. Daha çok çözen öne geçer; eşitlikte önce az ipucu, sonra kısa süre sayılır.`,
+        text: `Bu, ücretsiz bir sudoku yarışmasıdır. ${CONTROLLER} (“düzenleyen”) onu özel kişi olarak, tek başına ve para kazanmadan yürütür. Katılım ücreti de ödül de yoktur. Her hafta herkes için aynı olan üç yeni bulmaca gelir. Her bulmaca için bir hakkın vardır, süre durmaz ve üç saat sonra oyun biter. Daha çok çözen öne geçer; eşitlikte önce az ipucu, sonra kısa süre sayılır. Bir sezon dört hafta sürer, ardından yenisi başlar. Her sezon için koşulları yeniden kabul edersin.`,
       },
       {
         title: 'Kimler katılabilir?',

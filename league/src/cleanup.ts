@@ -50,7 +50,8 @@ export async function cleanUp({ env, now }: Context) {
     run(`DELETE FROM departed WHERE season IN ${over}`, now),
     run(`DELETE FROM game WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM report WHERE season IN ${over}`, now - SEASON_KEPT),
-    run(`DELETE FROM player WHERE season IN ${over}`, now - SEASON_KEPT),
+    // Without its owner's account nobody could look after the league.
+    run(`DELETE FROM player WHERE season IN ${over} AND NOT owner`, now - SEASON_KEPT),
     run(`DELETE FROM model_game WHERE season IN ${over}`, now - SEASON_KEPT),
     run(`DELETE FROM ranking WHERE season IN ${over}`, now - SEASON_KEPT),
   ]);

@@ -1,3 +1,4 @@
+import { SEASON_KEPT } from '../../web/src/league/rules';
 import type { Context } from './env';
 import { DAY, Refusal } from './env';
 
@@ -14,12 +15,28 @@ export const weekAt = (season: Season, now: number) =>
 export const weekOf = (season: Season, now: number) =>
   Math.min(Math.max(weekAt(season, now), 1), season.weeks);
 
-/** The season being played, or else the last one, or else the next one. */
-export async function latestSeason({ env, now }: Context): Promise<Season | null> {
-  return env.DB.prepare('SELECT * FROM season ORDER BY starts_at > ?1, abs(starts_at - ?1) LIMIT 1')
-    .bind(now)
+/** Seasons are loaded years ahead, so this has to find one without reading the others. */
+const nearest = ({ env }: Context, side: '<=' | '<' | '>', time: number) =>
+  env.DB.prepare(
+    `SELECT * FROM season WHERE starts_at ${side} ?
+     ORDER BY starts_at ${side === '>' ? 'ASC' : 'DESC'} LIMIT 1`,
+  )
+    .bind(time)
     .first<Season>();
+
+/** The season being played, or else the last one, or else the next one. */
+export const latestSeason = async (context: Context): Promise<Season | null> =>
+  (await nearest(context, '<=', context.now)) ?? nearest(context, '>', context.now);
+
+/** The one before, for as long as its results are kept. */
+export async function seasonBefore(context: Context, season: Season): Promise<Season | null> {
+  const before = await nearest(context, '<', season.starts_at);
+  return before && context.now < endOf(before) + SEASON_KEPT ? before : null;
 }
+
+/** Whether the next season begins at the moment this one ends. */
+export const goesOn = async (context: Context, season: Season) =>
+  (await nearest(context, '>', season.starts_at))?.starts_at === endOf(season);
 
 export const isOpen = (season: Season | null, now: number): season is Season =>
   season !== null && now >= season.starts_at && now < endOf(season);

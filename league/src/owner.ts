@@ -5,7 +5,8 @@ import { Refusal, textOf } from './env';
 import { IS_IN, isOut, leave } from './players';
 import type { Player } from './players';
 import { forgetRankings, listFor } from './ranking';
-import { latestSeason, WEEK, weekOf } from './season';
+import { latestSeason, seasonBefore, WEEK, weekOf } from './season';
+import type { Season } from './season';
 
 export function onlyOwner(player: Player) {
   // The same answer as for a page that does not exist.
@@ -31,9 +32,13 @@ export async function overview(context: Context) {
   const season = await latestSeason(context);
   if (season) {
     const open = weekOf(season, now);
+    const before = await seasonBefore(context, season);
     // The moves of the weeks before are deleted already.
-    for (const week of open > 1 ? [open, open - 1] : [open]) {
-      const { rows } = await listFor(context, season, week);
+    const weeks: [Season, number][] = [[season, open]];
+    if (open > 1) weeks.push([season, open - 1]);
+    else if (before) weeks.push([before, before.weeks]);
+    for (const [its, week] of weeks) {
+      const { rows } = await listFor(context, its, week);
       const players = rows.slice(0, LEADING).map((row) => row.player);
       leading.push(
         env.DB.prepare(
@@ -41,7 +46,7 @@ export async function overview(context: Context) {
            WHERE game.season = ? AND week = ? AND state = 'solved'
              AND (review IS NULL OR review = 'accepted')
            ORDER BY place.key, slot`,
-        ).bind(JSON.stringify(players), season.id, week),
+        ).bind(JSON.stringify(players), its.id, week),
       );
     }
   }

@@ -10,8 +10,8 @@ from each guess it got wrong.
 
 Doku has two halves. One studies you: three small models, each with an opinion of its own, vote on
 what you will do next. The other solves sudoku: a neural network that learned from solved puzzles and
-was never told the rules. Both run in your browser. There is no account and no server, and your games
-stay on your device.
+was never told the rules. Both run in your browser. You need no account, and your games stay on your
+device, unless you join the league.
 
 <p align="center">
   <img src="docs/images/round.gif" width="800" alt="One round. Doku says 20 minutes. While digits go in, two bars show who is ahead. The player is done after less than 19 minutes, and the board turns into cards: most are orange, two green ones are moves that Doku had not expected. Next to it stands what it wrote down about the player.">
@@ -85,6 +85,13 @@ trickiest kind of move right about 85% of the time. You decide whether it should
 to you. You can also pick a level yourself, play the daily puzzle that is the same for everyone, or
 race: then Doku plays the same puzzle with your speed and your weak spots. Never played sudoku? The
 rules take a minute, in four small tasks.
+
+### Play against other people
+
+In the [league](https://atakanerdim.github.io/neuraldoku/#league) everyone gets the same three puzzles
+each week, and the ranking is public. A season lasts four weeks, then the next one begins; the first
+starts on January 4, 2027. You sign in with Google and pick a nickname. This is the only part of the game
+that has a server; how it works and what it keeps is in [its README](league/README.md).
 
 ## How the pieces connect
 
