@@ -60,6 +60,26 @@
   }
 }
 
+/* A phone held upright: a tall panel would cover the cells it talks about. The first screen of
+   the hint has said the name. */
+@media (max-height: 46rem) and (max-aspect-ratio: 1/1) {
+  .said {
+    display: none;
+  }
+}
+
+@media (max-width: 23.375rem), (max-height: 36rem) and (max-aspect-ratio: 1/1) {
+  .hint {
+    padding: 0.875rem 1rem 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .buttons {
+    margin-top: 0.5rem;
+  }
+}
+
 @media (min-width: 35rem) and (max-height: 30rem) {
   .hint {
     padding: 0.625rem 0.75rem 0.375rem;

@@ -1,6 +1,7 @@
 /** What several of the browser tests do or ask. */
 import type { Page } from '@playwright/test';
 import { solveUnique } from '../src/engine/solver';
+import type { GameRecord } from '../src/game/events';
 
 /** Collects everything that goes wrong on the page from now on. */
 export function errorsOf(page: Page): string[] {
@@ -17,6 +18,22 @@ export function errorsOf(page: Page): string[] {
 /** By how many pixels the page is wider than the screen. */
 export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Puts games into the browser's storage. The app reads it when the page is loaded again. */
+export const saveGames = (page: Page, games: readonly GameRecord[]) =>
+  page.evaluate(
+    (records) =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open('neuraldoku');
+        opening.onerror = () => reject(new Error('The storage did not open'));
+        opening.onsuccess = () => {
+          const transaction = opening.result.transaction('games', 'readwrite');
+          for (const record of records) transaction.objectStore('games').put(record);
+          transaction.oncomplete = () => resolve();
+        };
+      }),
+    games,
+  );
 
 /** Opens a hint, reads it to its end and places its digit. */
 export async function placeWithHint(page: Page) {

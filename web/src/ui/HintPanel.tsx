@@ -80,7 +80,9 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
         <h2>Look for {MOVES[step.technique].one}</h2>
         <p className={styles.proper}>
           {help.steps.length > 1 && `Step ${number + 1} of ${help.steps.length}. `}
-          Sudoku players call it {properName(TECHNIQUE_NAMES[step.technique])}.
+          <span className={stage === 'where' ? undefined : styles.said}>
+            Sudoku players call it {properName(TECHNIQUE_NAMES[step.technique])}.
+          </span>
         </p>
       </div>
       <p>{text}</p>

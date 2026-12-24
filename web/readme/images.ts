@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { saveGames } from '../e2e/helpers';
 import type { GameRecord } from '../src/game/events';
 import { comparisonChart } from './comparison';
 import type { Report } from './comparison';
@@ -17,19 +18,7 @@ const image = (name: string) => join(ROOT, 'docs/images', name);
 async function open(page: Page, address: string, games: GameRecord[] = []) {
   await page.goto('/');
   await expect(page.getByRole('main')).toBeVisible();
-  await page.evaluate(
-    (records) =>
-      new Promise<void>((resolve, reject) => {
-        const opening = indexedDB.open('neuraldoku');
-        opening.onerror = () => reject(new Error('The storage did not open'));
-        opening.onsuccess = () => {
-          const transaction = opening.result.transaction('games', 'readwrite');
-          for (const record of records) transaction.objectStore('games').put(record);
-          transaction.oncomplete = () => resolve();
-        };
-      }),
-    games,
-  );
+  await saveGames(page, games);
   await page.goto(`/${address}`);
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
