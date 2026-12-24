@@ -75,6 +75,7 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
   const { record, state } = session;
   const last = record.events.findLast(({ type }) => type === 'place');
   const sealed = attemptsInGame(record).length;
+  const [greeting, note] = opening(record);
 
   const say = (): [Mood, string] => {
     if (state.status === 'completed') return ['glad', 'Done! Now let us see my guesses.'];
@@ -82,7 +83,8 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
     if (about === 'hint') return ['calm', 'Here, look at this.'];
     if (about === 'full') return ['hmm', 'Full, but something is off.'];
     if (about === 'offer') return ['hmm', 'Stuck? I could drop a hint.'];
-    if (!last) return ['calm', opening(record)[0]];
+    // Digits taken back leave the board as it was before the first one.
+    if (!last || filled === 0) return ['calm', greeting];
     const itsTime = rivalTime(record);
     if (itsTime !== null && elapsed >= itsTime && last.t < itsTime)
       return ['smug', record.race ? 'I am done! Take your time.' : 'That was my guess. Go on.'];
@@ -103,11 +105,7 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
       </span>
       <p className={`paper ${styles.bubble}`}>
         <strong key={line}>{line}</strong>
-        <small>
-          {last || sealed > 0
-            ? `${plural(sealed, 'guess', 'guesses')} face down`
-            : opening(record)[1]}
-        </small>
+        <small>{sealed > 0 ? `${plural(sealed, 'guess', 'guesses')} face down` : note}</small>
       </p>
     </>
   );
