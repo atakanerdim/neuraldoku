@@ -221,7 +221,7 @@ test('profile: how the model sees a simulated player', async ({ page }) => {
   await open(page, '#example');
   // The README's captions rest on these two.
   await expect(page.getByText(/^I expected too much of the example player on/)).toContainText(
-    'twin digits',
+    'twin-digit moves',
     { timeout: 15_000 },
   );
   const cards = page.getByRole('list', { name: 'Kinds of moves', exact: true });

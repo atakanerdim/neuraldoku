@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Doku } from '../doku/Doku';
 import { TECHNIQUES } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
+import { isFinished } from '../game/session';
 import type { GameStore } from '../game/storage';
 import { predictionsFor } from '../predict';
 import { attemptsOf } from '../predict/attempts';
@@ -11,15 +12,17 @@ import { roundsOf } from '../predict/rounds';
 import { formatPercent } from '../ui/labels';
 import { ScoreTiles } from '../ui/Score';
 import type { NextRound } from '../ui/useNextRound';
-import { list, MOVES, plural, timesInTen } from '../ui/words';
+import { list, MOVES, timesInTen } from '../ui/words';
 import { biggestMiss, skillRows } from './analysis';
 import type { SkillRow } from './analysis';
 import { Deck } from './Deck';
 import { loadExample } from './loadExample';
+import { News } from './News';
 import styles from './ProfilePage.module.css';
 import { SkillRows } from './SkillRows';
 import { StuckChart } from './StuckChart';
-import { EXAMPLE, PersonContext, usePerson } from './text';
+import { capital, EXAMPLE, PersonContext, usePerson } from './text';
+import type { Person } from './text';
 import { Times } from './Times';
 
 /** The most telling thing about its guesses so far. */
@@ -32,6 +35,12 @@ function insight(rows: readonly SkillRow[], name: string): string {
   return rows.some((row) => row.verdict === 'match')
     ? `So far my guesses about ${name} hold up.`
     : `I am only getting to know ${name}.`;
+}
+
+/** The rounds so far, in one line. */
+function score(won: number, lost: number, { they }: Person): string {
+  if (won === lost) return `We are even, ${won} to ${lost}`;
+  return won > lost ? `${capital(they)} lead ${won} to ${lost}` : `I lead ${lost} to ${won}`;
 }
 
 type Props = {
@@ -101,6 +110,9 @@ function Profile({ games, target, round }: ProfileProps) {
   const skills = useMemo(() => skillsOf(games), [games]);
   const rounds = useMemo(() => roundsOf(games), [games]);
   const known = attempts.length > 0;
+  /** The last game in which the player made a move. */
+  const latest = attempts.at(-1)?.game;
+  const open = games.some((game) => game.id === latest && !isFinished(game));
   const won = rounds.filter((round) => round.won).length;
 
   return (
@@ -113,11 +125,7 @@ function Profile({ games, target, round }: ProfileProps) {
         </div>
         <div className={styles.words}>
           {known ? (
-            <p>
-              <strong className={styles.insight}>{insight(rows, name)}</strong> There is a card for
-              every kind of move, and on it how often I expect {name} to get it right. Open one to
-              see how I came to think so.
-            </p>
+            <p className={styles.insight}>{insight(rows, name)}</p>
           ) : (
             <>
               <p>
@@ -136,16 +144,17 @@ function Profile({ games, target, round }: ProfileProps) {
           {rounds.length > 0 && (
             <p className={styles.score}>
               <ScoreTiles rounds={rounds} />
-              {example ? 'They' : 'You'} beat my time in {won} of {plural(rounds.length, 'round')}
+              {score(won, rounds.length - won, person)}
             </p>
           )}
         </div>
       </header>
       {example && <AboutExample games={games.length} />}
 
-      <div className={styles.section}>
-        <Deck skills={skills} />
-      </div>
+      <section className={styles.section} aria-labelledby={known ? 'cards' : undefined}>
+        {known && <News skills={skills} open={open} first={attempts[0]!.game === latest} />}
+        <Deck skills={skills} open={open} />
+      </section>
 
       {rounds.length > 0 && (
         <div className={styles.section}>

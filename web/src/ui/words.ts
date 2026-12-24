@@ -34,13 +34,13 @@ export const MOVES: Record<Technique, Move> = {
   'naked-pair': {
     name: 'Twin cells',
     one: 'a twin-cell move',
-    many: 'twin cells',
+    many: 'twin-cell moves',
     what: 'Two cells share the same two digits. No other cell nearby can use them.',
   },
   'hidden-pair': {
     name: 'Twin digits',
     one: 'a twin-digit move',
-    many: 'twin digits',
+    many: 'twin-digit moves',
     what: 'Two digits fit in only two cells. Nothing else can go there.',
   },
   'naked-triple': {

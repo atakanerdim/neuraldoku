@@ -32,6 +32,10 @@ for (const colorScheme of ['light', 'dark'] as const)
     await check('the start page');
     await onEveryPage(page, check);
 
+    await page.goto('/#profile');
+    await page.getByRole('button', { name: /Twin digits/ }).click();
+    await check('a card about the player');
+
     await page.goto('/');
     await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
     await page.getByRole('button', { name: 'Hint', exact: true }).click();

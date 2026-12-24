@@ -102,3 +102,18 @@ test('the skills hold every move, and a belief before each of them and after the
     expect(beliefs.at(-1)).toBe(chance);
   }
 });
+
+test('the skills tell what the latest game changed, as its lesson does', () => {
+  const { kinds } = lessonOf([first], second);
+  const before = chancesFor([first]);
+  // The order of the records does not matter, only when the games were played.
+  for (const skill of skillsOf([second, first])) {
+    const change = kinds.find(({ technique }) => technique === skill.technique);
+    expect(skill.latest).toBe(change?.moves ?? 0);
+    expect(skill.before).toBe(before[skill.technique]);
+    if (change) expect([skill.before, skill.chance]).toEqual([change.from, change.to]);
+  }
+  // A game without a move is no news.
+  const later = { ...second, id: 'later', startedAt: '2030-01-01T00:00:00.000Z', events: [] };
+  expect(skillsOf([first, second, later])).toEqual(skillsOf([first, second]));
+});

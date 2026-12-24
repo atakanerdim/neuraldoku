@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 /** The visitor asked their device for less motion. What would move is then simply there. */
@@ -54,6 +54,32 @@ export function useSeen<T extends Element>() {
     return () => observer.disconnect();
   }, [seen]);
   return [ref, seen] as const;
+}
+
+/** For things that move one after another: each start waits until the one before it is on its way. */
+export function useQueue(gap: number) {
+  const waiting = useRef<(() => void)[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+      waiting.current = [];
+    },
+    [],
+  );
+  return useCallback(
+    (start: () => void) => {
+      const next = () => {
+        const begin = waiting.current.shift();
+        timer.current = begin && setTimeout(next, gap);
+        begin?.();
+      };
+      waiting.current.push(start);
+      timer.current ??= setTimeout(next, gap);
+    },
+    [gap],
+  );
 }
 
 /** Whether an element has come close to the screen. Work for what lies far below can wait. */

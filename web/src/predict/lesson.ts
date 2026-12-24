@@ -74,7 +74,8 @@ export function lessonOf(before: readonly GameRecord[], game: GameRecord): Lesso
 /** Whole percents, as the player reads them. */
 const percent = (chance: number) => Math.round(chance * 100);
 /** By how many percents it changed its mind. */
-export const shiftOf = ({ from, to }: Change): number => percent(to) - percent(from);
+export const shiftOf = ({ from, to }: Pick<Change, 'from' | 'to'>): number =>
+  percent(to) - percent(from);
 
 /** The kinds of moves worth a note: first those that surprised it, then those on which it changed
  *  its mind. A surprise can leave no trace, when the other moves of its kind made up for it. */
@@ -96,22 +97,34 @@ export type Skill = {
   outcomes: boolean[];
   /** The chance it gave before each of them, and last the current one. */
   beliefs: number[];
+  /** How many of the moves are from the latest game, and the chance it gave before that game. */
+  latest: number;
+  before: number;
 };
 
 /** All techniques, easiest first. */
 export function skillsOf(games: readonly GameRecord[]): Skill[] {
   const tracker: PlayerTracker = DECISION_MODEL.startPlayer();
-  const skills = new Map(
-    TECHNIQUES.map(({ id }) => [id, { outcomes: [] as boolean[], beliefs: [] as number[] }]),
-  );
-  for (const { technique, success } of attemptsOf(games)) {
-    const { outcomes, beliefs } = skills.get(technique)!;
-    beliefs.push(tracker.predict({ technique }));
-    outcomes.push(success);
-    tracker.observe({ technique, success });
-  }
-  return [...skills].map(([technique, { outcomes, beliefs }]) => {
+  const skills = TECHNIQUES.map(({ id: technique }): Skill => {
     const chance = tracker.predict({ technique });
-    return { technique, chance, outcomes, beliefs: [...beliefs, chance] };
+    return { technique, chance, outcomes: [], beliefs: [], latest: 0, before: chance };
   });
+  const chanceOf = ({ technique }: Skill) => tracker.predict({ technique });
+
+  const attempts = attemptsOf(games);
+  const latest = attempts.at(-1)?.game;
+  const start = attempts.findIndex(({ game }) => game === latest);
+  attempts.forEach(({ technique, success }, i) => {
+    if (i === start) for (const skill of skills) skill.before = chanceOf(skill);
+    const skill = skills.find((one) => one.technique === technique)!;
+    skill.beliefs.push(chanceOf(skill));
+    skill.outcomes.push(success);
+    if (i >= start) skill.latest++;
+    tracker.observe({ technique, success });
+  });
+  for (const skill of skills) {
+    skill.chance = chanceOf(skill);
+    skill.beliefs.push(skill.chance);
+  }
+  return skills;
 }

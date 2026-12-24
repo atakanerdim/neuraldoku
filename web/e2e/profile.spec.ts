@@ -17,11 +17,16 @@ test('the page about the player fills from the game just played', async ({ page 
 
   await page.getByRole('link', { name: 'You', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What I know about you');
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(
+    'This round turned over 1 card',
+  );
   // The only digit was placed with a hint: one attempt, no success.
   const cards = page.getByRole('list', { name: 'Kinds of moves', exact: true });
   await expect(cards.getByRole('listitem')).toHaveCount(1);
   const verdicts = page.getByRole('region', { name: 'Where I was right and wrong' });
   await expect(verdicts.getByRole('listitem')).toHaveText(/Too early to say.*0% of 1 move/);
+  // The card turns over once it is in view. After that nothing lies on its number.
+  await cards.getByText(/^\d+%$/).click({ trial: true });
   await cards.getByRole('button').click();
   await expect(page.getByRole('dialog').getByRole('heading')).toBeVisible();
 
