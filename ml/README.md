@@ -7,17 +7,18 @@ Reading order (all under `src/sudoku_ml/`; the models use no external library, e
 1. `data.py`: attempts and player history.
 2. `event_log.py`: from the game's record file to attempts, and the counting rules.
 3. `models/base.py`: the interface shared by all models.
-4. `models/baseline.py`, `markov.py`, `bkt.py`, `elo.py`, `dkt.py`: the models, from simple to complex.
+4. `models/baseline.py`, `markov.py`, `bkt.py`, `elo.py`, `dkt.py`: the models, from simple to complex. `vote.py`: three of them vote; this one picks the puzzles in the game.
 5. `evaluation.py`: metrics, and cross-validation split by player.
 6. `parameters.py`: the models with the parameters of the game, in the browser's format.
 7. `simulation.py`, `compare.py`: simulated players and the comparison command.
-8. `study_size.py`: how many people it takes to tell the models apart.
+8. `study_size.py`: how many people it takes to tell the models apart. `vote_study.py`: is a vote better than one model?
 9. `pace.py`, `player_report.py`: from the record files of real players to a report.
 10. `human_times.py`: the difficulty rating against solving times of real people.
 
 ```bash
 uv run python -m sudoku_ml.compare                          # simulated players
 uv run python -m sudoku_ml.study_size                       # how many players are needed
+uv run python -m sudoku_ml.vote_study                       # a vote against each model alone
 uv run python -m sudoku_ml.player_report records/*.json     # records downloaded from the game
 ```
 
@@ -41,3 +42,4 @@ Markov, BKT and Elo each win in the world generated from their own assumption. T
 the models work correctly; it does not show which one is good on real players. DKT is given no assumption:
 with 300 players it comes second on Markov and BKT players and ties with Elo on Elo players, with 30 it falls further
 behind the model that generated the data. `study-size.json` counts how often a study of a given size gives a clear answer.
+`vote.json` compares the vote with its members and their plain average, on five kinds of simulated players.

@@ -9,6 +9,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - Four models predict whether a player will get their next move right. On simulated players, each
   classical model beats the other two where its own assumption holds. A recurrent network without
   such an assumption comes second or ties for first, if it has 300 players to learn from.
+- In the game, three of the models vote, and each player's own moves decide how much each one counts.
+  On simulated players the vote beats Elo alone wherever Elo's assumption fails, and gives away almost
+  nothing where it holds.
 - No player model has been tested on real players. The results show that the models and the measuring
   tool work, not which model describes people.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
@@ -78,6 +81,23 @@ others. BKT and the Markov chain treat every technique on its own.
 **Deep knowledge tracing (DKT)** [3]. A recurrent network (GRU, 32 units) reads the attempts one by
 one and outputs a chance for every technique. It is told nothing about how players learn. It is
 trained with Adam and stopped when the loss on held-out training players no longer falls.
+
+**Weighted vote.** The model that picks the puzzles in the game. The Markov chain, BKT and Elo each
+give a chance $p_i$, and the vote is their weighted average. After every outcome, each weight is
+multiplied by the chance its model had given to that outcome:
+
+```math
+P(\text{success}) = \sum_i w_i\, p_i, \qquad
+w_i \leftarrow \frac{w_i\, p_i(\text{outcome})}{\sum_j w_j\, p_j(\text{outcome})}
+```
+
+This is Bayes' rule for the question “which of the three is right about this player?”, and every
+player gets their own answer. Elo starts with a weight of 0.8 and the other two with 0.1 each,
+because only Elo can judge techniques the player has not met. These weights were chosen by hand. They
+also set the price of voting: over all of a player's moves together, the vote's log loss is at most
+$\ln(1/0.8) = 0.22$ above Elo's, whatever the player is like [15]. A plain average has no such limit.
+On data from school pupils it did worse than the best single model, while most combinations with
+learned weights did better [16].
 
 ## 3. How they are compared
 
@@ -205,7 +225,51 @@ In how many of 100 simulated studies the right model won clearly (section 3):
   predict better, and intervals over five people are not reliable. From 20 people on, a wrong model
   won clearly in at most 2 of 100.
 
-What none of this shows: which model fits real people. Real players may follow none of the three
+### Does it help to let the models vote?
+
+The weighted vote was compared with each of its members and with their plain average, on 300 players of
+each kind. Two kinds are new. *Mixed* players each follow one of the three rules, drawn at random.
+*Learning* players follow Elo's rule but get a little better with every move, so no model is exactly
+right about them. Log loss on all moves:
+
+| Players | Markov chain | Hidden Markov (BKT) | Elo | Plain average | Weighted vote | Vote minus Elo (95% interval) |
+|---|---|---|---|---|---|---|
+| Markov | 0.208 | 0.220 | 0.223 | 0.213 | 0.212 | −0.0103 (−0.0111 to −0.0095) |
+| BKT | 0.220 | 0.214 | 0.221 | 0.216 | 0.217 | −0.0037 (−0.0043 to −0.0032) |
+| Elo | 0.414 | 0.385 | 0.360 | 0.373 | 0.360 | +0.0002 (+0.0001 to +0.0002) |
+| Mixed | 0.300 | 0.286 | 0.278 | 0.279 | 0.276 | −0.0022 (−0.0028 to −0.0017) |
+| Learning | 0.127 | 0.115 | 0.111 | 0.111 | 0.111 | −0.0001 (−0.0003 to +0.0000) |
+
+The same on the advanced moves alone:
+
+| Players | Markov chain | Hidden Markov (BKT) | Elo | Plain average | Weighted vote | Vote minus Elo (95% interval) |
+|---|---|---|---|---|---|---|
+| Markov | 0.500 | 0.534 | 0.542 | 0.514 | 0.510 | −0.0316 (−0.0363 to −0.0271) |
+| BKT | 0.433 | 0.396 | 0.430 | 0.406 | 0.409 | −0.0214 (−0.0261 to −0.0170) |
+| Elo | 0.624 | 0.603 | 0.569 | 0.590 | 0.570 | +0.0006 (−0.0000 to +0.0013) |
+| Mixed | 0.531 | 0.520 | 0.512 | 0.509 | 0.503 | −0.0087 (−0.0113 to −0.0063) |
+| Learning | 0.613 | 0.592 | 0.582 | 0.584 | 0.579 | −0.0028 (−0.0049 to −0.0006) |
+
+- **Where Elo's assumption fails, the vote beats it; where it holds, the vote gives away almost
+  nothing.** On Elo players it is 0.0002 behind, and no player of any kind lost more than 0.22
+  to Elo over ten games together, the limit from section 2.
+- **It has to find out what the right model knows from the start.** On players of a single rule, the
+  model built on that rule stays ahead of the vote. After ten games it has a mean weight of 0.83 on
+  Markov players and 0.70 on BKT players, up from 0.10, and Elo has 0.97 on Elo players.
+- **On mixed players it beats every single model.** That is what it is made for, so this checks the
+  method and says nothing about people.
+- **The weights are mainly insurance.** On all moves the plain average is as good on Markov and
+  learning players and 0.0012 better on BKT players. But it keeps listening to a model that is
+  wrong: it lost up to 120 to Elo on one player, where the vote cannot lose more than 0.22.
+
+The rule for using the vote in the game was fixed before this comparison, on other simulated players:
+it had to beat Elo clearly on Markov, BKT and mixed players, stay within 0.001 of it on the other two
+kinds, and in the game's own loop (section 6) its picks had to stay within half a point of Elo's. It
+passed.
+
+### What this does not show
+
+None of this shows which model fits real people. Real players may follow none of the three
 rules. The command `sudoku_ml.player_report` makes the same comparison on records downloaded from the
 game. It also puts the parameters learned from those players next to the hand-picked ones, and
 checks the assumed times and pauses. No records have been collected yet.
@@ -254,7 +318,8 @@ would let dozens of easy ones hide the few that matter. Every fifth of these gam
 the player has not met: then only puzzles that need one are compared, unless even the closest gives
 the player a chance more than 25 points below the target.
 
-Elo makes this choice because it can judge techniques the player has not met yet. The default target
+The weighted vote (section 2) makes this choice. Elo starts with most of the weight, because it can
+judge techniques the player has not met yet. The default target
 of 85% is borrowed from a theoretical result on learning by gradient descent in classification tasks
 [5]. Whether it suits people playing sudoku is untested. Until there are player records, the models
 in the game start from parameters chosen by hand.
@@ -270,10 +335,10 @@ the next puzzle, and for techniques the player has not met yet.
 | Before game | Error, named technique (95% interval) | Error, techniques not met | Techniques met |
 |---|---|---|---|
 | 1 | 11.8 (11.2 to 12.6) | 16.6 | 0.0 |
-| 2 | 6.5 (6.2 to 6.8) | 12.9 | 2.0 |
-| 5 | 4.7 (4.5 to 5.0) | 12.4 | 2.4 |
-| 10 | 3.6 (3.4 to 3.9) | 12.3 | 2.5 |
-| 30 | 2.0 (1.9 to 2.2) | 12.1 | 2.7 |
+| 2 | 6.4 (6.1 to 6.8) | 13.3 | 2.0 |
+| 5 | 4.6 (4.3 to 4.8) | 12.8 | 2.3 |
+| 10 | 3.6 (3.4 to 3.8) | 12.6 | 2.5 |
+| 30 | 2.1 (1.9 to 2.2) | 12.3 | 2.6 |
 
 One game removes almost half of the error: it already holds about 50 moves. After ten games the
 model is within 4 points on average. The other column hardly moves after the first game: about what
@@ -286,17 +351,17 @@ the target and the player's true chance with their weakest technique in the puzz
 | What the picker knows | All | Weakest third | Middle third | Strongest third |
 |---|---|---|---|---|
 | Nothing: everyone is average | 12.4 | 23.4 | 5.6 | 7.8 |
-| What the game's model reads from the log | 7.8 | 13.6 | 4.3 | 5.5 |
+| What the game's model reads from the log | 7.9 | 13.6 | 4.4 | 5.7 |
 | The same log, and how players are spread | 7.6 | 13.5 | 4.3 | 4.9 |
 | The player's true chances | 6.7 | 13.5 | 3.5 | 2.9 |
 
 - **The picker stays near the target.** Even with the player's true chances it would miss by 6.7
   points: puzzles come in steps, and the weakest players find even the easiest ones too hard.
 - **A better model would gain little.** A picker that is also told how the simulated players are
-  spread, which no real game can know, comes only 0.2 points closer.
-- **It rarely tries anything new.** By game 30 the average player has met 2.7 of the ten techniques,
-  and 4% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
-  85%, and 54% of their puzzles are of an easier level than the best pick. A Medium puzzle
+  spread, which no real game can know, comes only 0.3 points closer.
+- **It rarely tries anything new.** By game 30 the average player has met 2.6 of the ten techniques,
+  and 4% ever get a Hard or Expert puzzle. The strongest third succeed 90% of the time instead of
+  85%, and 55% of their puzzles are of an easier level than the best pick. A Medium puzzle
   comes close enough to the target, so the model often does not find out that they can do more.
 
 The turns for new techniques are the answer to the last point. The same players with and without
@@ -304,18 +369,33 @@ them:
 
 | Rule | Techniques met before game 30 | Ever get Hard or Expert | Success, all games | Points off target, games 21 to 30 |
 |---|---|---|---|---|
-| Always the closest | 2.7 | 3.9% | 81.9% | 7.8 |
+| Always the closest | 2.6 | 3.7% | 82.0% | 7.9 |
 | With the turns | 4.6 | 51.8% | 80.4% | 7.9 |
 
 About 2.1 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
-is right 65% of the time with their weakest technique. That is the price for meeting more
+is right 66% of the time with their weakest technique. That is the price for meeting more
 techniques; later picks do not get closer to the target.
 
 Two other kinds of players show where all this ends. If players improve with every move, the closest
-picks are 8.6 points off in games 21 to 30, 9.7 with the turns for new techniques, and 9.5 without a
+picks are 8.8 points off in games 21 to 30, 9.8 with the turns for new techniques, and 9.5 without a
 model. If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
-does not help the picks at all: 10.3, 10.5 and 10.1. All of this is about simulated players; how
+does not help the picks at all: 10.1, 10.3 and 10.1. All of this is about simulated players; how
 real ones are spread is not known.
+
+**What the vote changes.** The same players once more, always with the closest pick: with Elo alone,
+and with the vote. The table covers all 30 games, in points. Negative differences favor the vote.
+
+| Players | Error, named technique: Elo | Vote | Difference (95% interval) | Off target: Elo | Vote | Difference (95% interval) |
+|---|---|---|---|---|---|---|
+| Steady | 3.5 | 3.5 | −0.05 (−0.10 to +0.01) | 8.2 | 8.3 | +0.07 (+0.04 to +0.10) |
+| Learning | 7.4 | 7.5 | +0.12 (+0.05 to +0.18) | 9.5 | 9.6 | +0.10 (+0.02 to +0.18) |
+| Know it or not | 7.8 | 4.3 | −3.52 (−3.64 to −3.40) | 11.6 | 11.1 | −0.54 (−0.61 to −0.46) |
+
+If a player either knows a technique or does not, the vote is wrong by little more than half as much,
+and the picks land half a point closer to the target. The other two kinds are built the way Elo sees
+players. There the vote can only lose, and the picks land about 0.1 points further off: small, but more
+than chance. Which kind real players resemble decides whether the vote is worth it, and that is not
+known yet.
 
 **Offering a hint.** A second hidden Markov model with two states, making progress and stuck, runs
 once per second. It sees a digit, an undo or erase, a note, or silence. Time is measured in the
@@ -646,6 +726,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   never give up. People choose their levels, and hard moves may be more or less common for them.
 - The number of people needed was worked out on players who follow one model exactly. Real people
   will differ less clearly from one model to the next, and then more of them are needed.
+- The vote's starting weights were chosen by hand. On other simulated players, starting weights closer
+  to equal gained a little more where Elo is wrong and lost a little more where it is right.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
@@ -661,6 +743,7 @@ cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
+uv run python -m sudoku_ml.vote_study --output reports/vote.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
@@ -722,3 +805,9 @@ report is stamped with the version of the tool, its settings and a checksum of t
     [arXiv:2610.16427](https://arxiv.org/abs/2610.16427)
 14. ARC Prize Team, “The Hidden Drivers of HRM's Performance on ARC-AGI”, 2025.
     [arcprize.org/blog/hrm-analysis](https://arcprize.org/blog/hrm-analysis)
+15. L. Orseau, T. Lattimore and S. Legg, “Soft-Bayes: Prod for Mixtures of Experts with Log-Loss”,
+    2019. The limit is its Theorem 1 with a learning rate of 1.
+    [arXiv:1901.02230](https://arxiv.org/abs/1901.02230)
+16. S. M. Gowda et al., “The Sum is Greater than the Parts: Ensembling Student Knowledge Models in
+    ASSISTments”, *Knowledge Discovery in Educational Data* workshop at KDD, 2011.
+    [PDF](https://learninganalytics.upenn.edu/ryanbaker/kddined2011_submission_4.pdf)

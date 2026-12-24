@@ -104,6 +104,16 @@ test('the next puzzle names the technique the deciding model finds closest to th
   );
 });
 
+test('the page says how much each of the three voting models counts for this player', async () => {
+  // Misses on the easiest moves: the Markov chain, which reacts fastest, gains weight.
+  await open([game('a', '2026-01-01', moves('hidden-single', Array<boolean>(8).fill(false)))]);
+  const details = screen.getByText(/the weights are now/);
+  expect(details).toHaveTextContent('they start at 10%, 10%, 80%.');
+  const weights = [...details.textContent.matchAll(/(\d+)%(?=, |;)/g)].map(([, w]) => Number(w));
+  expect(weights.slice(0, 3).reduce((a, b) => a + b, 0)).toBeGreaterThan(98);
+  expect(weights[2]).toBeLessThan(80);
+});
+
 test('the stuck curve is drawn from the last finished game', () => {
   const finish = (events: GameEvent[]): GameEvent[] => [
     ...events,

@@ -11,6 +11,7 @@ const ideas = ({ they, them, their }: Person): Record<ModelId, string> => ({
   markov: `Looks only at ${their} last result with that technique.`,
   bkt: `Tries to work out whether ${they} know the technique.`,
   elo: `Rates ${them} and the technique, as in chess.`,
+  vote: `Listens to the last three, most to the one that predicts ${them} best.`,
 });
 
 const lossFormat = new Intl.NumberFormat('en-US', {
@@ -29,7 +30,7 @@ export function ModelComparison({ attempts, selected, onSelect }: Props) {
   const enough = attempts.length >= MIN_TO_COMPARE;
   return (
     <section className={styles.panel} aria-labelledby="models-title">
-      <h2 id="models-title">Four models, four views</h2>
+      <h2 id="models-title">Four models and a vote</h2>
       <p>Pick one to see {person.self} through its eyes.</p>
       <ul className={styles.models}>
         {Object.values(MODELS).map((model) => {
