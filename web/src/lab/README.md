@@ -4,11 +4,11 @@ What the game's AI does while someone plays, taken apart and made to move. Every
 
 `Rooms.tsx` lists all rooms and links them. Three of them live here, the other three in `solver/`, `break/` and `arena/`.
 
-| Address | Page | What it shows |
-|---|---|---|
-| `#lab` | `LabPage.tsx`, `land/` | The land of possible players. Its height is the loss of the player's own moves, and the decision model walks on it, one step per move. Below it, four optimizers race on the same land. |
-| `#models` | `ModelsPage.tsx`, `models/` | The four player models as characters: which one has predicted this player best, what each of them expected, and what changes their minds. |
-| `#training` | `TrainingPage.tsx`, `training/` | A small network studies the player's moves and takes an exam on moves it never saw. |
+| Address     | Page                            | What it shows                                                                                                                                                                           |
+| ----------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#lab`      | `LabPage.tsx`, `land/`          | The land of possible players. Its height is the loss of the player's own moves, and the decision model walks on it, one step per move. Below it, four optimizers race on the same land. |
+| `#models`   | `ModelsPage.tsx`, `models/`     | The four player models as characters: which one has predicted this player best, what each of them expected, and what changes their minds.                                               |
+| `#training` | `TrainingPage.tsx`, `training/` | A small network studies the player's moves and takes an exam on moves it never saw.                                                                                                     |
 
 Behind the pages:
 

@@ -1,24 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import report from '../arena/results.json';
 import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
 import { parseGrid } from '../engine/grid';
 import { randomSeed } from '../engine/random';
+import type { Mood } from '../doku/Doku';
 import { newPuzzle } from '../game/newPuzzle';
+import lab from '../lab/Lab.module.css';
+import { OtherRooms, Rooms } from '../lab/Rooms';
 import { LEVEL_NAMES } from '../ui/labels';
+import { bringUp } from '../ui/motion';
+import { plural } from '../ui/words';
 import { DownloadBar } from './DownloadBar';
+import { Film } from './Film';
 import { checkMind } from './mind';
 import { MindBoard } from './MindBoard';
 import { testPuzzles, toldApart, toldApartBeforeTraining } from './probe.json';
 import styles from './Solver.module.css';
-import { SolverTabs } from './SolverTabs';
+import { Speaker } from './Speaker';
 import { brokenCells, changedCells, MAX_STEPS } from './thought';
 import { ThoughtBoard } from './ThoughtBoard';
 import { useSolver } from './useSolver';
 
-const FRAME_MS = 900;
-
-/** The button that started the thinking is gone by the time this one appears. */
-const takeFocus = (button: HTMLElement | null) => button?.focus({ preventScroll: true });
+/** The first steps change the most, so they stay longer. */
+const frameMs = (shown: number) => (shown === 0 ? 0 : shown < 4 ? 1100 : 700);
 
 /** Mostly singles, but two moves need an XY-wing. */
 const SAMPLE = '2.7....346...231.7....4.6......7..8....9.4....7..3......4.1....7.968...186....9.3';
@@ -28,14 +33,18 @@ type Props = {
   finished: string | null;
 };
 
+/** The network that plays sudoku itself: every step of its thinking, on the player's own board. */
 export default function SolverPage({ finished }: Props) {
   const { state, start, reset } = useSolver();
   const [puzzle, setPuzzle] = useState(finished ?? SAMPLE);
-  const [level, setLevel] = useState<Level>('expert');
   const [preparing, setPreparing] = useState(false);
+  /** The step on the board, from 1; 0 before the first. */
   const [shown, setShown] = useState(0);
+  /** The film goes this far; it stays when the visitor goes back to an earlier step. */
+  const [reached, setReached] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [view, setView] = useState<'answer' | 'marks'>('answer');
+  const [view, setView] = useState<'answer' | 'notes'>('answer');
+  const stage = useRef<HTMLDivElement>(null);
 
   const givens = useMemo(() => parseGrid(puzzle), [puzzle]);
   const { phase, thoughts, minds } = state;
@@ -44,214 +53,252 @@ export default function SolverPage({ finished }: Props) {
   const waiting = playing && shown < count;
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => setShown((s) => s + 1), shown === 0 ? 0 : FRAME_MS);
+    const timer = setTimeout(() => {
+      setShown(shown + 1);
+      setReached((r) => Math.max(r, shown + 1));
+    }, frameMs(shown));
     return () => clearTimeout(timer);
   }, [waiting, shown]);
 
   const thought = thoughts[shown - 1] ?? null;
   const before = thoughts[shown - 2] ?? null;
-  const mind = view === 'marks' ? minds[shown - 1] : undefined;
-  const marks = mind && checkMind(givens, mind);
+  const mind = view === 'notes' ? minds[shown - 1] : undefined;
+  const notes = mind && checkMind(givens, mind);
   const ended = phase === 'solved' || phase === 'gave-up';
   const atEnd = ended && shown === count;
   const broken = thought ? brokenCells(givens, thought.digits).size : 0;
-  const changes = thoughts
-    .slice(1)
-    .map((next, i) => changedCells(thoughts[i]!.digits, next.digits).length);
-  const mostChanges = Math.max(1, ...changes);
+  const changed = thought && before ? changedCells(before.digits, thought.digits).length : 0;
+  const idle = phase === 'idle' || phase === 'error';
+  const own = puzzle === finished;
 
-  const replaceWith = async () => {
+  const rewind = () => {
+    setShown(0);
+    setReached(0);
+  };
+  const replaceWith = async (level: Level) => {
     setPreparing(true);
     const next = await newPuzzle({ level, seed: randomSeed() });
     setPuzzle(next.givens.map((d) => d || '.').join(''));
-    setShown(0);
+    rewind();
     reset();
     setPreparing(false);
+    bringUp(stage.current);
   };
   const think = () => {
-    setShown(0);
+    rewind();
     setPlaying(true);
     start(givens);
-  };
-  const goTo = (step: number) => {
-    setPlaying(false);
-    setShown(step);
+    bringUp(stage.current);
   };
 
-  let verdict = '';
-  if (phase === 'error')
-    verdict = 'The network could not be opened. Check your connection and try again.';
-  else if (atEnd && phase === 'solved')
-    verdict = `Solved: the answer at step ${count} follows every sudoku rule.`;
-  else if (atEnd)
-    verdict = `Not solved: after ${MAX_STEPS} steps, ${broken} cells still break a rule.`;
+  const [mood, words] = ((): [Mood, string] => {
+    if (phase === 'error')
+      return ['sore', 'My network could not be opened. Check your connection and try again.'];
+    if (phase === 'loading') return ['hmm', 'One moment, I am getting my network ready.'];
+    if (idle)
+      return [
+        'smug',
+        own
+          ? 'You have solved this one. Now let me try.'
+          : 'Let me try this one. Nobody ever told me the rules.',
+      ];
+    const breaks = `${plural(broken, 'cell breaks', 'cells break')} a rule`;
+    if (atEnd && phase === 'solved')
+      return [
+        'glad',
+        count === 1
+          ? 'Solved with my very first guess.'
+          : `Solved. It took me ${count} steps to get every rule right.`,
+      ];
+    if (atEnd)
+      return [
+        'sore',
+        `Not solved. After ${MAX_STEPS} steps, ${breaks}.${own ? ' This one goes to you.' : ''}`,
+      ];
+    if (shown <= 1) return ['smug', `My first guess, all at once. ${breaks}.`];
+    if (changed === 0) return ['hmm', `I would leave it like this, but ${breaks}.`];
+    return [
+      broken < 8 ? 'smug' : 'hmm',
+      `I changed my mind about ${plural(changed, 'cell')}. ${broken > 0 ? `${breaks} now.` : 'Is that it?'}`,
+    ];
+  })();
 
   return (
-    <main className={styles.page}>
-      <SolverTabs current="#solver" />
-      <h1>Watch the network think</h1>
-      <p>
-        Nobody told this small neural network the rules of sudoku; it learned from solved examples.
-        It fills in the whole board at once, then revises its answer up to {MAX_STEPS} times.
-      </p>
+    <main className={`page ${lab.lab}`}>
+      <Rooms current="#solver" />
+      <header className={lab.lead}>
+        <h1>Now it is Doku’s turn</h1>
+        <p>
+          Nobody told this neural network the rules of sudoku; it learned from solved examples. It
+          fills every cell at once and then goes over its answer, up to {MAX_STEPS} times.
+        </p>
+      </header>
 
-      <p>
-        This is an early version, trained for 25 minutes on an ordinary processor. It solves nearly
-        every easy puzzle and about a third of the harder ones.
-      </p>
+      <div className={styles.stage} ref={stage}>
+        <div className={styles.speaker}>
+          <Speaker mood={mood} quiet={!idle && !atEnd}>
+            <p>{words}</p>
+            {phase === 'loading' && <DownloadBar percent={state.percent} />}
+          </Speaker>
+          {(idle || phase === 'loading') && (
+            <button
+              type="button"
+              className="primary big"
+              disabled={preparing || !idle}
+              onClick={think}
+            >
+              Watch it think
+            </button>
+          )}
+        </div>
 
-      <div className={styles.layout}>
-        <div className={styles.board}>
-          {marks ? (
-            <MindBoard givens={givens} check={marks} />
+        <div className={`paper ${styles.sheet}`}>
+          {notes ? (
+            <MindBoard givens={givens} check={notes} />
           ) : (
             <ThoughtBoard givens={givens} thought={thought} before={before} />
           )}
         </div>
 
-        <div className={styles.side}>
-          {phase === 'idle' || phase === 'error' ? (
-            <button type="button" className="primary" disabled={preparing} onClick={think}>
-              Start thinking
-            </button>
-          ) : phase === 'loading' ? (
-            <p>
-              Getting the network ready.
-              <DownloadBar percent={state.percent} />
-            </p>
-          ) : (
-            <section aria-label="Steps" className={styles.steps}>
-              <div role="group" aria-label="Show on the board" className={styles.views}>
-                <button
-                  type="button"
-                  aria-pressed={view === 'answer'}
-                  onClick={() => setView('answer')}
-                >
-                  Its answer
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === 'marks'}
-                  onClick={() => setView('marks')}
-                >
-                  Its pencil marks
-                </button>
-              </div>
-              <p className={styles.step}>
-                Step {Math.max(shown, 1)}
-                {!ended && ` of up to ${MAX_STEPS}`}
-              </p>
-              <dl className={styles.facts}>
-                <dt>Cells changed</dt>
-                <dd>{shown > 1 ? changes[shown - 2] : '–'}</dd>
-                <dt>Cells breaking a rule</dt>
-                <dd>{broken}</dd>
-              </dl>
-              {count > 1 && (
-                <>
-                  <div className={styles.changes} aria-hidden="true">
-                    {thoughts.map((_, i) => (
-                      <span
-                        key={i}
-                        data-shown={i + 1 === shown}
-                        style={{ height: `${i ? (100 * changes[i - 1]!) / mostChanges : 0}%` }}
-                      />
-                    ))}
-                  </div>
+        <div className={styles.more}>
+          {!idle && phase !== 'loading' && (
+            <Film
+              givens={givens}
+              thoughts={thoughts.slice(0, reached)}
+              shown={shown}
+              ended={ended && reached === count}
+              playing={playing && !atEnd}
+              onShow={(step) => {
+                setPlaying(false);
+                setShown(step);
+              }}
+              onPlay={() => {
+                if (atEnd) setShown(1);
+                setPlaying(atEnd || !playing);
+              }}
+            />
+          )}
+          {thought && (
+            <fieldset className="choices">
+              <legend className="unseen">What the board shows</legend>
+              {(['answer', 'notes'] as const).map((id) => (
+                <label key={id}>
                   <input
-                    type="range"
-                    aria-label="Step shown"
-                    min={1}
-                    max={count}
-                    value={Math.max(shown, 1)}
-                    onChange={(e) => goTo(Number(e.target.value))}
+                    type="radio"
+                    name="view"
+                    checked={view === id}
+                    onChange={() => setView(id)}
                   />
-                  <p className={styles.soft}>The bars show how many cells changed at each step.</p>
-                </>
-              )}
-              <button
-                ref={takeFocus}
-                type="button"
-                onClick={() => {
-                  if (atEnd) setShown(1);
-                  setPlaying(atEnd || !playing);
-                }}
-              >
-                {atEnd ? 'Watch again' : playing ? 'Pause' : 'Resume'}
-              </button>
-            </section>
+                  <span>{id === 'answer' ? 'Its answer' : 'Its notes'}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {notes ? (
+            <AboutNotes right={notes.right} total={notes.total} />
+          ) : (
+            thought && <AnswerKey />
+          )}
+          {atEnd && phase === 'solved' && !notes && (
+            <p>
+              Too easy for it? <a href="#break">Take digits off a board</a> until it gets one wrong.
+            </p>
           )}
 
-          <p role="status" className={styles.verdict}>
-            {verdict}
-          </p>
-
-          {marks && <MarksLegend right={marks.right} total={marks.total} />}
-
-          <form
-            className={styles.choose}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void replaceWith();
-            }}
-          >
-            <label htmlFor="solver-level">Level</label>
-            <select
-              id="solver-level"
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-            >
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {LEVEL_NAMES[l]}
-                </option>
-              ))}
-            </select>
-            <button type="submit" disabled={preparing || phase === 'loading'}>
-              {preparing ? 'Preparing' : 'Another puzzle'}
-            </button>
-          </form>
+          <section aria-labelledby="another" className={styles.another}>
+            <h2 id="another">Give it another puzzle</h2>
+            <p>The bar shows how many of {report.puzzlesPerSet} such puzzles it solves.</p>
+            <ul>
+              {LEVELS.map((level) => {
+                const share = (100 * report.results[level].network.solved) / report.puzzlesPerSet;
+                return (
+                  <li key={level}>
+                    <button
+                      type="button"
+                      disabled={preparing || phase === 'loading'}
+                      onClick={() => void replaceWith(level)}
+                    >
+                      <b>{LEVEL_NAMES[level]}</b>
+                      <span className={styles.share} aria-hidden="true">
+                        <i style={{ width: `${share}%` }} />
+                      </span>
+                      <small>
+                        <span className="unseen">, solves </span>
+                        {Math.round(share)}%
+                      </small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
 
-      <p className={styles.soft}>
-        In its answer, small digits mark cells the network is unsure about, and a red background
-        marks cells that break a rule. A separate rule check, not the network, confirms the answer.
-        Method:{' '}
-        <a href="https://arxiv.org/abs/2510.04871">
-          Less is More: Recursive Reasoning with Tiny Networks
-        </a>
-        .
-      </p>
+      <details className={styles.about}>
+        <summary>What kind of network is this?</summary>
+        <p>
+          An early version, trained for 25 minutes on an ordinary processor. It follows the paper{' '}
+          <a href="https://arxiv.org/abs/2510.04871">
+            Less is More: Recursive Reasoning with Tiny Networks
+          </a>
+          : a very small network that reads its own last answer and improves it. A separate rule
+          check, not the network, decides whether the answer is right. Everything runs in your
+          browser.
+        </p>
+      </details>
+      <OtherRooms current="#solver" />
     </main>
   );
 }
 
+const AnswerKey = () => (
+  <p className="key">
+    <span>
+      <i />
+      its answer
+    </span>
+    <span>
+      <i className={styles.brokenKey} />
+      breaks a rule
+    </span>
+    <span>Several digits: it is not sure, and the largest is its favorite.</span>
+  </p>
+);
+
+const NotesKey = () => (
+  <dl className={styles.notesKey}>
+    <dt className={styles.known}>5</dt>
+    <dd>possible, and it knows</dd>
+    <dt className={styles.wrong}>5</dt>
+    <dd>ruled out by a clue, but it missed that</dd>
+    <dt className={styles.dropped}>5</dt>
+    <dd>the clues allow it, but it has dropped it</dd>
+  </dl>
+);
+
 const percent = (share: number) => `${Math.round(100 * share)}%`;
 
-function MarksLegend({ right, total }: { right: number; total: number }) {
+function AboutNotes({ right, total }: { right: number; total: number }) {
   return (
-    <section aria-label="Its pencil marks" className={styles.steps}>
+    <section aria-label="Its notes" className={styles.about}>
       <p>
-        The digits the network still counts as possible in each cell, read from the numbers inside
-        it. Nobody told it to keep track of them.
+        The digits it still counts as possible in each cell, read from the numbers inside it. Nobody
+        told it to keep notes.
       </p>
-      <dl className={styles.legend}>
-        <dt className={styles.known}>5</dt>
-        <dd>Possible, and the network knows</dd>
-        <dt className={styles.wrong}>5</dt>
-        <dd>Ruled out by a clue, but the network missed it</dd>
-        <dt className={styles.dropped}>5</dt>
-        <dd>Allowed by the clues, but the network has dropped it</dd>
-      </dl>
+      <NotesKey />
       <p>
         On this board, {right} of {total} digits match the clues.
       </p>
-      <p className={styles.soft}>
-        Tested on {testPuzzles} new puzzles, this reading tells a possible digit from an impossible
-        one {percent(toldApart)} of the time. Guessing gets 50%. Before the network was trained, the
-        same kind of reading got {percent(toldApartBeforeTraining)}.
-      </p>
+      <details>
+        <summary>How can anyone read that?</summary>
+        <p>
+          A simple formula turns its inner numbers into notes. Tested on {testPuzzles} new puzzles,
+          it tells a possible digit from an impossible one {percent(toldApart)} of the time.
+          Guessing gets 50%. Before the network was trained, the same kind of formula got{' '}
+          {percent(toldApartBeforeTraining)}.
+        </p>
+      </details>
     </section>
   );
 }

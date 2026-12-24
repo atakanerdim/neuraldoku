@@ -3,6 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 /** The visitor asked their device for less motion. What would move is then simply there. */
 export const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Scrolls to the top of what is about to happen, unless it is well in view already. */
+export function bringUp(element: HTMLElement | null) {
+  if (!element) return;
+  const { top } = element.getBoundingClientRect();
+  if (top >= 0 && top < window.innerHeight / 4) return;
+  element.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
+}
+
 /** Calls `frame` with the seconds since the last one while `active`; it returns false to stop. */
 export function useFrames(active: boolean, frame: (seconds: number) => boolean | void) {
   const latest = useRef(frame);

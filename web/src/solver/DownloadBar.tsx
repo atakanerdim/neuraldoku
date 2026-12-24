@@ -1,4 +1,4 @@
-import styles from './Solver.module.css';
+import styles from './DownloadBar.module.css';
 
 /** `percent`: null hides the bar; nothing is being downloaded then. */
 export function DownloadBar({ percent }: { percent: number | null }) {
