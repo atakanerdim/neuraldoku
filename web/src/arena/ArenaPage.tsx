@@ -62,7 +62,7 @@ export default function ArenaPage({ played }: Props) {
           {own
             ? 'You have just solved this puzzle. Now see how others do it: '
             : 'There is more than one way to solve a sudoku. Here the same puzzle goes to '}
-          brute force, human logic and a neural network.
+          brute force, human logic and Doku’s neural network.
         </p>
       </header>
 

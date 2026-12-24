@@ -20,6 +20,7 @@ export default function ModelsPage({ store }: { store: GameStore }) {
 }
 
 function Room({ games, example, failed }: LabGames) {
+  const { them } = example ? EXAMPLE : YOU;
   return (
     <>
       {failed && (
@@ -36,8 +37,9 @@ function Room({ games, example, failed }: LabGames) {
       <header className={styles.lead}>
         <h1>Four opinions about you</h1>
         <p>
-          Doku is not the only way to size up a player. Four models watch the same moves, and each
-          comes to a conclusion of its own.
+          The half of Doku that studies you is not of one mind. It has three advisers, Scout,
+          Detective and Goldfish, and each draws its own conclusions from the same moves. Sleeper
+          never looks at a move, so whoever knows {them} should beat it.
         </p>
       </header>
       {games && (

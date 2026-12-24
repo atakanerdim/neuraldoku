@@ -1,9 +1,9 @@
 /* `--mind` is for lines, on white by day and on berry by night; it was checked for color blindness.
    `--face`, `--chin` and `--range` are for areas and stay the same. */
 .elo {
-  --mind: light-dark(#d9652a, #f58a4b);
-  --face: #ffb27a;
-  --chin: #e8874b;
+  --mind: light-dark(#5f7d00, #b5d04a);
+  --face: #c5dd6f;
+  --chin: #86a52e;
   --range: var(--face);
 }
 
@@ -28,10 +28,42 @@
   --range: var(--face);
 }
 
+/* A little smaller than its place, so that what it wears fits in, too. */
 .face {
-  display: block;
+  display: grid;
+  padding: 13% 9% 0 3%;
 }
 
 .face svg {
+  grid-area: 1 / 1;
   width: 100%;
+}
+
+.wears {
+  overflow: visible;
+  fill: color-mix(in srgb, var(--chin) 78%, var(--dark));
+  forced-color-adjust: none;
+}
+
+.band {
+  fill: var(--face);
+}
+
+.lens {
+  fill: rgb(255 255 255 / 25%);
+  stroke: var(--dark);
+  stroke-width: 15;
+}
+
+.handle {
+  fill: none;
+  stroke: var(--dark);
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+
+.trim {
+  fill: #fff;
+  stroke: color-mix(in srgb, var(--chin) 78%, var(--dark));
+  stroke-width: 7;
 }

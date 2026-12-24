@@ -37,8 +37,9 @@ function Room({ games, example, failed }: LabGames) {
       <header className={styles.lead}>
         <h1>Train your own rookie</h1>
         <p>
-          Doku started like this too: knowing nothing about {them}. This small network studies{' '}
-          {their} moves, and then it takes an exam on some it has never seen.
+          Doku’s advisers came with the game. This small network is your own: it starts out knowing
+          nothing about {them}, studies {their} moves, and then takes an exam on some it has never
+          seen.
         </p>
       </header>
       {moves && (

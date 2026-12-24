@@ -189,8 +189,8 @@ export function End({ record, state, past, store, children }: Props) {
         <section className={`${styles.section} ${styles.network}`}>
           <h2>Could it have solved this one?</h2>
           <p>
-            Doku also has a small neural network that solves sudoku by itself. Give it the board you
-            have just finished, and watch what it thinks about every cell.
+            One half of Doku studies you. The half that solves sudoku is a neural network: give it
+            the board you have just finished, and watch what it thinks about every cell.
           </p>
           <a href="#solver" className="button">
             Watch it solve this board

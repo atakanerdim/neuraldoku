@@ -129,8 +129,9 @@ export default function SolverPage({ finished }: Props) {
       <header className={lab.lead}>
         <h1>Now it is Doku’s turn</h1>
         <p>
-          Nobody told this neural network the rules of sudoku; it learned from solved examples. It
-          fills every cell at once and then goes over its answer, up to {MAX_STEPS} times.
+          The half of Doku that solves sudoku is a neural network. Nobody told it the rules; it
+          learned from solved puzzles. It fills every cell at once and then goes over its answer, up
+          to {MAX_STEPS} times.
         </p>
       </header>
 

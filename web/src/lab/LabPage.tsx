@@ -27,9 +27,10 @@ function Room({ games, example, failed }: LabGames) {
     <header className={styles.lead}>
       <h1>Inside Doku’s head</h1>
       <p>
-        Every spot on this map is a player someone could be. The deeper it lies, the better that
-        player explains {example ? 'the' : 'your'} moves. Doku cannot see the map. It feels its way
-        down, one step after every move.
+        Doku has two halves: one studies you, the other solves sudoku. This is how the first one
+        sees you. Every spot on the map is a player someone could be: the deeper, the better it
+        explains {example ? 'the' : 'your'} moves. Doku feels its way down, one step after every
+        move.
       </p>
     </header>
   );

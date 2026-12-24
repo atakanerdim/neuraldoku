@@ -116,12 +116,13 @@ test('the lab leads to its other rooms', async () => {
     'aria-current',
     'page',
   );
-  expect(rooms.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-    '#lab',
-    '#models',
-    '#training',
-    '#solver',
-    '#break',
-    '#arena',
-  ]);
+  // On a small screen, the rooms of the other half are behind a tab, which opens the first one.
+  const tab = rooms.getByRole('link', { name: 'Solves sudoku' });
+  expect(tab).toHaveAttribute('href', '#solver');
+  expect(
+    rooms
+      .getAllByRole('link')
+      .filter((link) => link !== tab)
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['#lab', '#models', '#training', '#solver', '#break', '#arena']);
 });

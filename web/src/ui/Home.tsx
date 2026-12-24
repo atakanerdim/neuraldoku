@@ -178,8 +178,9 @@ export function Home(props: Props) {
         <div>
           <h2>It solves sudoku, too</h2>
           <p>
-            A small neural network looks at a board and fills it in, a little surer with every look.
-            Watch it think, or make a puzzle that it gets wrong.
+            One half of Doku studies you. The other is a neural network that looks at a board and
+            fills it in, a little surer with every look. Watch it think, or make a puzzle that it
+            gets wrong.
           </p>
           <div className="actions">
             <a href="#solver" className="button">
