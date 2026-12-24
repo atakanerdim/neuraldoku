@@ -49,8 +49,9 @@ export default function SolverPage({ finished }: Props) {
   const givens = useMemo(() => parseGrid(puzzle), [puzzle]);
   const { phase, thoughts, minds } = state;
   const count = thoughts.length;
-  // Frames have their own pace: a fast network does not rush them, a slow one makes them wait.
-  const waiting = playing && shown < count;
+  // Frames have their own pace: a fast network does not rush them, a slow one makes them wait. The
+  // first guess comes up even if the visitor pressed Pause while the network was getting ready.
+  const waiting = (playing || shown === 0) && shown < count;
   useEffect(() => {
     if (!waiting) return;
     const timer = setTimeout(() => {
@@ -96,7 +97,7 @@ export default function SolverPage({ finished }: Props) {
   const [mood, words] = ((): [Mood, string] => {
     if (phase === 'error')
       return ['sore', 'My network could not be opened. Check your connection and try again.'];
-    if (phase === 'loading') return ['hmm', 'Getting my network ready.'];
+    if (phase === 'loading' || (shown === 0 && !idle)) return ['hmm', 'Getting my network ready.'];
     if (idle)
       return [
         'smug',
