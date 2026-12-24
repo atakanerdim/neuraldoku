@@ -961,6 +961,7 @@ def test_difficulty_numbers_match_the_report() -> None:
 
 def test_version_numbers_match_the_report() -> None:
     sets = load("solver-versions.json")["sets"]
+    drawn_again = load("solver-version-draws.json")["sets"]
 
     def solved(name: str, way: str, steps: int) -> str:
         assert sets[name]["puzzles"] == 100
@@ -1015,11 +1016,37 @@ def test_version_numbers_match_the_report() -> None:
         assert phrase in text, phrase
 
     versions, one, longer = (
-        solved("expert", way, steps)
+        # A single draw of versions can be lucky, so the summaries give the mean of ten.
+        f"about {drawn_again['expert']['mean'][way]:.0f}"
+        if (way, steps) == ("versions", 128)
+        else solved("expert", way, steps)
         for way, steps in (("versions", 128), ("versions", 16), ("longer", 128))
     )
     assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in text
     assert f"about that one solves {longer}." in text
+
+
+def test_draws_of_versions_match_the_report() -> None:
+    sets = load("solver-version-draws.json")["sets"]
+    rows = []
+    for name, label in PUZZLE_SETS.items():
+        cells = []
+        for way in ("new drafts", "versions"):
+            draws = sets[name]["solved_by_draw"][way]
+            assert len(draws) == 10
+            low, high = min(draws), max(draws)
+            cells += [f"{sum(draws) / 10:.1f}", f"{low} to {high}" if low < high else f"{low}"]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+        if name != "easy":
+            by_way = sets[name]["solved_by_draw"]
+            assert min(by_way["versions"]) > max(by_way["new drafts"])
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(rows) in text
+    expert = sets["expert"]["solved_by_draw"]["versions"]
+    solved = f"solved {min(expert)} to {max(expert)}"
+    text = " ".join(text.split())
+    assert f"{solved}, {sum(expert) / 10:.1f} on average" in text
+    assert f"{solved} of them, {sum(expert) / 10:.1f} on average" in text
 
 
 def test_probe_numbers_match_the_report() -> None:
