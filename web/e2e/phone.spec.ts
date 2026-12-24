@@ -38,12 +38,12 @@ async function readHint(page: Page, look?: () => Promise<void>) {
   const place = panel.getByRole('button', { name: /^Place/ });
   while (!(await place.isVisible())) {
     await expect(panel).toBeInViewport({ ratio: 0.99 });
-    expect(await hidden()).toBeLessThan(1);
+    expect(await hidden(), (await panel.textContent())!).toBeLessThan(1);
     expect(await outside(page)).toEqual([]);
     await look?.();
     await next.click();
   }
-  expect(await hidden()).toBeLessThan(1);
+  expect(await hidden(), (await panel.textContent())!).toBeLessThan(1);
   await look?.();
   await place.click();
 }

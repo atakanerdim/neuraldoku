@@ -25,8 +25,9 @@ function uncover(hint: HTMLElement, cells: string) {
   const { top, left } = hint.getBoundingClientRect();
   const highest = Math.min(...boxes.map((box) => box.top));
   const covered = Math.max(...boxes.filter((b) => b.right > left).map((b) => b.bottom)) - top;
-  if (highest < 0) window.scrollBy(0, highest);
-  else if (covered > 0) window.scrollBy(0, Math.min(covered, highest));
+  const missing = highest < 0 ? highest : Math.max(0, Math.min(covered, highest));
+  // Not with `scrollBy`: Firefox may take that back where the page was too short before the hint.
+  if (missing) window.scrollTo(0, window.scrollY + missing);
 }
 
 /** Reveals a hint one stage at a time, so the player can stop and go on alone. */
