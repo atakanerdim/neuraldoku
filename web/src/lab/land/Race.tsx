@@ -372,8 +372,8 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
             <a href="#models">Two others</a> have a say, too. In the game, Scout has more numbers
             than a map can show: a rating for each of ten techniques, and one they share. Its place
             on the map above is their average, weighted by how often each technique came up. Its
-            steps are 0.4 times the surprise at first and shrink to 0.02 times as the moves add up,
-            so it need not stand exactly at the flag.
+            steps are 0.4 times the surprise at first and shrink as the moves add up, so it need not
+            stand exactly at the flag.
           </p>
         </details>
       </div>

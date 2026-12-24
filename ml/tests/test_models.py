@@ -123,24 +123,6 @@ def test_elo_moves_more_on_surprises_and_ranks_techniques() -> None:
     assert model.difficulty["easy"] < model.difficulty["hard"]
 
 
-def test_a_smallest_step_keeps_elo_learning_about_the_player_only() -> None:
-    model = Elo()
-    model.smallest_step = 0.02
-    assert model.player_step_size(0) == model.step
-    assert model.player_step_size(10_000) == 0.02
-    # The difficulty of a technique comes from everyone, and settles as before.
-    assert model.step_size(10_000) < 0.001
-
-    def chance_after_a_turn(model: Elo) -> float:
-        tracker = model.start_player()
-        question = Question("t")
-        for move in range(3000):
-            tracker.observe(Attempt(question, move % 2 == 0 or move >= 2000))
-        return tracker.predict(question)
-
-    assert chance_after_a_turn(model) > chance_after_a_turn(Elo()) + 0.05
-
-
 @pytest.mark.parametrize(
     ("world", "expected"),
     [("markov", "Markov chain"), ("bkt", "Hidden Markov (BKT)"), ("elo", "Elo")],

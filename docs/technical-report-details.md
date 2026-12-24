@@ -342,20 +342,19 @@ that the formula helps:
 
 ### Does the game keep learning after many games?
 
-Elo's steps shrink with every move, and at the time of this study they never stopped shrinking. That suits a player who stays the same. But
+Elo's steps shrink with every move and never stop shrinking. That suits a player who stays the same. But
 people get better, or come back rusty. So simulated players played 80 games and changed at once in all
 techniques after 2,000 moves, about 40 games, by as much as players typically differ from each other.
 
-**The game followed such a change slowly.** The vote was measured with the parameters the game starts from.
-When a player got better, it was 11.5 points off on advanced moves in the next 1,000 moves, up from
-7.4 before, and still 7.4 in the 1,000 after that. With the smallest step that the game now has, it is 8.6 points off
-in the first 1,000.
+**The game follows such a change slowly.** The vote was measured with the parameters the game starts from.
+When a player gets better, it is 11.5 points off on advanced moves in the next 1,000 moves, up from
+7.4 before, and still 7.4 in the 1,000 after that.
 
 Several remedies were tried. Elo's steps can stop shrinking at a *smallest step*. Its count of moves,
 which shrinks the steps, can *fade*. The weights of the vote can *recover* toward their start. The short
 formula can join as a fourth member. Or Elo *notices* when the surprises of the last 100 or 300 moves
 lean one way by more than 3 or 4 standard deviations, and then takes larger steps again. Each was
-compared with the vote the game had then, first by its error in the 1,000 moves after the change:
+compared with the vote of today, first by its error in the 1,000 moves after the change:
 
 | Remedy | Round | Error, better players | Error, rusty players | Cost for steady players, log loss (95% interval) | Cheap enough for all |
 |---|---|---|---|---|---|
@@ -381,7 +380,7 @@ sudden change 0.001 per move, Markov, BKT, mixed and slowly learning players inc
 measured again on new players, has to cut the error for better players by a third. The second round, with
 the same rule, was planned after seeing the first.
 
-- **No remedy passes.** The remedies that cut the error by a third are too
+- **No remedy passes, so the game stays as it is.** The remedies that cut the error by a third are too
   restless about players who do not change. That is a real trade-off: the same surprise can be a
   change or bad luck.
 - **A smallest step of 0.02 comes close.** On new players it cut the error by 25% for better players and
@@ -390,7 +389,7 @@ the same rule, was planned after seeing the first.
   nothing. The bar of a third was a guess, not a measured need.
 - **In the game's own loop the same step does harm.** The last part of the rule: for no kind of player may
   the picks land clearly further from the target, by more than half a point. For players who improve little
-  by little they land 1.1 points further. The change in games 21 to 30, in points:
+  by little they land 1.1 points further: 10.0 points off, more than the 9.5 without any model. The change in games 21 to 30, in points:
 
   | Players | Off target, change (95% interval) | Error, named technique, change (95% interval) |
   |---|---|---|
@@ -402,8 +401,6 @@ the same rule, was planned after seeing the first.
   success there also raises the ability that all techniques share. With steps that stop shrinking, it
   goes on rising, and the model expects too much of them with rare techniques. After a change in all
   techniques at once, the same effect is what helps. So the remedy suits one kind of change and not the other.
-- **The game uses the smallest step of 0.02 all the same**, since December 2026. That is a choice made with
-  both results known, in favor of noticing a sudden change, and not a passed test.
 - **The weights of the vote are not the problem.** Letting them recover helps better players a little and
   rusty ones not at all.
 - How often and how much real players change is not known. Records over some weeks can show it.

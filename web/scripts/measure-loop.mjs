@@ -22,18 +22,18 @@ const TRIALS = [
   { kind: 'steady', picker: 'nothing' },
   { kind: 'steady', picker: 'closest' },
   { kind: 'steady', picker: 'elo' },
-  { kind: 'steady', picker: 'endless-shrinking' },
+  { kind: 'steady', picker: 'smallest-step' },
   { kind: 'steady', picker: 'game' },
   { kind: 'steady', picker: 'informed' },
   { kind: 'learning', picker: 'nothing' },
   { kind: 'learning', picker: 'closest' },
   { kind: 'learning', picker: 'elo' },
-  { kind: 'learning', picker: 'endless-shrinking' },
+  { kind: 'learning', picker: 'smallest-step' },
   { kind: 'learning', picker: 'game' },
   { kind: 'all-or-nothing', picker: 'nothing' },
   { kind: 'all-or-nothing', picker: 'closest' },
   { kind: 'all-or-nothing', picker: 'elo' },
-  { kind: 'all-or-nothing', picker: 'endless-shrinking' },
+  { kind: 'all-or-nothing', picker: 'smallest-step' },
   { kind: 'all-or-nothing', picker: 'game' },
 ].map((trial) => ({ ...trial, ...SETTINGS }));
 
@@ -84,7 +84,7 @@ if (isMainThread) {
       groups: loop.summarize(played[i], trial),
     })),
     voteAgainstElo: compared('closest', 'elo'),
-    smallestStepAgainstNone: compared('closest', 'endless-shrinking'),
+    smallestStepAgainstToday: compared('smallest-step', 'closest'),
   };
   writeFileSync(OUTPUT, await format(JSON.stringify(report), { parser: 'json', printWidth: 100 }));
 } else {

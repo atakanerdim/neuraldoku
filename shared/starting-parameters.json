@@ -147,7 +147,6 @@
  "elo": {
   "step": 0.4,
   "decay": 0.05,
-  "smallestStep": 0.02,
   "usualDifficulty": 0,
   "difficulty": {
    "hidden-single": -2.1972245773362196,

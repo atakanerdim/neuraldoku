@@ -36,8 +36,7 @@ It enters the game only if, on players of another seed,
    clearly further from the target than today's by more than half a point.
 
 No remedy passed. The closest one, a smallest step of 0.02, was also tried in the loop, and failed
-there too: the picks for players who improve little by little land further from the target. The game
-uses it all the same, by choice. "Today" in this file is the game before that.
+there too: the picks for players who improve little by little land further from the target.
 """
 
 import argparse
@@ -178,7 +177,6 @@ def elo_of_the_game(remedy: Remedy) -> Elo:
 
 
 def copy_settings(source: Elo, target: Elo) -> None:
-    """All but the smallest step: that is one of the remedies."""
     target.step, target.decay = source.step, source.decay
     target.difficulty, target.usual_difficulty = source.difficulty, source.usual_difficulty
 
