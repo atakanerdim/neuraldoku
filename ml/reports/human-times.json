@@ -5,8 +5,8 @@
   "stamp": {
     "tool": "sudoku_ml.human_times",
     "version": "0.0.0",
-    "source_md5": "e500b492338bfde90087b2f03d88c8c5",
-    "engine_md5": "309358ddd101a32e2b3225958cd3a590",
+    "source_md5": "55c4f1481e29660c2ee734ba7fbee6a0",
+    "engine_md5": "c8e297c02ac6a0fc5bc442696a380f13",
     "data_md5": "e1854673b4211c358a4df9f78b1db5f8",
     "python": "3.13.18",
     "numpy": "2.5.5",
@@ -139,14 +139,20 @@
     },
     {
       "group": "medium",
-      "puzzles": 4,
+      "puzzles": 10,
       "seconds_quartiles": [
-        721.25,
-        836.0,
-        1042.75
+        595.5,
+        677.0,
+        870.0
       ],
-      "with_completion_rate": 1,
-      "median_completion_rate": 0.28889614098066413
+      "with_completion_rate": 3,
+      "median_completion_rate": 0.311100339311682,
+      "longer_than": {
+        "group": "easy-plus",
+        "value": 0.7908759124087591,
+        "low": 0.6773357664233577,
+        "high": 0.8890510948905109
+      }
     },
     {
       "group": "hard",
@@ -164,19 +170,19 @@
     },
     {
       "group": "no level",
-      "puzzles": 134,
+      "puzzles": 128,
       "seconds_quartiles": [
-        465.25,
+        451.5,
         638.5,
-        833.75
+        835.5
       ],
-      "with_completion_rate": 23,
+      "with_completion_rate": 21,
       "median_completion_rate": 0.33961742269842193,
       "longer_than": {
-        "group": "easy-plus",
-        "value": 0.6430983767294912,
-        "low": 0.5764510022878309,
-        "high": 0.7114112376075824
+        "group": "medium",
+        "value": 0.391015625,
+        "low": 0.253125,
+        "high": 0.535546875
       }
     }
   ],
@@ -302,16 +308,16 @@
       }
     },
     {
-      "score": "number of advanced moves",
+      "score": "how often no single is left",
       "mean_seconds": {
-        "value": 0.2508807577932351,
-        "low": 0.20812211653399063,
-        "high": 0.2931000002308973
+        "value": 0.25074654582925016,
+        "low": 0.20807056623817258,
+        "high": 0.2929374276766039
       },
       "relative_time": {
-        "value": 0.3031284003666719,
+        "value": 0.30290111951375787,
         "low": 0.21188148116500832,
-        "high": 0.37621990368176267
+        "high": 0.37595716131101664
       }
     },
     {
@@ -421,16 +427,16 @@
       }
     },
     {
-      "score": "number of advanced moves",
+      "score": "how often no single is left",
       "mean_seconds": {
-        "value": 0.34240573518745143,
-        "low": 0.14901573965748155,
-        "high": 0.5085614586119396
+        "value": 0.2812484248747191,
+        "low": 0.07810369837319084,
+        "high": 0.44454249879705277
       },
       "relative_time": {
-        "value": 0.4673425840955336,
-        "low": -0.07311963815668204,
-        "high": 0.820149808399301
+        "value": 0.20935894733965593,
+        "low": -0.2515486781946288,
+        "high": 0.6303789858875257
       }
     },
     {
@@ -574,16 +580,16 @@
       "level": "medium",
       "puzzles": 100,
       "median_moves": {
-        "box single": 45.5,
-        "line single": 4.0,
+        "box single": 47.0,
+        "line single": 5.0,
         "naked single": 1.0,
-        "advanced": 3.0
+        "advanced": 2.0
       },
       "share_needing_only_box_singles": 0.0,
       "predicted_seconds_quartiles": [
-        956.0732326842317,
-        1081.0039427777647,
-        1193.3323998306344
+        794.6576577626199,
+        936.8195455920417,
+        1027.2321440298308
       ]
     },
     {
@@ -597,25 +603,25 @@
       },
       "share_needing_only_box_singles": 0.0,
       "predicted_seconds_quartiles": [
-        1222.3851367786544,
-        1361.1216299250673,
-        1450.511868061245
+        1171.3943299686325,
+        1368.0617204120967,
+        1444.1939690723907
       ]
     },
     {
       "level": "expert",
       "puzzles": 100,
       "median_moves": {
-        "box single": 40.0,
+        "box single": 43.0,
         "line single": 4.0,
-        "naked single": 1.0,
-        "advanced": 8.0
+        "naked single": 2.0,
+        "advanced": 7.0
       },
       "share_needing_only_box_singles": 0.0,
       "predicted_seconds_quartiles": [
-        1766.7364624801112,
-        1844.5132629401915,
-        1890.0638383016048
+        1640.861359515855,
+        1748.449379505566,
+        1937.719721250589
       ]
     }
   ]

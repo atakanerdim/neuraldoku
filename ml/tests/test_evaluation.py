@@ -67,7 +67,7 @@ def test_calibration_error_catches_overconfidence() -> None:
 @pytest.mark.parametrize("world", WORLDS.values(), ids=WORLDS)
 def test_true_probabilities_reach_their_own_entropy(world) -> None:  # type: ignore[no-untyped-def]
     """Positive control: the expected loss of the true probabilities is their entropy."""
-    players = simulate(world, players=200, games=2, seed=3)
+    players = simulate(world, players=800, games=2, seed=3)
     result = score([p.true_chances for p in players], [p.history for p in players])
     chances = [chance for p in players for chance in p.true_chances]
     entropy = sum(-c * math.log(c) - (1 - c) * math.log(1 - c) for c in chances) / len(chances)

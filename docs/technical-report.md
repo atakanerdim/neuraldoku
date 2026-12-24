@@ -25,8 +25,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   told to. A simple formula reads them from its inner state; from an untrained network it reads
   nothing.
 - When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
-  versions solve 93 of 100 Expert puzzles; one solves 33, and thinking eight times as long about that
-  one solves 34.
+  versions solve 94 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
+  one solves 27.
 
 ## 1. The question
 
@@ -123,9 +123,9 @@ true probability of every outcome, and so the lowest log loss any model could re
 
 They play whole puzzles of the game, ten each, with every level equally often. The engine gives the
 technique of every move for someone who always places the easiest next digit. So the players meet the
-techniques in the proportions of real games: 91.5% hidden singles, 1.9%
-naked singles, and 6.6% moves that need one of seven harder techniques. Hidden triples do not occur at all, because
-in these puzzles the engine always finds something easier first. With each technique a new player is
+techniques in the proportions of real games: 91.8% hidden singles, 2.5% naked singles, and 5.7% moves
+that need one of eight harder techniques. The rarest are hidden triples and swordfish, with fewer
+than one move in 1,000 each. With each technique a new player is
 as good as the game expects a new player to be. Those chances were picked by hand.
 
 Because hidden singles decide most of the log loss, the reports also give it for the advanced moves
@@ -145,34 +145,34 @@ Log loss with 300 players. Bold marks the best model in each column.
 
 | Model | Markov players | BKT players | Elo players |
 |---|---|---|---|
-| Technique average (baseline) | 0.222 | 0.227 | 0.424 |
-| Markov chain | **0.208** | 0.220 | 0.414 |
-| Hidden Markov (BKT) | 0.220 | **0.214** | 0.385 |
-| Elo | 0.223 | 0.221 | 0.360 |
-| DKT (GRU) | 0.212 | 0.219 | **0.359** |
-| True probability (unreachable limit) | 0.208 | 0.205 | 0.352 |
+| Technique average (baseline) | 0.220 | 0.224 | 0.441 |
+| Markov chain | **0.207** | 0.217 | 0.430 |
+| Hidden Markov (BKT) | 0.219 | **0.213** | 0.403 |
+| Elo | 0.221 | 0.218 | **0.379** |
+| DKT (GRU) | 0.210 | 0.217 | 0.379 |
+| True probability (unreachable limit) | 0.207 | 0.204 | 0.371 |
 
 The same on the advanced moves alone:
 
 | Model | Markov players | BKT players | Elo players |
 |---|---|---|---|
-| Technique average (baseline) | 0.561 | 0.527 | 0.638 |
-| Markov chain | **0.500** | 0.433 | 0.624 |
-| Hidden Markov (BKT) | 0.534 | **0.396** | 0.603 |
-| Elo | 0.542 | 0.430 | **0.569** |
-| DKT (GRU) | 0.534 | 0.445 | 0.577 |
-| True probability (unreachable limit) | 0.498 | 0.283 | 0.534 |
+| Technique average (baseline) | 0.551 | 0.531 | 0.642 |
+| Markov chain | **0.498** | 0.444 | 0.628 |
+| Hidden Markov (BKT) | 0.526 | **0.409** | 0.610 |
+| Elo | 0.536 | 0.435 | **0.575** |
+| DKT (GRU) | 0.534 | 0.452 | 0.580 |
+| True probability (unreachable limit) | 0.497 | 0.285 | 0.543 |
 
 Log loss on all moves with 30 players:
 
 | Model | Markov players | BKT players | Elo players |
 |---|---|---|---|
-| Technique average (baseline) | 0.212 | 0.219 | 0.442 |
-| Markov chain | **0.200** | 0.211 | 0.432 |
-| Hidden Markov (BKT) | 0.211 | **0.206** | 0.400 |
-| Elo | 0.213 | 0.211 | **0.368** |
-| DKT (GRU) | 0.205 | 0.217 | 0.418 |
-| True probability (unreachable limit) | 0.199 | 0.195 | 0.360 |
+| Technique average (baseline) | 0.211 | 0.221 | 0.424 |
+| Markov chain | **0.199** | 0.216 | 0.419 |
+| Hidden Markov (BKT) | 0.210 | **0.213** | 0.401 |
+| Elo | 0.213 | 0.216 | **0.379** |
+| DKT (GRU) | 0.203 | 0.223 | 0.412 |
+| True probability (unreachable limit) | 0.199 | 0.203 | 0.371 |
 
 ![Log loss saved against the baseline, with 95% intervals, for 300 players](images/model-comparison.png)
 
@@ -185,7 +185,7 @@ What the tables show:
    behind Elo on Elo players. Without a built-in assumption, a model needs more data.
 3. **In real proportions, all gaps are small.** A player gets most hidden singles right, whatever
    the model says, and they are nine in ten moves. On Markov and BKT players the best model saves
-   0.013 of about 0.22 on all moves, but 0.061 and 0.131 on the advanced ones.
+   0.014 and 0.011 of about 0.22 on all moves, but 0.054 and 0.122 on the advanced ones.
 4. **The Markov chain practically reaches the limit on its own players; BKT does not on its own.** The
    limit for BKT players uses the hidden state, whether the player knows the technique. A
    model that sees only outcomes cannot know it for sure, so part of that gap cannot be closed.
@@ -199,31 +199,31 @@ In how many of 100 simulated studies the right model won clearly (section 3):
 
 | Players | Games each | Markov players | BKT players | Elo players |
 |---|---|---|---|---|
-| 5 | 1 | 9 | 1 | 18 |
-| 10 | 1 | 16 | 0 | 41 |
-| 20 | 1 | 27 | 0 | 73 |
-| 40 | 1 | 57 | 2 | 95 |
-| 80 | 1 | 98 | 20 | 100 |
-| 5 | 3 | 20 | 0 | 49 |
-| 10 | 3 | 51 | 0 | 80 |
-| 20 | 3 | 90 | 0 | 97 |
+| 5 | 1 | 12 | 1 | 27 |
+| 10 | 1 | 14 | 0 | 39 |
+| 20 | 1 | 27 | 1 | 74 |
+| 40 | 1 | 56 | 2 | 96 |
+| 80 | 1 | 92 | 16 | 100 |
+| 5 | 3 | 33 | 0 | 55 |
+| 10 | 3 | 50 | 0 | 85 |
+| 20 | 3 | 87 | 1 | 98 |
 | 40 | 3 | 100 | 18 | 100 |
-| 80 | 3 | 100 | 85 | 100 |
-| 5 | 10 | 85 | 0 | 82 |
-| 10 | 10 | 99 | 2 | 100 |
-| 20 | 10 | 100 | 40 | 100 |
-| 40 | 10 | 100 | 93 | 100 |
+| 80 | 3 | 100 | 66 | 100 |
+| 5 | 10 | 74 | 0 | 83 |
+| 10 | 10 | 98 | 2 | 100 |
+| 20 | 10 | 100 | 17 | 100 |
+| 40 | 10 | 100 | 87 | 100 |
 | 80 | 10 | 100 | 100 | 100 |
 
 - **Games count about as much as people.** With one game each, even 80 people reveal the BKT rule in
-  only 20 of 100 studies. With ten games each, 40 people are enough for all three rules.
+  only 16 of 100 studies. With ten games each, 40 people are usually enough for all three rules.
 - **Ten people with ten games each settle two of the three cases.** The Markov and the Elo rule then
   show almost every time. The BKT rule nearly always stays hidden, probably because it matters most
   on advanced moves, which are rare.
 - **A clear answer from five people can be wrong.** On BKT players with ten games each, another model
-  won clearly in 10 of 100 such studies. With so little to learn from, a simpler model can really
+  won clearly in 11 of 100 such studies. With so little to learn from, a simpler model can really
   predict better, and intervals over five people are not reliable. From 20 people on, a wrong model
-  won clearly in at most 2 of 100.
+  won clearly in at most 4 of 100.
 
 ### Does it help to let the models vote?
 
@@ -234,33 +234,34 @@ right about them. Log loss on all moves:
 
 | Players | Markov chain | Hidden Markov (BKT) | Elo | Plain average | Weighted vote | Vote minus Elo (95% interval) |
 |---|---|---|---|---|---|---|
-| Markov | 0.208 | 0.220 | 0.223 | 0.213 | 0.212 | −0.0103 (−0.0111 to −0.0095) |
-| BKT | 0.220 | 0.214 | 0.221 | 0.216 | 0.217 | −0.0037 (−0.0043 to −0.0032) |
-| Elo | 0.414 | 0.385 | 0.360 | 0.373 | 0.360 | +0.0002 (+0.0001 to +0.0002) |
-| Mixed | 0.300 | 0.286 | 0.278 | 0.279 | 0.276 | −0.0022 (−0.0028 to −0.0017) |
-| Learning | 0.127 | 0.115 | 0.111 | 0.111 | 0.111 | −0.0001 (−0.0003 to +0.0000) |
+| Markov | 0.207 | 0.219 | 0.221 | 0.211 | 0.210 | −0.0108 (−0.0116 to −0.0099) |
+| BKT | 0.217 | 0.213 | 0.218 | 0.214 | 0.215 | −0.0029 (−0.0033 to −0.0025) |
+| Elo | 0.430 | 0.403 | 0.379 | 0.391 | 0.379 | +0.0001 (+0.0001 to +0.0002) |
+| Mixed | 0.282 | 0.274 | 0.266 | 0.266 | 0.263 | −0.0027 (−0.0034 to −0.0021) |
+| Learning | 0.129 | 0.119 | 0.114 | 0.113 | 0.114 | −0.0001 (−0.0002 to +0.0000) |
 
 The same on the advanced moves alone:
 
 | Players | Markov chain | Hidden Markov (BKT) | Elo | Plain average | Weighted vote | Vote minus Elo (95% interval) |
 |---|---|---|---|---|---|---|
-| Markov | 0.500 | 0.534 | 0.542 | 0.514 | 0.510 | −0.0316 (−0.0363 to −0.0271) |
-| BKT | 0.433 | 0.396 | 0.430 | 0.406 | 0.409 | −0.0214 (−0.0261 to −0.0170) |
-| Elo | 0.624 | 0.603 | 0.569 | 0.590 | 0.570 | +0.0006 (−0.0000 to +0.0013) |
-| Mixed | 0.531 | 0.520 | 0.512 | 0.509 | 0.503 | −0.0087 (−0.0113 to −0.0063) |
-| Learning | 0.613 | 0.592 | 0.582 | 0.584 | 0.579 | −0.0028 (−0.0049 to −0.0006) |
+| Markov | 0.498 | 0.526 | 0.536 | 0.510 | 0.505 | −0.0314 (−0.0361 to −0.0268) |
+| BKT | 0.444 | 0.409 | 0.435 | 0.416 | 0.418 | −0.0172 (−0.0213 to −0.0136) |
+| Elo | 0.628 | 0.610 | 0.575 | 0.596 | 0.576 | +0.0012 (+0.0006 to +0.0018) |
+| Mixed | 0.533 | 0.533 | 0.528 | 0.521 | 0.516 | −0.0117 (−0.0152 to −0.0084) |
+| Learning | 0.620 | 0.602 | 0.592 | 0.593 | 0.591 | −0.0013 (−0.0032 to +0.0010) |
 
 - **Where Elo's assumption fails, the vote beats it; where it holds, the vote gives away almost
-  nothing.** On Elo players it is 0.0002 behind, and no player of any kind lost more than 0.22
+  nothing.** On Elo players it is 0.0001 behind, and no player of any kind lost more than 0.22
   to Elo over ten games together, the limit from section 2.
 - **It has to find out what the right model knows from the start.** On players of a single rule, the
-  model built on that rule stays ahead of the vote. After ten games it has a mean weight of 0.83 on
-  Markov players and 0.70 on BKT players, up from 0.10, and Elo has 0.97 on Elo players.
+  model built on that rule stays ahead of the vote. After ten games it has a mean weight of 0.86 on
+  Markov players and 0.64 on BKT players, up from 0.10, and Elo has 0.97 on Elo players.
 - **On mixed players it beats every single model.** That is what it is made for, so this checks the
   method and says nothing about people.
-- **The weights are mainly insurance.** On all moves the plain average is as good on Markov and
-  learning players and 0.0012 better on BKT players. But it keeps listening to a model that is
-  wrong: it lost up to 120 to Elo on one player, where the vote cannot lose more than 0.22.
+- **The weights are mainly insurance.** On all moves the plain average is as good on learning
+  players, 0.0013 better on BKT players and only 0.0005 worse on Markov players. But it keeps
+  listening to a model that is wrong: it lost up to 78 to Elo on one player, where the vote cannot
+  lose more than 0.22.
 
 The rule for using the vote in the game was fixed before this comparison, on other simulated players:
 it had to beat Elo clearly on Markov, BKT and mixed players, stay within 0.001 of it on the other two
@@ -276,14 +277,16 @@ checks the assumed times and pauses. No records have been collected yet.
 
 ## 5. Does the difficulty rating agree with people?
 
-The game rates a puzzle by its hardest technique and by how many moves need more than a single. An
-open dataset, Cloud Sudoku [4], has the mean solving time of 10 to 43 people for each of 1,533
-puzzles. The game's engine rated the same puzzles; it can solve 1,478 of them without guessing, and
-the first table covers those.
+The game rates a puzzle by its hardest technique and by how often the player runs out of singles.
+Both are counted on the easiest way through, where everything that is ready at the same time is
+placed at once. So the rating stays the same if the digits are renamed or the grid is turned. An open
+dataset, Cloud Sudoku [4], has the mean solving time of 10 to 43 people for each of 1,533 puzzles.
+The game's engine rated the same puzzles; it can solve 1,478 of them without guessing, and the first
+table covers those.
 
 | Score | Rank correlation with human time (95% interval) |
 |---|---|
-| Number of moves that need more than a single | 0.25 (0.21 to 0.29) |
+| How often no single is left | 0.25 (0.21 to 0.29) |
 | Level of the hardest technique | 0.41 (0.37 to 0.45) |
 | Expected time, from the measured seconds per move | 0.59 (0.55 to 0.63) |
 | How few places offer a next digit | 0.61 (0.58 to 0.65) |
@@ -335,10 +338,10 @@ the next puzzle, and for techniques the player has not met yet.
 | Before game | Error, named technique (95% interval) | Error, techniques not met | Techniques met |
 |---|---|---|---|
 | 1 | 11.8 (11.2 to 12.6) | 16.6 | 0.0 |
-| 2 | 6.4 (6.1 to 6.8) | 13.3 | 2.0 |
-| 5 | 4.6 (4.3 to 4.8) | 12.8 | 2.3 |
+| 2 | 6.3 (6.0 to 6.7) | 13.3 | 2.0 |
+| 5 | 4.4 (4.2 to 4.7) | 12.8 | 2.3 |
 | 10 | 3.6 (3.4 to 3.8) | 12.6 | 2.5 |
-| 30 | 2.1 (1.9 to 2.2) | 12.3 | 2.6 |
+| 30 | 2.2 (2.0 to 2.3) | 12.4 | 2.7 |
 
 One game removes almost half of the error: it already holds about 50 moves. After ten games the
 model is within 4 points on average. The other column hardly moves after the first game: about what
@@ -351,17 +354,17 @@ the target and the player's true chance with their weakest technique in the puzz
 | What the picker knows | All | Weakest third | Middle third | Strongest third |
 |---|---|---|---|---|
 | Nothing: everyone is average | 12.4 | 23.4 | 5.6 | 7.8 |
-| What the game's model reads from the log | 7.9 | 13.6 | 4.4 | 5.7 |
-| The same log, and how players are spread | 7.6 | 13.5 | 4.3 | 4.9 |
+| What the game's model reads from the log | 8.0 | 13.6 | 4.3 | 6.0 |
+| The same log, and how players are spread | 7.8 | 13.5 | 4.5 | 5.1 |
 | The player's true chances | 6.7 | 13.5 | 3.5 | 2.9 |
 
 - **The picker stays near the target.** Even with the player's true chances it would miss by 6.7
   points: puzzles come in steps, and the weakest players find even the easiest ones too hard.
 - **A better model would gain little.** A picker that is also told how the simulated players are
-  spread, which no real game can know, comes only 0.3 points closer.
-- **It rarely tries anything new.** By game 30 the average player has met 2.6 of the ten techniques,
-  and 4% ever get a Hard or Expert puzzle. The strongest third succeed 90% of the time instead of
-  85%, and 55% of their puzzles are of an easier level than the best pick. A Medium puzzle
+  spread, which no real game can know, comes only 0.2 points closer.
+- **It rarely tries anything new.** By game 30 the average player has met 2.7 of the ten techniques,
+  and 3% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
+  85%, and 58% of their puzzles are of an easier level than the best pick. A Medium puzzle
   comes close enough to the target, so the model often does not find out that they can do more.
 
 The turns for new techniques are the answer to the last point. The same players with and without
@@ -369,17 +372,17 @@ them:
 
 | Rule | Techniques met before game 30 | Ever get Hard or Expert | Success, all games | Points off target, games 21 to 30 |
 |---|---|---|---|---|
-| Always the closest | 2.6 | 3.7% | 82.0% | 7.9 |
-| With the turns | 4.6 | 51.8% | 80.4% | 7.9 |
+| Always the closest | 2.7 | 3.4% | 82.0% | 8.0 |
+| With the turns | 4.8 | 52.0% | 80.2% | 8.1 |
 
-About 2.1 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
+About 2.3 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
 is right 66% of the time with their weakest technique. That is the price for meeting more
 techniques; later picks do not get closer to the target.
 
 Two other kinds of players show where all this ends. If players improve with every move, the closest
-picks are 8.8 points off in games 21 to 30, 9.8 with the turns for new techniques, and 9.5 without a
+picks are 8.9 points off in games 21 to 30, 9.9 with the turns for new techniques, and 9.5 without a
 model. If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
-does not help the picks at all: 10.1, 10.3 and 10.1. All of this is about simulated players; how
+does not help the picks at all: 10.1, 10.8 and 10.1. All of this is about simulated players; how
 real ones are spread is not known.
 
 **What the vote changes.** The same players once more, always with the closest pick: with Elo alone,
@@ -387,12 +390,12 @@ and with the vote. The table covers all 30 games, in points. Negative difference
 
 | Players | Error, named technique: Elo | Vote | Difference (95% interval) | Off target: Elo | Vote | Difference (95% interval) |
 |---|---|---|---|---|---|---|
-| Steady | 3.5 | 3.5 | −0.05 (−0.10 to +0.01) | 8.2 | 8.3 | +0.07 (+0.04 to +0.10) |
-| Learning | 7.4 | 7.5 | +0.12 (+0.05 to +0.18) | 9.5 | 9.6 | +0.10 (+0.02 to +0.18) |
-| Know it or not | 7.8 | 4.3 | −3.52 (−3.64 to −3.40) | 11.6 | 11.1 | −0.54 (−0.61 to −0.46) |
+| Steady | 3.6 | 3.5 | −0.05 (−0.11 to +0.01) | 8.3 | 8.4 | +0.08 (+0.04 to +0.12) |
+| Learning | 7.9 | 7.9 | +0.07 (−0.01 to +0.14) | 9.8 | 10.0 | +0.13 (+0.05 to +0.22) |
+| Know it or not | 8.3 | 4.6 | −3.65 (−3.78 to −3.53) | 11.7 | 11.1 | −0.61 (−0.69 to −0.53) |
 
 If a player either knows a technique or does not, the vote is wrong by little more than half as much,
-and the picks land half a point closer to the target. The other two kinds are built the way Elo sees
+and the picks land 0.6 points closer to the target. The other two kinds are built the way Elo sees
 players. There the vote can only lose, and the picks land about 0.1 points further off: small, but more
 than chance. Which kind real players resemble decides whether the vote is worth it, and that is not
 known yet.
@@ -457,9 +460,9 @@ Puzzles solved out of 100 in each set:
 |---|---|---|---|
 | Easy | 100 | 100 | 100 |
 | Easy+ | 100 | 100 | 50 |
-| Medium | 100 | 100 | 37 |
-| Hard | 100 | 100 | 28 |
-| Expert | 100 | 100 | 33 |
+| Medium | 100 | 100 | 43 |
+| Hard | 100 | 100 | 27 |
+| Expert | 100 | 100 | 26 |
 | Sudoku-Extreme | 100 | 8 | 9 |
 
 A puzzle counts as solved by the network if its answer is right after any of the 16 steps. The game
@@ -631,9 +634,9 @@ every 16 steps on a new random version. Puzzles solved out of 100 in each set of
 |---|---|---|---|---|
 | Easy | 100 | 100 | 100 | 100 |
 | Easy+ | 50 | 51 | 59 | 100 |
-| Medium | 37 | 37 | 45 | 97 |
-| Hard | 28 | 31 | 40 | 87 |
-| Expert | 33 | 34 | 47 | 93 |
+| Medium | 43 | 43 | 60 | 93 |
+| Hard | 27 | 28 | 35 | 94 |
+| Expert | 26 | 27 | 43 | 94 |
 | Sudoku-Extreme | 9 | 9 | 15 | 30 |
 
 What the table shows:
@@ -641,16 +644,16 @@ What the table shows:
 1. **The versions help, not the extra computing.** They are ahead of both other ways on every set but
    Easy. Their smallest lead, over new drafts on Sudoku-Extreme, is 15 puzzles (95% interval 7 to 24).
 2. **The network settles on a wrong answer, and each version has its own.** If the first 16 steps end in
-   a wrong answer, the network still gives exactly that answer 83% of the time when it is asked again
-   after 16 to 112 more steps. From a new draft it comes back to it 63% of the time, from another
-   version 0.3%.
-3. **A version is not easier, only another chance.** One version of a Medium puzzle is solved 38% of the
-   time. Two versions of the same Medium puzzle end in different answers 84% of the time; on Easy it
-   is 4%, on Sudoku-Extreme 96%. Only 2 of the 100 Medium puzzles are solved in all eight versions,
-   and only 3 in none.
+   a wrong answer, the network still gives exactly that answer 81% of the time when it is asked again
+   after 16 to 112 more steps. From a new draft it comes back to it 65% of the time, from another
+   version 0.0%.
+3. **A version is not easier, only another chance.** One version of a Medium puzzle is solved 42% of the
+   time. Two versions of the same Medium puzzle end in different answers 79% of the time; on Easy it
+   is 4%, on Sudoku-Extreme 96%. Solved in all eight versions: 1 of the 100 Medium puzzles; in
+   none: 7.
 4. **Agreement is a sign of being right.** Two wrong answers to the same puzzle are the same in only
-   0.3% of the pairs. So the rules are not needed to choose: the answer that most versions share is
-   right for 83 Medium, 76 Hard, 81 Expert and 20 Sudoku-Extreme puzzles.
+   0.2% of the pairs. So the rules are not needed to choose: the answer that most versions share is
+   right for 80 Medium, 77 Hard, 68 Expert and 20 Sudoku-Extreme puzzles.
 
 The network alone did not do this. Someone who knows sudoku has to say which changes keep a puzzle the
 same, and checking the answers uses the rules themselves. In a larger network of a related design,

@@ -128,8 +128,8 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   network and slow for people. The network can tell when it has failed: its least certain cell separates
   a wrong board from a solved one 99% of the time. It is worse at pointing to the mistake.
 - **Asking again.** When the network fails on a puzzle, thinking longer hardly helps, but the same puzzle
-  with its digits renamed and its rows and columns reordered often does. Eight such versions solve 93
-  of 100 Expert puzzles; one solves 33. The app shows it each puzzle once.
+  with its digits renamed and its rows and columns reordered often does. Eight such versions solve 94
+  of 100 Expert puzzles; one solves 26. The app shows it each puzzle once.
 - **Thinking again.** Going back to its own answer is what makes the network work. Trained for the same
   time without those steps, it solves 27% of new puzzles instead of 52%, and almost none that need more
   than the easiest moves. The extra rounds of thinking inside each step did not pay for their time.

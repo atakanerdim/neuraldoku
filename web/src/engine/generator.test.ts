@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import bank from './bank.json';
-import { ADVANCED_MOVES, LEVELS, movesOf, rate } from './difficulty';
-import { generate } from './generator';
+import { ADVANCED_MOVES, describe, LEVELS, movesOf, rate, wavesOf } from './difficulty';
+import { disguise, generate } from './generator';
 import { parseGrid } from './grid';
+import { seededRandom } from './random';
 import { findSolutions } from './solver';
 
 const SINGLES = ['hidden-single', 'naked-single'];
@@ -15,7 +16,7 @@ test.each(LEVELS)('%s: one solution and as many advanced moves as the level asks
     expect(rate(puzzle.givens)).toEqual(puzzle.rating);
     expect(puzzle.rating.level).toBe(level);
 
-    const advanced = movesOf(puzzle.givens)!.filter((t) => !SINGLES.includes(t)).length;
+    const advanced = wavesOf(puzzle.givens)!.filter((w) => !SINGLES.includes(w.technique)).length;
     expect(puzzle.rating.advanced).toBe(advanced);
     expect(advanced).toBeGreaterThanOrEqual(min);
     expect(advanced).toBeLessThanOrEqual(max);
@@ -32,12 +33,25 @@ test('every puzzle in the bank still has its level', () => {
   }
 });
 
+test('renaming digits and turning the grid changes nothing about the difficulty', () => {
+  for (const [i, givens] of Object.values(bank).flat().entries()) {
+    const puzzle = parseGrid(givens);
+    for (const seed of [2 * i, 2 * i + 1]) {
+      const turned = disguise(puzzle, seededRandom(seed));
+      expect(turned).not.toEqual(puzzle);
+      expect(wavesOf(turned)).toEqual(wavesOf(puzzle));
+      expect(rate(turned)).toEqual(rate(puzzle));
+    }
+  }
+});
+
 test('a couple of difficult moves are not enough for a level above easy', () => {
   // Two moves need an XY-wing and the rest only singles: this used to be an expert puzzle.
   const sample =
     '2.7....346...231.7....4.6......7..8....9.4....7..3......4.1....7.968...186....9.3';
-  const moves = movesOf(parseGrid(sample))!;
-  expect(moves.filter((t) => !SINGLES.includes(t)).length).toBeLessThan(ADVANCED_MOVES.expert.min);
+  const { level, advanced } = describe(parseGrid(sample))!;
+  expect(level).toBe('expert');
+  expect(advanced).toBeLessThan(ADVANCED_MOVES.expert.min);
   expect(rate(parseGrid(sample))).toBeNull();
 });
 

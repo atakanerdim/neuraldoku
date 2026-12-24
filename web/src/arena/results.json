@@ -1,9 +1,9 @@
 {
   "tool": {
     "script": "web/scripts/measure-arena.mjs",
-    "date": "2026-12-23",
+    "date": "2026-12-24",
     "networkSha256": "2f80c83313ff5b0d0e0e5cb304b11295fc5e445a370a80dcca213f5b9c135672",
-    "puzzlesSha256": "76b4cc001d44ec1fc0b2450398d78dd6450c2d8f5c610670dc0f418d38d1ae29",
+    "puzzlesSha256": "c7b53328e217a32c4cf8d2217b7c3e8293a2585e86b963972203d134c220eac1",
     "onnxruntime": "1.31.1",
     "node": "v22.24.0",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, one core"
@@ -11,34 +11,34 @@
   "puzzlesPerSet": 100,
   "results": {
     "easy": {
-      "search": { "solved": 100, "medianMs": 0.059 },
-      "techniques": { "solved": 100, "medianMs": 0.071 },
-      "network": { "solved": 100, "medianMs": 69 }
+      "search": { "solved": 100, "medianMs": 0.051 },
+      "techniques": { "solved": 100, "medianMs": 0.11 },
+      "network": { "solved": 100, "medianMs": 68 }
     },
     "easy-plus": {
-      "search": { "solved": 100, "medianMs": 0.044 },
-      "techniques": { "solved": 100, "medianMs": 0.06 },
-      "network": { "solved": 50, "medianMs": 480 }
+      "search": { "solved": 100, "medianMs": 0.05 },
+      "techniques": { "solved": 100, "medianMs": 0.11 },
+      "network": { "solved": 50, "medianMs": 530 }
     },
     "medium": {
-      "search": { "solved": 100, "medianMs": 0.12 },
-      "techniques": { "solved": 100, "medianMs": 0.27 },
-      "network": { "solved": 37, "medianMs": 490 }
+      "search": { "solved": 100, "medianMs": 0.064 },
+      "techniques": { "solved": 100, "medianMs": 0.21 },
+      "network": { "solved": 43, "medianMs": 540 }
     },
     "hard": {
-      "search": { "solved": 100, "medianMs": 0.14 },
-      "techniques": { "solved": 100, "medianMs": 0.6 },
-      "network": { "solved": 28, "medianMs": 500 }
+      "search": { "solved": 100, "medianMs": 0.088 },
+      "techniques": { "solved": 100, "medianMs": 0.26 },
+      "network": { "solved": 27, "medianMs": 530 }
     },
     "expert": {
-      "search": { "solved": 100, "medianMs": 0.072 },
-      "techniques": { "solved": 100, "medianMs": 1.1 },
-      "network": { "solved": 33, "medianMs": 500 }
+      "search": { "solved": 100, "medianMs": 0.12 },
+      "techniques": { "solved": 100, "medianMs": 0.58 },
+      "network": { "solved": 26, "medianMs": 550 }
     },
     "extreme": {
-      "search": { "solved": 100, "medianMs": 0.74 },
-      "techniques": { "solved": 8, "medianMs": 0.24 },
-      "network": { "solved": 9, "medianMs": 510 }
+      "search": { "solved": 100, "medianMs": 0.75 },
+      "techniques": { "solved": 8, "medianMs": 0.14 },
+      "network": { "solved": 9, "medianMs": 540 }
     }
   }
 }

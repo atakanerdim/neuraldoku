@@ -66,6 +66,8 @@ class RatedPuzzle:
     puzzle: str
     technique_level: str | None
     level: str | None
+    advanced: int | None
+    """How often no single is left, as the game counts it for the level."""
     moves: tuple[Move, ...]
 
     @property
@@ -91,7 +93,7 @@ SCORES: dict[str, Callable[[RatedPuzzle], float]] = {
     "fewer clues": lambda p: -sum(cell != "." for cell in p.puzzle),
     "level of the hardest technique": lambda p: LEVELS.index(p.technique_level or ""),
     "hardest technique": lambda p: max(TECHNIQUES.index(m.technique) for m in p.moves),
-    "number of advanced moves": lambda p: p.count("advanced"),
+    "how often no single is left": lambda p: p.advanced or 0,
     "expected time in the game": lambda p: sum(m.expected_seconds for m in p.moves),
     "hardest kind of move": lambda p: KINDS.index(p.hardest_kind),
     "few places to go on": lambda p: p.tightness,
@@ -129,7 +131,7 @@ def parse_rating(row: dict[str, Any]) -> RatedPuzzle:
         Move(move["technique"], move["kind"].replace("-", " "), move["seconds"], move["places"])
         for move in row["moves"]
     )
-    return RatedPuzzle(row["puzzle"], row["techniqueLevel"], row["level"], moves)
+    return RatedPuzzle(row["puzzle"], row["techniqueLevel"], row["level"], row["advanced"], moves)
 
 
 def ranks(values: Array) -> Array:
