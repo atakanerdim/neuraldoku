@@ -647,6 +647,10 @@ def test_trained_network_matches_the_report() -> None:
     assert share in text
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     assert share in readme
+    first = f"{100 * extreme['solved']['first_step']:.0f}%"
+    assert f"first answer is right for {first} of them" in text
+    assert f"first answer is right for {first} of the 300" in text
+    assert f"first answer is right for only {first} of those" in readme
     arena = json.loads((ROOT / "web/src/arena/results.json").read_text(encoding="utf-8"))
     solved = {name: row["network"]["solved"] for name, row in arena["results"].items()}
     assert "solves all of 100 puzzles at every level" in readme
@@ -808,11 +812,10 @@ def test_solver_summary_matches_the_report() -> None:
     log = load("solver-early.json")
     last = log["history"][-1]
     minutes = f"{60 * log['hours']:.0f} minutes"
-    for page in (ROOT / "README.md", TECHNICAL_REPORT):
-        text = page.read_text(encoding="utf-8")
-        assert f"solves {100 * last['last_step']:.0f}% of" in text
-        assert percent(last["first_step"]) in text
-        assert minutes in text
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert f"solves {100 * last['last_step']:.0f}% of" in text
+    assert percent(last["first_step"]) in text
+    assert minutes in text
 
 
 def intervention(
@@ -1233,11 +1236,13 @@ def test_probe_numbers_match_the_report() -> None:
         assert phrase in text
 
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    # The README speaks of the network that the app uses, not of the first one.
+    scores = {row["reads"]: row["steps"] for row in load("solver-probe-trained.json")["told_apart"]}
     trained, untrained = (
         scores[name]["1"]["value"] for name in ("inner state", "inner state before training")
     )
     assert f"an impossible one {100 * trained:.0f}% of the time" in readme
-    assert f"from an untrained network it gets {100 * untrained:.0f}%" in readme
+    assert f"before the training it gets {100 * untrained:.0f}%" in readme
 
 
 def ablation_runs(design: str) -> list[dict[str, Any]]:

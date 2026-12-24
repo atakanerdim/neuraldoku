@@ -13,30 +13,31 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
   On simulated players the vote beats Elo alone wherever Elo's assumption fails, and gives away almost
   nothing where it holds.
 - No player model has been tested on people playing sudoku yet. On 2,000 school pupils answering maths
-  questions, the network predicts best, if it has about 40 pupils to learn from. The vote and Elo alone
-  are about equal there.
-- Part of the network's lead over Elo on those pupils comes from their last few answers, and part from the
-  order of the exercises, which says nothing about the pupil. A formula of five
-  numbers beats Elo after learning from only ten pupils. On simulated sudoku players it does not help
-  the vote, so the game does not use it.
+  questions, the recurrent network predicts best, if it has about 40 pupils to learn from. The vote and
+  Elo alone are about equal there.
+- Part of that network's lead over Elo on those pupils comes from their last few answers, and part from
+  the order of the exercises, which says nothing about the pupil. A formula of five numbers beats Elo
+  after learning its weights from only ten pupils; which numbers go into it was chosen on 1,240 other
+  pupils. On simulated sudoku players it does not help the vote, so the game does not use it.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
   stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
   tries a technique they have not met.
 - The difficulty rating has been tested on people, with solving times for 1,533 puzzles. Harder
   ratings do take people longer, but the rating misses most of what makes a puzzle slow.
-- A small recursive network solves 54% of unseen puzzles after 25 minutes of training on a CPU. Most
-  of that comes from revising its own first answer. A larger one, trained for 11 hours on one GPU, solves
-  every puzzle tried from the game's levels and 84% of 300 from the benchmark Sudoku-Extreme.
-- The first network keeps track of the digits that are still possible in each cell, although it was never
-  told to. A simple formula reads them from its inner state; from an untrained network it reads
-  nothing.
+- Two small recursive networks learned sudoku from solved puzzles, without being told the rules. The first,
+  after 25 minutes of training on a CPU, solves 54% of unseen puzzles, and most of that comes from
+  revising its own first answer. The trained one, larger and trained for 11 hours on one GPU, solves every
+  puzzle tried from the game's levels and 84% of 300 from the benchmark Sudoku-Extreme.
+- Both networks keep track of the digits that are still possible in each cell, although they were never
+  told to. A simple formula reads them from the inner state; from an untrained network it reads nothing.
 - The trained network knows when it has failed. On 100 puzzles from Sudoku-Extreme, it was more than
   90% sure of every cell on all the boards it solved and on none of those it got wrong.
-- Long chains, in which one digit has to wait for many others, are hard for the network and slow for
-  people. Beyond that the two find different puzzles hard.
-- When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
-  versions solve about 87 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
-  one solves 27. The trained network needs no other version: from a new random draft it does about as well.
+- Long chains, in which one digit has to wait for many others, are hard for the first network and slow
+  for people. Beyond that the two find different puzzles hard.
+- When the first network fails on a puzzle, showing it the same puzzle in another version often helps.
+  Eight versions solve about 87 of 100 Expert puzzles; one solves 26, and thinking eight times as long
+  about that one solves 27. The trained network solves all 100 at once. On harder puzzles it gains about
+  as much from a new random draft as from another version.
 
 ## 1. The question
 
@@ -524,11 +525,16 @@ scratchpad. In every step a small network updates the scratchpad several times w
 puzzle and the draft, then updates the draft once. The rules of sudoku appear nowhere in the network
 or its loss; it learns from generated puzzles and their solutions.
 
-There are two such networks. The first has 421,760 parameters and trained on a CPU for 25 minutes. The
-trained one has 1,210,624 and trained for 11 hours on one Tesla T4; it is the one the app uses, while the
-first stays for visitors to break. The first shows how the network learns. Of 400 unseen puzzles from the generator of its training puzzles, it solves 12.5% with its first answer and
-53.8% after 16 steps, so it learned to correct itself. A puzzle counts as solved only if all 81 cells are
-right.
+There are two such networks, called the first and the trained network in this report:
+
+- **The first network** has 421,760 parameters and trained on a CPU for 25 minutes. It shows how the
+  network learns. Of 400 unseen puzzles from the generator of its training puzzles, it solves 12.5% with
+  its first answer and 53.8% after 16 steps, so it learned to correct itself. In the app, visitors can try
+  to break it.
+- **The trained network** has 1,210,624 parameters and trained for 11 hours on one Tesla T4. The app uses
+  it everywhere else.
+
+A puzzle counts as solved only if all 81 cells are right.
 
 The arena in the app compares the trained network with two solvers that were given the rules: a search that
 tries digits and takes wrong ones back, and the technique engine that explains the game's hints.
@@ -547,17 +553,18 @@ Puzzles solved out of 100 in each set, where a network's answer may be right aft
   point is that it was never told the rules.
 - **It is close to the network it is modeled on, but not the best of its kind.** On Sudoku-Extreme, a
   public benchmark, the trained network solves 84% of 300 puzzles from the full test set, the first 16%.
-  The paper reports 87.4% for a network four times as large. A later paper [7] measured 79.5% for that
-  network, and more than 99.9% for its own. A sample of 300 is too small to rank ours among them.
-- **Harder training puzzles did not help here.** In one longer run each, they were not ahead of the usual ones
-  at any measurement after the start.
+  The trained network's first answer is right for 34% of them, so it corrects itself too. The paper
+  reports 87.4% for a network four times as large. A later paper [7] measured 79.5% for that network, and
+  more than 99.9% for its own. A sample of 300 is too small to rank ours among them.
+- **Harder training puzzles did not help the first network.** In one longer run each, they were not ahead
+  of the usual ones at any measurement after the start.
 - The game keeps only puzzles that the technique engine can solve, so that engine's full marks on the
   game's own levels are no surprise.
 
 [Training step by step, and the benchmark](technical-report-details.md#7-the-solver-network)
 
-The questions that follow were studied on the first network, unless they say otherwise. It fails often
-enough to show what is hard for it.
+In the questions that follow, “the network” is the first one, unless the trained one is named. It fails
+often enough to show what is hard for it.
 
 ### Does it keep track of the possible digits?
 
@@ -693,7 +700,8 @@ The versions are drawn at random, and the 94 on Expert puzzles was a lucky draw.
 - **The network alone did not do this.** Someone who knows sudoku has to say which changes keep a puzzle
   the same, and checking the answers uses the rules.
 - **After more training, a new draft is enough.** The trained network solves 79 of the 100 Sudoku-Extreme
-  puzzles in its first 16 steps. Seven new drafts raise that to 94.9 on average over ten draws, seven new
+  puzzles in its first 16 steps (the arena's 80 comes from another build of the software that runs it).
+  Seven new drafts raise that to 94.9 on average over ten draws, seven new
   versions to 95.7. In an earlier study of a larger network, new drafts recovered most failures too [13]. The
   arena gives the network one try; on the solver page a visitor can ask for more.
 
@@ -720,7 +728,7 @@ puzzles solved, as the mean of the three with the lowest and the highest:
   inside a step raised the share of Sudoku-Extreme solved from 63.2% to 87.4%, in a larger network trained
   for much longer, and without holding the time equal.
 
-The app keeps the full design.
+Both networks in the app have the full design.
 
 [Longer training, single steps, and what was not tested](technical-report-details.md#does-it-gain-by-thinking-again-and-again)
 
@@ -742,8 +750,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 ## 9. Limits
 
 - There are no records of real players' moves. The results about the player models come from simulated
-  players and from pupils who answered maths questions. Only the difficulty rating has been compared
-  with people who solved sudokus.
+  players and from pupils who answered maths questions. Only the difficulty rating
+  and the first solver network have been compared with people who solved sudokus.
 - The pupils differ from players in more than the subject. Only those with more than 200 answers are in
   the data, and two questions about the same skill can be much further apart than two hidden singles.
 - The simulated players always place the easiest next digit, play every level equally often and
@@ -758,9 +766,10 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
 - Each solver network was trained once. How many puzzles the first one's design solves was measured on
-  three more trainings (section 7). The other findings hold for the network they were measured on, and some
-  were measured on the first one only. How it compares with people was measured with one random draw of
-  versions.
+  three more trainings (section 7). The other findings hold for the network they were measured on. How
+  its difficulty compares with people was studied on the first one only, with one random draw of versions.
+- How well the lists of possible digits can be read was measured only on puzzles from the generator that
+  made the training puzzles.
 - Whether the trained network uses its list, and whether it knows when it is wrong, was measured on only
   100 puzzles, because it solves every easier one it was tried on.
 
@@ -787,6 +796,23 @@ uv run python -m sudoku_ml.solver.versions reports/solver-early.json
 uv run python -m sudoku_ml.solver.version_draws reports/solver-early.json
 cd ../web
 npm run measure-loop
+npm run measure-arena
+```
+
+The commands with `solver` measure the first network. These four measure the trained one:
+
+```bash
+cd ml
+uv run python -m sudoku_ml.solver.probe reports/solver-trained.json \
+  --network ../web/src/solver/trained.onnx --report reports/solver-probe-trained.json \
+  --weights ../web/src/solver/probe-trained.json
+uv run python -m sudoku_ml.solver.intervene reports/solver-trained.json \
+  --network ../web/src/solver/trained.onnx --weights ../web/src/solver/probe-trained.json \
+  --puzzles extreme --draws 5 --report reports/solver-intervention-trained.json
+uv run python -m sudoku_ml.solver.confidence \
+  --network ../web/src/solver/trained.onnx --report reports/solver-confidence-trained.json
+uv run python -m sudoku_ml.solver.version_draws reports/solver-trained.json \
+  --network ../web/src/solver/trained.onnx --report reports/solver-version-draws-trained.json
 ```
 
 The twelve trainings with parts removed take about half an hour each on four cores, one after the
@@ -799,17 +825,22 @@ uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
 uv run python -m sudoku_ml.solver.ablation report out
 ```
 
-The `human_times`, `solver.difficulty`, `solver.versions`, `solver.version_draws` and `measure-loop` commands need the web dependencies
-(`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes
-[`solver-probe.json`](../ml/reports/solver-probe.json), `solver.intervene` writes
-[`solver-intervention.json`](../ml/reports/solver-intervention.json), `solver.confidence` writes
-[`solver-confidence.json`](../ml/reports/solver-confidence.json), `solver.difficulty` writes
-[`solver-difficulty.json`](../ml/reports/solver-difficulty.json), `solver.versions` writes
-[`solver-versions.json`](../ml/reports/solver-versions.json), and `solver.version_draws` writes
-[`solver-version-draws.json`](../ml/reports/solver-version-draws.json). The training log of the solver is
-[`solver-early.json`](../ml/reports/solver-early.json); the
-[solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
-report is stamped with the version of the tool, its settings and a checksum of the source.
+The `human_times`, `solver.difficulty`, `solver.versions`, `solver.version_draws`, `measure-loop` and
+`measure-arena` commands need the web dependencies (`cd web && npm ci`), because they use the game's own
+engine. For the first network, each `solver` command writes the file of its name:
+[`solver-probe.json`](../ml/reports/solver-probe.json),
+[`solver-intervention.json`](../ml/reports/solver-intervention.json),
+[`solver-confidence.json`](../ml/reports/solver-confidence.json),
+[`solver-difficulty.json`](../ml/reports/solver-difficulty.json),
+[`solver-versions.json`](../ml/reports/solver-versions.json) and
+[`solver-version-draws.json`](../ml/reports/solver-version-draws.json). `measure-arena` writes
+[`results.json`](../web/src/arena/results.json).
+
+The training logs are [`solver-early.json`](../ml/reports/solver-early.json) for the first network and
+[`solver-trained.json`](../ml/reports/solver-trained.json) for the trained one. The
+[solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train a network and how to measure
+it on Sudoku-Extreme. Each comparison report is stamped with the version of the tool, its settings and a
+checksum of the source.
 
 ## References
 

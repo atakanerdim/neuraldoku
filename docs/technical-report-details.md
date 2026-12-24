@@ -440,9 +440,9 @@ The gap between the two columns shows that the network learned to correct its ow
 shows this step by step.
 
 The trained network has 1,210,624 parameters. It carries twice as many numbers per cell and takes more
-rounds inside a step (3 × 6 instead of 2 × 3). It trained for 11 hours on one Tesla T4, with 768 boards per update, and
-was stopped after 27,652 of 60,000 planned updates, while its learning rate was still high. Share of
-2,000 unseen puzzles solved, from the same generator ([`solver-trained.json`](../ml/reports/solver-trained.json)):
+rounds inside a step (3 × 6 instead of 2 × 3). It trained for 11 hours on one Tesla T4, with 768 boards per
+update, and was stopped after 27,652 of 60,000 planned updates, while its learning rate was still high.
+Share of 2,000 unseen puzzles solved, from the same generator ([`solver-trained.json`](../ml/reports/solver-trained.json)):
 
 | Training step | After the first answer | After 16 steps |
 |---|---|---|
@@ -454,8 +454,8 @@ was stopped after 27,652 of 60,000 planned updates, while its learning rate was 
 | 20,000 | 93.2% | 100.0% |
 | 27,652 | 91.5% | 100.0% |
 
-From step 6,000 to 12,000 one puzzle was still wrong, and from 14,000 on none, so only harder puzzles can tell whether more
-training helps.
+From step 6,000 to 12,000 one puzzle was still wrong, and from 14,000 on none, so only harder puzzles can
+tell whether more training helps.
 
 The arena in the app compares the trained network with two solvers that were given the rules: a search that
 tries digits and takes wrong ones back, and the technique engine that explains the game's hints.
@@ -474,15 +474,16 @@ A puzzle counts as solved by a network if its answer is right after any of the 1
 keeps only puzzles that the technique engine can solve, so that engine's full marks on the game's
 own levels are no surprise.
 
-Sudoku-Extreme is a public benchmark of hard puzzles. The arena uses the first 100 puzzles of the
-hard test file in its [small version](https://huggingface.co/datasets/sapientinc/sudoku-extreme-1k),
-and the trained network solves 80 of 100, the first 9. From the full test set the trained network solves
-84% of 300 ([`solver-trained-extreme.json`](../ml/reports/solver-trained-extreme.json)) and the first 16%
-([`solver-training-mix.json`](../ml/reports/solver-training-mix.json), step 1,250). On the hardest
-puzzles tiny rounding differences matter: of the arena's 100, PyTorch solves 82 with the same weights and
-ONNX Runtime outside the browser 79, and those two disagree on 13 puzzles. So read the 80 as “about 80”. On the full test
-set the paper reports 87.4%, with a larger network and far longer training. A later paper [7]
-measured 79.5% for that network's released weights, and more than 99.9% for its own network of
+Sudoku-Extreme is a public benchmark of hard puzzles. The arena uses the first 100 puzzles of the hard
+test file in its [small version](https://huggingface.co/datasets/sapientinc/sudoku-extreme-1k), and the
+trained network solves 80 of 100, the first 9. From the full test set the trained network solves 84% of
+300 ([`solver-trained-extreme.json`](../ml/reports/solver-trained-extreme.json)) and the first 16%
+([`solver-training-mix.json`](../ml/reports/solver-training-mix.json), step 1,250). The trained network's
+first answer is right for 34% of the 300; the rest comes from the later steps. On the hardest puzzles
+tiny rounding differences matter: of the arena's 100, PyTorch solves 82 with the same weights and ONNX
+Runtime outside the browser 79, and those two disagree on 13 puzzles. So read the 80 as “about 80”. On
+the full test set the paper reports 87.4%, with a larger network and far longer training. A later paper
+[7] measured 79.5% for that network's released weights, and more than 99.9% for its own network of
 800,000 parameters.
 
 Few of the training puzzles need several advanced moves, so would harder ones teach more? Two runs
@@ -495,6 +496,8 @@ measurement after the start. It was one run each, on a small network
 Search solves every puzzle, in about a millisecond. The point of the network is that it was never
 told the rules. The arena also lists the results of language models in [7], which this project did
 not measure.
+
+In the questions that follow, “the network” is the first one, unless the trained one is named.
 
 ### Does it keep track of the possible digits?
 
@@ -801,13 +804,14 @@ nine renamed copies and a majority vote raised the share of Sudoku-Extreme solve
 most failures on Sudoku-Extreme, and so did thinking on [13]. In the first network they recover few.
 
 **With more training that changes.** The trained network was measured in the same way, with ten draws. It
-solves every puzzle of the game's levels in its first 16 steps, so only Sudoku-Extreme is left to improve.
-There it solves 79 of 100 at first. With up to seven new drafts it solves 94.9 on average (94 to 96), with up
-to seven new versions 95.7 (94 to 98). A wrong answer is then mostly bad luck with the draft that it started
-from, and nobody has to say which changes keep a puzzle the same; the rules are still used to check the answers.
-Thinking on was not measured for this network
-([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The arena gives the
-network one try per puzzle; on the solver page a visitor can ask for more, each from a new draft.
+solves every puzzle of the game's levels in its first 16 steps, so only Sudoku-Extreme is left to
+improve. There it solves 79 of 100 at first (the arena counts 80, see above). With up to seven new drafts
+it solves 94.9 on average (94 to 96), with up to seven new versions 95.7 (94 to 98). A wrong answer is
+then mostly bad luck with the draft that it started from, and nobody has to say which changes keep a
+puzzle the same; the rules are still used to check the answers. Thinking on was not measured for this
+network ([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The
+arena gives the network one try per puzzle; on the solver page a visitor can ask for more, each from a
+new draft.
 
 ### Does it gain by thinking again and again?
 
@@ -857,4 +861,4 @@ that point. In the paper [6], more repetition inside a step raised the share of 
 from 63.2% to 87.4%, in a larger network trained for much longer, and without holding the time equal.
 That the steps matter most was also found for a related network on puzzles of another kind [14]. Not
 tested: a network that spends as much computing in one pass, with more layers instead of repetition.
-The app keeps the full design.
+Both networks in the app have the full design.
