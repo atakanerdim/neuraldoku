@@ -475,18 +475,16 @@ def test_arena_table_matches_the_measurement() -> None:
         rows.append(f"| {PUZZLE_SETS[key]} | {' | '.join(solved)} |")
     assert "\n".join(rows) in TECHNICAL_REPORT.read_text(encoding="utf-8")
     extreme = results["results"]["extreme"]["network"]["solved"]
-    for page in (ROOT / "README.md", TECHNICAL_REPORT):
-        text = " ".join(page.read_text(encoding="utf-8").split())
-        assert f"solves {extreme} of 100" in text
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"solves {extreme} of 100" in text
 
 
 def test_share_of_the_full_extreme_set_matches_the_report() -> None:
     mix = load("solver-training-mix.json")
     assert mix["setup"]["from_step"] == load("solver-early.json")["steps_done"]
     share = mix["share_solved_by_step"]["current"]["1250"]["sudoku_extreme"]
-    for page in (ROOT / "README.md", TECHNICAL_REPORT):
-        text = " ".join(page.read_text(encoding="utf-8").split())
-        assert f"{100 * share:.0f}% of 300" in text
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"{100 * share:.0f}% of 300" in text
 
 
 def test_longer_training_without_rounds_matches_the_report() -> None:
@@ -611,6 +609,7 @@ def test_solver_summary_matches_the_report() -> None:
     for page in (ROOT / "README.md", TECHNICAL_REPORT):
         text = page.read_text(encoding="utf-8")
         assert f"solves {100 * last['last_step']:.0f}% of" in text
+        assert percent(last["first_step"]) in text
         assert minutes in text
 
 
@@ -649,7 +648,7 @@ def test_intervention_numbers_match_the_report() -> None:
 
 
 def test_the_network_does_not_use_its_list() -> None:
-    """The report and the README say so in words; this ties the words to the numbers."""
+    """The report says so in words; this ties the words to the numbers."""
     for aim in ("cross out a wrong digit that is possible", "cross out the right digit"):
         moved = {
             changed: intervention(aim, changed)["chance_moved"]
@@ -719,9 +718,6 @@ def test_limits_of_the_solver_match_the_report() -> None:
     ):
         assert phrase in text
     assert round(new_failure[chain]["value"], 2) == round(new_failure[empty]["value"], 2)
-
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
 
 
 def test_difficulty_numbers_match_the_report() -> None:
@@ -793,21 +789,6 @@ def test_difficulty_numbers_match_the_report() -> None:
     ):
         assert phrase in text
 
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    naked, saves, none = (
-        f"{100 * share:.0f}%"
-        for share in (
-            first["naked single"],
-            solved["clue: saves rounds"]["value"],
-            solved["clue: saves no round"]["value"],
-        )
-    )
-    assert (
-        f"about {seconds['naked single']} seconds to find is one the network gets right" in readme
-    )
-    assert f"right at once, {naked} of the time" in readme
-    assert f"solves {saves} of long puzzles instead of {none}" in readme
-
 
 def test_version_numbers_match_the_report() -> None:
     sets = load("solver-versions.json")["sets"]
@@ -864,13 +845,11 @@ def test_version_numbers_match_the_report() -> None:
     ):
         assert phrase in text, phrase
 
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     versions, one, longer = (
         solved("expert", way, steps)
         for way, steps in (("versions", 128), ("versions", 16), ("longer", 128))
     )
-    for page in (text, readme):
-        assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in page
+    assert f"versions solve {versions} of 100 Expert puzzles; one solves {one}" in text
     assert f"about that one solves {longer}." in text
 
 
@@ -994,8 +973,3 @@ def test_ablation_text_matches_the_report() -> None:
     assert f"fell from {percent(first)} to {percent(last)}" in text
     ends = [100 * run[-1] for run in rounds]
     assert f"rose to {max(ends):.0f}%, and another fell to {min(ends):.0f}%" in text
-
-    means = {row["design"]: row["solved"]["mean"] for row in report["comparison"]}
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    share = "{:.0f}% of new puzzles instead of {:.0f}%"
-    assert share.format(100 * means["cycles only"], 100 * means["full"]) in readme

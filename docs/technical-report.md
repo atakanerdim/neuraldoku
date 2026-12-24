@@ -29,6 +29,8 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - That network keeps track of the digits that are still possible in each cell, although it was never
   told to. A simple formula reads them from its inner state; from an untrained network it reads
   nothing.
+- Long chains, in which one digit has to wait for many others, are hard for the network and slow for
+  people. Beyond that the two find different puzzles hard.
 - When the network fails on a puzzle, showing it the same puzzle in another version often helps. Eight
   versions solve 94 of 100 Expert puzzles; one solves 26, and thinking eight times as long about that
   one solves 27.
