@@ -44,11 +44,11 @@ def test_reads_the_first_answer_to_each_question(tmp_path: Path) -> None:
     pupils = read_answers(tmp_path)
     assert pupils == {
         "7": [
-            Answer("10", "Geometry", False),
-            Answer("11_12", "Sums", True),
-            Answer("13", "Counting", True),
+            Answer("10", "Geometry", False, "1"),
+            Answer("11_12", "Sums", True, "2"),
+            Answer("13", "Counting", True, "3"),
         ],
-        "8": [Answer("13", "Counting", False)],
+        "8": [Answer("13", "Counting", False, "3")],
     }
     [first, _] = histories_of(pupils, "skills")
     assert [a.question.technique for a in first.attempts] == ["10", "11_12", "13"]
@@ -63,7 +63,9 @@ def made_up_pupils(count: int) -> dict[str, list[Answer]]:
     pupils = {}
     for number in range(count):
         chance = 0.9 if number % 2 else 0.3
-        answers = [Answer(str(i % 6), "ab"[i % 2], rng.random() < chance) for i in range(60)]
+        answers = [
+            Answer(str(i % 6), "ab"[i % 2], rng.random() < chance, str(i)) for i in range(60)
+        ]
         pupils[str(number)] = answers
     return pupils
 

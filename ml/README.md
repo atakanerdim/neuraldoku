@@ -12,7 +12,7 @@ Reading order (all under `src/sudoku_ml/`; the models use no external library, e
 6. `parameters.py`: the models with the parameters of the game, in the browser's format.
 7. `simulation.py`, `compare.py`: simulated players and the comparison command.
 8. `study_size.py`: how many people it takes to tell the models apart. `vote_study.py`: is a vote better than one model?
-9. `real_students.py`: the same models on real people, who answer maths questions.
+9. `real_students.py`: the same models on real people, who answer maths questions. `network_lead.py` with `models/elo_plus.py`: why the network beats Elo there.
 10. `pace.py`, `player_report.py`: from the record files of real players to a report.
 11. `coming_back.py`, `starting_values.py`: two parts of that report. Do people come back, and may the
     game start from values learned from them? `rehearsal.py` tries the report on made-up testers.
@@ -30,6 +30,7 @@ uv run python -m sudoku_ml.player_report records/people/*/*.json --by-folder --i
 
 uv run python data/xes3g5m/download.py                      # 373 MB, needed once
 uv run python -m sudoku_ml.real_students                    # school pupils; about 25 minutes
+uv run python -m sudoku_ml.network_lead                     # what the network knows; about 45 minutes
 ```
 
 ## Records of real players
@@ -64,3 +65,4 @@ behind the model that generated the data. `study-size.json` counts how often a s
 
 `real-students.json` is about real people, but in school maths: 2,000 pupils from
 [XES3G5M](data/xes3g5m/README.md). DKT is best there if it learns from 40 pupils or more, then the vote, then Elo.
+`network-lead.json` adds one kind of information at a time to Elo, to see where the network's lead comes from.

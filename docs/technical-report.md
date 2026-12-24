@@ -15,6 +15,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - No player model has been tested on people playing sudoku yet. On 2,000 school pupils answering maths
   questions, the same models predict best in this order: the network, if it has about 40 pupils to
   learn from, then the vote, then Elo alone.
+- Over a third of the network's lead over Elo on those pupils comes from their last few answers, and about
+  a quarter from the order of the exercises, which says nothing about the pupil. A formula of five
+  numbers beats Elo after learning from only ten pupils.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
   stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
   tries a technique they have not met.
@@ -361,6 +364,73 @@ How many people does a model need to learn from? Each time, the same 2,000 pupil
 - **A smaller study would usually have picked Elo too.** Among the baseline, the Markov chain, BKT and
   Elo, it won clearly in 53 of 100 random groups of five pupils, in 93 of 100 groups of 20 and in 99 of 100 groups
   of 40. No other model ever did.
+
+### Why does the network predict pupils better?
+
+A network does not say what it knows. So Elo was given one more kind of information at a time, until it
+came close to the network. Whatever closes the gap is something the network knew and Elo did not. Each
+piece of information is a number with a weight, learned from the training pupils with logistic
+regression. The pupils, folds and areas are the same as above, and this is still **maths, not sudoku**.
+What to add was chosen on 1,240 other pupils. An earlier study took a hidden Markov model step by step
+to the level of a network in the same spirit [19].
+
+| What the model knows | Log loss | Share of the network's lead |
+|---|---|---|
+| Elo | 0.4668 | 0% |
+| Elo's three numbers, each with its own weight | 0.4631 | 20% |
+| + the last answer | 0.4581 | 48% |
+| + recent form | 0.4568 | 56% |
+| + how many right and wrong so far | 0.4566 | 57% |
+| + the order of the exercises | 0.4518 | 83% |
+| + the network itself | 0.4476 | 107% |
+
+The last answer and recent form are taken twice, over all areas and in the area of the question. Recent
+form is a running average in which each answer counts half as much as the one after it. The *order of the
+exercises* is what a second network says that saw which areas came up and never whether an answer was
+right. Shares depend on the order in which things are added, because they overlap.
+
+- **Elo forgets to look at the last few answers.** Its steps shrink with every answer, so after a hundred
+  of them a new one hardly moves it. The last answer, recent form and the counts bring 36% of the
+  lead, and nearly all of that comes from the last few answers. That recent answers say more than old
+  ones is known from other data too [20].
+- **Part of the lead is not about the pupil.** The order of the exercises brings another 27%. Lessons
+  follow a plan, so the areas so far give away which exercise probably comes next and how hard it is.
+- **Knowing the question itself is worth far more than the whole lead.** Neither model is told which
+  question is asked, only its area. With one more number, how many of 16,066 other pupils got that question
+  right, Elo comes to 0.4080. The order then adds only 0.0001 instead of 0.0048, so it was mostly a
+  detour to the difficulty of the question. The recent answers still add 0.0048 instead of 0.0065, so
+  they are mostly not a run of hard questions.
+- **Some of it stays unexplained.** The network still improves the best formula by 0.0042, or by 0.0012
+  if the question is known.
+
+A short formula keeps most of what is about the pupil: Elo's numbers and recent form, nothing else.
+
+```math
+P(\text{success}) = \sigma(-0.10 + 0.76\,\text{ability} + 0.12\,\text{skill}_t - 0.83\,\text{difficulty}_t
++ 0.47\,\text{form} + 0.21\,\text{form}_t)
+```
+
+Form is +1 after a long run of right answers and −1 after a long run of wrong ones. One wrong answer
+after such a good run takes it from +1 to 0. Where the formula said 90% before, it then says 82%, and
+Elo's own numbers fall a little on top of that.
+
+| Pupils to learn from | Elo | Short formula | DKT (GRU) | Short formula minus Elo (95% interval) |
+|---|---|---|---|---|
+| 10 | 0.474 | 0.462 | 0.513 | −0.0116 (−0.0121 to −0.0111) |
+| 40 | 0.468 | 0.458 | 0.465 | −0.0096 (−0.0101 to −0.0092) |
+| 160 | 0.467 | 0.457 | 0.456 | −0.0099 (−0.0104 to −0.0094) |
+| 640 | 0.467 | 0.457 | 0.452 | −0.0099 (−0.0105 to −0.0094) |
+| 1,600 | 0.467 | 0.457 | 0.449 | −0.0100 (−0.0105 to −0.0095) |
+
+- **The formula does not need many people.** It beats Elo with ten pupils to learn from, where the network
+  is far behind. With 40 it is still ahead of the network, with 160 the two are about equal, and
+  with more the network wins.
+- **Early on it helps less.** On the first 50 answers of a pupil, about as many as a game has moves, it
+  gains 0.0024 over Elo; on answers 51 to 200 it gains 0.0107.
+
+For sudoku this is a candidate and not a result. A run of mistakes may mean something else there, and
+puzzles do not follow a lesson plan. The game does not use the formula. The next test would be on
+simulated players.
 
 ### What this does not show
 
@@ -931,6 +1001,7 @@ uv run python -m sudoku_ml.starting_values --output reports/starting-values.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
 uv run python data/xes3g5m/download.py
 uv run python -m sudoku_ml.real_students --output reports/real-students.json
+uv run python -m sudoku_ml.network_lead --output reports/network-lead.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
@@ -1006,3 +1077,8 @@ report is stamped with the version of the tool, its settings and a checksum of t
 18. T. Gervet, K. Koedinger, J. Schneider and T. Mitchell, “When is Deep Learning the Best Approach to
     Knowledge Tracing?”, *Journal of Educational Data Mining*, 2020.
     [doi:10.5281/zenodo.4143614](https://doi.org/10.5281/zenodo.4143614)
+19. M. Khajah, R. V. Lindsey and M. C. Mozer, “How deep is knowledge tracing?”, 2016.
+    [arXiv:1604.02416](https://arxiv.org/abs/1604.02416)
+20. A. Galyardt and I. Goldin, “Move Your Lamp Post: Recent Data Reflects Learner Knowledge Better Than
+    Older Data”, *Journal of Educational Data Mining*, 2015.
+    [doi:10.5281/zenodo.3554671](https://doi.org/10.5281/zenodo.3554671)
