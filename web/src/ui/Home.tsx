@@ -16,7 +16,7 @@ import { Glyph } from './Glyph';
 import styles from './Home.module.css';
 import { ScoreTiles } from './Score';
 import { formatMinutes, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
-import { Guess, Slip } from './Slip';
+import { Guess, Holding, Slip } from './Slip';
 import { plural } from './words';
 
 const REPOSITORY = 'https://github.com/atakanerdim/neuraldoku';
@@ -49,7 +49,6 @@ type Props = {
 
 export function Home(props: Props) {
   const { past, session, slip, thinking, starting, daily, onStart, onContinue } = props;
-  const [jumps, setJumps] = useState(0);
   const [chosen, setChosen] = useState<GameChoice | null>(null);
   const chosenButton = useRef<HTMLElement | null>(null);
 
@@ -149,15 +148,10 @@ export function Home(props: Props) {
         </p>
       </div>
 
-      <div className={styles.table}>
-        <button
-          type="button"
-          className={styles.face}
-          aria-label="Poke Doku"
-          onClick={() => setJumps(jumps + 1)}
-        >
-          <Doku mood={thinking && !session ? 'hmm' : known ? 'smug' : 'calm'} jumps={jumps} />
-        </button>
+      <Holding
+        mood={thinking && !session ? 'hmm' : known ? 'smug' : 'calm'}
+        className={styles.table}
+      >
         {session ? (
           <WaitingSlip session={session} starting={starting} onContinue={onContinue}>
             <button type="button" className="text" onClick={() => choose('personal')}>
@@ -168,7 +162,7 @@ export function Home(props: Props) {
         ) : (
           cloneElement(slip, { held: true })
         )}
-      </div>
+      </Holding>
       {rounds.length > 0 && <Score rounds={rounds} />}
       {!known && (
         <a href="#learn" className={styles.lesson}>
@@ -286,6 +280,18 @@ function Score({ rounds }: { rounds: readonly Round[] }) {
   );
 }
 
+/** Its guesses: face down, or turned over with one on top that the player proved wrong. */
+function Pile({ cards, surprise }: { cards: number; surprise?: number }) {
+  return (
+    <span className={`${styles.pile} ${surprise ? styles.turned : ''}`}>
+      {Array.from({ length: cards }, (_, i) => (
+        <i key={i} style={{ '--i': i } as CSSProperties} />
+      ))}
+      {surprise && <b>{surprise}</b>}
+    </span>
+  );
+}
+
 function HowItGoes() {
   return (
     <section className={styles.section}>
@@ -295,6 +301,7 @@ function HowItGoes() {
           <div className={styles.scene} aria-hidden="true">
             <Doku mood="hmm" look={{ x: 0.7, y: 0.5 }} />
             <span className={styles.says}>I say 26 minutes.</span>
+            <Pile cards={1} />
           </div>
           <div>
             <h3>It guesses</h3>
@@ -304,11 +311,7 @@ function HowItGoes() {
         <li>
           <div className={styles.scene} aria-hidden="true">
             <Doku mood="calm" look={{ x: -0.5, y: 0.7 }} />
-            <span className={styles.pile}>
-              {[0, 1, 2, 3].map((i) => (
-                <i key={i} style={{ '--i': i } as CSSProperties} />
-              ))}
-            </span>
+            <Pile cards={4} />
           </div>
           <div>
             <h3>You play</h3>
@@ -319,6 +322,7 @@ function HowItGoes() {
           <div className={styles.scene} aria-hidden="true">
             <Doku mood="wow" look={{ x: 0, y: 0 }} />
             <span className={styles.says}>I was wrong here!</span>
+            <Pile cards={2} surprise={4} />
           </div>
           <div>
             <h3>It learns</h3>

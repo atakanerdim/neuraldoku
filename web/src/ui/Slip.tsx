@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
 import type { GameRecord } from '../game/events';
 import { attemptsOf } from '../predict/attempts';
 import { TEMPERS, temperOf } from '../predict/decision';
+import type { Forecast } from '../predict/forecast';
 import { roundsOf } from '../predict/rounds';
 import { Glyph } from './Glyph';
 import { formatMinutes, formatRange, LEVEL_NAMES } from './labels';
@@ -33,6 +34,32 @@ export function Slip({ title, level, held, children }: SlipProps) {
   );
 }
 
+/** Doku looks over the edge of the slip it holds. It does not mind a poke. */
+export function Holding({
+  mood,
+  className = '',
+  children,
+}: {
+  mood: Mood;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [jumps, setJumps] = useState(0);
+  return (
+    <div className={`${styles.holding} ${className}`}>
+      <button
+        type="button"
+        className={styles.face}
+        aria-label="Poke Doku"
+        onClick={() => setJumps(jumps + 1)}
+      >
+        <Doku mood={mood} jumps={jumps} />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 /** The large words on a slip, and what they are about. */
 export function Guess({
   large,
@@ -48,6 +75,16 @@ export function Guess({
       <b className={thinking ? styles.thinking : undefined}>{large}</b>
       <span>{children}</span>
     </p>
+  );
+}
+
+/** `known`: the player has made moves it could learn from. */
+export function TimeGuess({ forecast, known }: { forecast?: Forecast | null; known: boolean }) {
+  return (
+    <Guess large={forecast ? formatMinutes(forecast.expected) : 'No idea'}>
+      is my guess for {known ? 'you' : 'someone I never met'}.
+      {forecast && ` Likely ${formatRange(forecast.low, forecast.high)}.`}
+    </Guess>
   );
 }
 
@@ -101,7 +138,6 @@ export function NextSlip(props: NextProps) {
   const attempts = useMemo(() => attemptsOf(past), [past]);
   const known = attempts.length > 0;
   const met = attempts.some((attempt) => attempt.technique === round?.choice.technique);
-  const forecast = round?.forecast;
   const { technique } = round?.choice ?? {};
   return (
     <Slip
@@ -114,10 +150,7 @@ export function NextSlip(props: NextProps) {
           I am going through my puzzles to find one for you.
         </Guess>
       ) : (
-        <Guess large={forecast ? formatMinutes(forecast.expected) : 'No idea'}>
-          is my guess for {known ? 'you' : 'someone I never met'}.
-          {forecast && ` Likely ${formatRange(forecast.low, forecast.high)}.`}
-        </Guess>
+        <TimeGuess forecast={round.forecast} known={known} />
       )}
       <button
         type="button"

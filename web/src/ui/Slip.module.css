@@ -1,3 +1,25 @@
+/* Doku looks over the edge of the slip it holds. */
+.holding {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+}
+
+.face {
+  width: 12.5rem;
+  margin-bottom: -7.375rem;
+  padding: 0;
+  background: none;
+}
+
+.face:hover:enabled {
+  background: none;
+}
+
+.face svg {
+  width: 100%;
+}
+
 .slip {
   position: relative;
   width: 100%;
@@ -113,6 +135,12 @@
 }
 
 @media (min-width: 47.5rem) {
+  .face {
+    width: 23.75rem;
+    max-width: 82%;
+    margin-bottom: -52%;
+  }
+
   .slip {
     padding: 1.875rem 1.75rem 0.875rem;
   }

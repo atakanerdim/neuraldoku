@@ -8,14 +8,14 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { saveBreaks } from './break/breaks';
-import { dailyRequest } from './daily/daily';
 import { DailyPage } from './daily/DailyPage';
 import { useDaily } from './daily/useDaily';
+import { puzzleOf } from './daily/useToday';
 import type { Puzzle } from './engine/generator';
 import { formatGrid } from './engine/grid';
 import { randomSeed } from './engine/random';
 import type { GameRecord } from './game/events';
-import { freshPuzzle, newPuzzle, takeFromStock } from './game/newPuzzle';
+import { freshPuzzle, takeFromStock } from './game/newPuzzle';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
 import { fillStock } from './game/stock';
@@ -122,7 +122,7 @@ export function App({ store, games }: Props) {
   /** Uses the round shown on the slip, if there is one. */
   const deal = async (wanted: GameChoice | OwnPuzzle, records: GameRecord[]): Promise<Deal> => {
     if (typeof wanted === 'object') return { puzzle: wanted.puzzle };
-    if (wanted === 'daily') return { puzzle: await newPuzzle(dailyRequest(daily.day)) };
+    if (wanted === 'daily') return { puzzle: await puzzleOf(daily.day) };
     if (wanted !== 'personal' && wanted !== 'race')
       return { puzzle: await freshPuzzle({ level: wanted, seed: randomSeed() }) };
     const round = await (wanted === 'race' ? pickRound(records, target, true) : next.pick());

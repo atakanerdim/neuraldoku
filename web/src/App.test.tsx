@@ -52,7 +52,9 @@ test('a game played entirely by keyboard ends on the result screen', async () =>
   await startEasy();
   await solveByKeyboard();
 
-  expect(await endOfRound()).toHaveFocus();
+  const heading = await endOfRound();
+  // The focus moves a moment after the heading has appeared.
+  await waitFor(() => expect(heading).toHaveFocus());
   const [record] = await store.all();
   expect(record!.events.at(-1)?.type).toBe('complete');
   expect(record!.version).toMatch(/^\d+\.\d+\.\d+(\+[0-9a-f]+)?$/);
@@ -81,6 +83,18 @@ test('Doku guesses the time of every game, and learns from how long it took', as
   expect(next.games).toBe(1);
   expect(next.expected).toBeLessThan(forecast!.expected);
 }, 30_000);
+
+test('a digit taken back leaves Doku with its first words', async () => {
+  await open();
+  const { forecast, puzzle } = await startEasy();
+  const greeting = `I say ${formatMinutes(forecast!.expected)}.`;
+  const cell = puzzle.givens.indexOf('.');
+  fireEvent.click(cells()[cell]!);
+  key(`Digit${puzzle.solution[cell]}`);
+  expect(screen.queryByText(greeting)).not.toBeInTheDocument();
+  key('Backspace');
+  expect(screen.getByText(greeting)).toBeInTheDocument();
+});
 
 test('focus goes to the board when the control in use disappears', async () => {
   await open();
@@ -405,6 +419,19 @@ test('the daily puzzle is logged with its date, ends in a card and is played onc
   );
   expect(await store.all()).toHaveLength(1);
 }, 30_000);
+
+test('the page of the day has the guess that the game then logs', async () => {
+  window.location.hash = '#daily';
+  await open();
+  const slip = part('Round 1');
+  await waitFor(() => expect(slip).toHaveTextContent('is my guess for someone I never met.'));
+  const guess = slip.textContent;
+  fireEvent.click(within(slip).getByRole('button', { name: 'Play it' }));
+  await screen.findByRole('grid');
+  const { daily, forecast } = (await store.all())[0]!;
+  expect(daily).toBe(dateKey(new Date()));
+  expect(guess).toContain(formatMinutes(forecast!.expected));
+});
 
 test('a puzzle that broke the network becomes a game, and its record says so', async () => {
   vi.stubGlobal('Worker', FakeWorker);

@@ -1,33 +1,41 @@
 import { useMemo } from 'react';
 import { LEVELS } from '../engine/difficulty';
+import { formatGrid } from '../engine/grid';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
+import { attemptsOf } from '../predict/attempts';
+import { forecastTime } from '../predict/forecast';
 import { roundsOf } from '../predict/rounds';
 import { formatTime, LEVEL_NAMES } from '../ui/labels';
+import { Guess, Holding, Slip, TimeGuess } from '../ui/Slip';
 import { DailyCard } from './DailyCard';
 import { dailyLevel, weekdayOf, weekOf } from './daily';
 import styles from './DailyPage.module.css';
 import { Leaf } from './Leaf';
 import type { DailyGame } from './summary';
 import { solvedOn } from './useDaily';
+import { usePuzzleOf } from './useToday';
 
-type Props = {
+type SlipProps = {
   day: string;
-  /** Today's puzzle, if the player has solved it. */
-  solved: DailyGame | null;
   games: readonly GameRecord[];
-  store: GameStore;
   /** Another game is open; starting today's from here would end it. */
   inGame: boolean;
   starting: boolean;
   onPlay: () => void;
 };
 
+type Props = SlipProps & {
+  /** Today's puzzle, if the player has solved it. */
+  solved: DailyGame | null;
+  store: GameStore;
+};
+
 /** The puzzle of the day, and how the week goes. */
-export function DailyPage({ day, solved, games, store, inGame, starting, onPlay }: Props) {
-  const level = LEVEL_NAMES[dailyLevel(day)].toLowerCase();
+export function DailyPage({ solved, store, ...props }: Props) {
+  const { day, games } = props;
   return (
-    <main className={`page ${styles.daily} ${solved ? styles.solved : ''}`}>
+    <main className={`page ${styles.daily} ${solved ? styles.solved : styles.ahead}`}>
       <header className={styles.lead}>
         <Leaf day={day} />
         <div>
@@ -35,23 +43,53 @@ export function DailyPage({ day, solved, games, store, inGame, starting, onPlay 
           <p>
             {solved
               ? 'The next one comes at midnight.'
-              : `It is ${level}, and the same for everyone in the world.`}
+              : 'Everyone in the world gets the same one, so you can compare.'}
           </p>
         </div>
       </header>
-      {!solved &&
-        (inGame ? (
-          <p>
+      {solved ? <DailyCard record={solved} store={store} /> : <TodaySlip {...props} />}
+      <Week day={day} games={games} />
+    </main>
+  );
+}
+
+/** Today's puzzle is a round against Doku like any other, with its guess before the start. */
+function TodaySlip({ day, games, inGame, starting, onPlay }: SlipProps) {
+  const puzzle = usePuzzleOf(day);
+  const known = useMemo(() => attemptsOf(games).length > 0, [games]);
+  const number = useMemo(() => roundsOf(games).length + 1, [games]);
+  const forecast = useMemo(
+    () =>
+      puzzle &&
+      forecastTime({ givens: formatGrid(puzzle.givens), level: puzzle.rating.level }, games),
+    [puzzle, games],
+  );
+  return (
+    <Holding mood={!puzzle ? 'hmm' : known ? 'smug' : 'calm'} className={styles.table}>
+      <Slip title={`Round ${number}`} level={LEVEL_NAMES[dailyLevel(day)]} held>
+        {puzzle ? (
+          <TimeGuess forecast={forecast} known={known} />
+        ) : (
+          <Guess large="Let me think" thinking>
+            I am having a look at today’s puzzle.
+          </Guess>
+        )}
+        {inGame ? (
+          <p className={styles.busy}>
             You have a game open. <a href="#">Finish or leave it first</a>
           </p>
         ) : (
-          <button type="button" className="primary big" disabled={starting} onClick={onPlay}>
-            Play it
+          <button
+            type="button"
+            className={`primary big ${styles.play}`}
+            disabled={starting}
+            onClick={onPlay}
+          >
+            {starting ? 'One moment' : 'Play it'}
           </button>
-        ))}
-      {solved && <DailyCard record={solved} store={store} />}
-      <Week day={day} games={games} />
-    </main>
+        )}
+      </Slip>
+    </Holding>
   );
 }
 
@@ -93,7 +131,7 @@ function Week({ day, games }: { day: string; games: readonly GameRecord[] }) {
                   <i className={round.won ? styles.you : undefined} aria-hidden="true" />
                 </>
               ) : (
-                date === day && <span className={styles.today}>today</span>
+                date === day && 'today'
               )}
             </span>
           </li>
