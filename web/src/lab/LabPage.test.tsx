@@ -48,6 +48,8 @@ async function open(
   for (const game of games) await store.save(game);
   render(<LabPage store={store} offer={{ ...offer, round }} onBack={onBack} />);
   await screen.findByRole('region', { name: 'Is there a faster way down?' });
+  // What starts by itself asks for its first picture only a moment after the page is there.
+  await act(async () => {});
 }
 
 test('the map is drawn from the player’s own games', async () => {
