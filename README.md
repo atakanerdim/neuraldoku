@@ -124,8 +124,9 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   nothing, and there is a proven limit to how much it can lose.
 - **Real people, another subject.** Nobody's games have been collected yet, so the same models were tested
   on 2,000 school pupils answering maths questions. The network predicts them best, once it has about
-  40 pupils to learn from. Without it, the vote comes first, just ahead of Elo. Maths is not sudoku, so
-  this is a hint and not proof.
+  40 pupils to learn from. Without it, the vote comes first, just ahead of Elo. Much of
+  the network's lead comes from two plain things: a pupil's last few answers, and the order of the
+  exercises. Maths is not sudoku, so this is a hint and not proof.
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of

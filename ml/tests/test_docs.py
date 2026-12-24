@@ -1,11 +1,14 @@
 """The numbers in README.md and docs/technical-report.md must match the files in reports/."""
 
 import json
+import math
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+from sudoku_ml.models.elo import sigmoid
 
 ROOT = Path(__file__).parents[2]
 REPORTS = ROOT / "ml" / "reports"
@@ -235,6 +238,50 @@ def fewer_pupils_rows() -> list[str]:
     return rows
 
 
+LEAD_STEPS = {
+    "Elo": "Elo",
+    "Elo, own weights": "Elo's three numbers, each with its own weight",
+    "+ last answer": "+ the last answer",
+    "+ recent form": "+ recent form",
+    "+ counts": "+ how many right and wrong so far",
+    "+ order of the exercises": "+ the order of the exercises",
+    "+ the network itself": "+ the network itself",
+}
+
+
+def lead_rows() -> list[str]:
+    """What Elo gains from each kind of information, and how much of the way to the network."""
+    return [
+        f"| {LEAD_STEPS[row['step']]} | {row['log_loss']:.4f} | {100 * row['share_of_lead']:.0f}% |"
+        for row in load("network-lead.json")["steps"]
+    ]
+
+
+def short_formula_rows() -> list[str]:
+    """The short formula next to Elo and the network, by the number of pupils to learn from."""
+    of_network = {
+        row["training_pupils"]: row["log_loss"]["DKT (GRU)"]
+        for row in load("real-students.json")["by_training_pupils"]
+    }
+    return [
+        f"| {row['training_pupils']:,} | {row['log_loss']['Elo']:.3f} "
+        f"| {row['log_loss']['Short formula']:.3f} | {of_network[row['training_pupils']]:.3f} "
+        f"| {signed(row['short_vs_elo'], 1, '.4f')} |"
+        for row in load("network-lead.json")["by_training_pupils"]
+    ]
+
+
+def formula_rows() -> list[str]:
+    """The short formula on simulated players, with the parameters the game would have."""
+    ways = ("Vote, formula in Elo's place", "Vote, formula as a fourth")
+    rows = []
+    for kind, label in {**VOTED_ON, "moody": "Moody (control)"}.items():
+        result = load("formula.json")["versions"]["game"][kind]
+        gaps = [result["formula_vs_elo"], *(result["vs_vote_of_today"][way] for way in ways)]
+        rows.append(f"| {label} | {' | '.join(signed(gap, 1, '.4f') for gap in gaps)} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -329,6 +376,90 @@ def test_pupil_text_matches_the_report() -> None:
         assert loss["Plain average"] > loss["Elo"]
     ten, forty, *more = [row["network_vs_elo"] for row in report["by_training_pupils"]]
     assert ten["low"] > 0 > forty["high"] > max(gap["high"] for gap in more)
+
+
+def test_lead_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(lead_rows()) in text
+    assert "\n".join(short_formula_rows()) in text
+
+
+def test_lead_text_matches_the_report() -> None:
+    report = load("network-lead.json")
+    steps = {row["step"]: row for row in report["steps"]}
+    known = {row["step"]: row for row in report["with_the_question"]}
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+
+    def share(after: str, before: str) -> float:
+        return float(steps[after]["share_of_lead"] - steps[before]["share_of_lead"])
+
+    def gain(row: dict[str, Any]) -> str:
+        return f"{-row['vs_previous']['value']:.4f}"
+
+    def gain_between(stage: dict[str, Any]) -> str:
+        return f"{stage['log_loss']['Elo'] - stage['log_loss']['Short formula']:.4f}"
+
+    order, network = "+ order of the exercises", "+ the network itself"
+    of_answers = share("+ counts", "Elo, own weights")
+    without_question = steps["Elo, own weights"]["log_loss"] - steps["+ counts"]["log_loss"]
+    start, ability, skill, ease, form, form_t = (
+        row["mean"] for row in report["short_formula"]["weights"]
+    )
+    after_a_mistake = sigmoid(math.log(0.9 / 0.1) - form - form_t)
+    first, second, _ = report["stages"]
+    for phrase in (
+        f"bring {100 * of_answers:.0f}% of the lead",
+        f"brings another {100 * share(order, '+ counts'):.0f}%",
+        f"Elo comes to {known['Elo, own weights, and the question']['log_loss']:.4f}",
+        f"adds only {gain(known['Question, ' + order])} instead of {gain(steps[order])}",
+        f"still add {gain(known['Question, + last answer, form, counts'])} instead of "
+        f"{without_question:.4f}",
+        f"best formula by {gain(steps[network])}, or by {gain(known['Question, ' + network])} if",
+        f"\\sigma({start:.2f} + {ability:.2f}\\,\\text{{ability}} "
+        f"+ {skill:.2f}\\,\\text{{skill}}_t "
+        f"- {ease:.2f}\\,\\text{{difficulty}}_t + {form:.2f}\\,\\text{{form}} "
+        f"+ {form_t:.2f}\\,\\text{{form}}_t)",
+        f"said 90% before, it then says {100 * after_a_mistake:.0f}%",
+        f"it gains {gain_between(first)} over Elo; on answers 51 to 200 it gains "
+        f"{gain_between(second)}",
+    ):
+        assert phrase in text, phrase
+
+    # What the text says in words, and in its summary.
+    assert 1 / 3 < of_answers < 0.4 and 0.2 < share(order, "+ counts") < 0.3
+    ten, *_ = report["by_training_pupils"]
+    assert ten["training_pupils"] == 10 and ten["short_vs_elo"]["high"] < 0
+    # The same pupils and folds as in the comparison of all models, so the same losses.
+    of_all = {
+        r["model"]: r["log_loss"] for r in load("real-students.json")["views"]["areas"]["models"]
+    }
+    assert report["alone"]["Elo"] == pytest.approx(of_all["Elo"])
+    assert report["alone"]["Network"] == pytest.approx(of_all["DKT (GRU)"], abs=1e-4)
+
+
+def test_formula_table_matches_the_report() -> None:
+    assert "\n".join(formula_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+
+def test_formula_text_matches_the_report() -> None:
+    report = load("formula.json")
+    place, fourth = "Vote, formula in Elo's place", "Vote, formula as a fourth"
+    assert report["passes_the_rule"] == {place: False, fourth: False}
+    learned, game = report["versions"]["learned"], report["versions"]["game"]
+    # With weights learned on their own kind, the formula beats Elo everywhere, but not in the vote.
+    assert all(kind["formula_vs_elo"]["high"] < 0 for kind in learned.values())
+    mixed = learned["mixed"]["vs_vote_of_today"]
+    assert mixed[place]["low"] < 0 < mixed[place]["high"]
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert f"gains only {-mixed[fourth]['value']:.4f} on mixed players" in text
+    # The control: the fourth member does help players with good and bad spells.
+    assert game["moody"]["vs_vote_of_today"][fourth]["high"] < 0
+    assert all(game[kind]["vs_vote_of_today"][fourth]["value"] > -0.0002 for kind in VOTED_ON)
+    # The vote of today is the one measured in vote.json, on the same players.
+    for kind in VOTED_ON:
+        ours = learned[kind]["log_loss"]["Vote of today"]["all_moves"]
+        theirs = load("vote.json")["worlds"][kind]["log_loss"]["Weighted vote"]["all_moves"]
+        assert ours == pytest.approx(theirs)
 
 
 def test_solver_table_matches_the_report() -> None:
