@@ -180,6 +180,17 @@
   width: 1.75rem;
 }
 
+/* On the narrowest phones "meets" would run into the next name. */
+@media (max-width: 23rem) {
+  .kinds li {
+    font-size: 0.75rem;
+  }
+
+  .kinds svg {
+    width: 1.5rem;
+  }
+}
+
 .told {
   min-height: 2.9em;
   margin: 0.625rem 0 0.25rem;
