@@ -62,6 +62,18 @@ test('shows steps one by one even when the network is fast, and the verdict last
   expect(says()).toHaveTextContent('Solved. It took me 2 steps');
 });
 
+test('its first guess comes up even after a pause while the network was getting ready', () => {
+  const worker = startThinking();
+  click('Pause');
+  worker.answer(WRONG, more);
+  worker.answer(ANSWER, { solved: true, last: true });
+  expect(says()).toHaveTextContent('Getting my network ready.');
+  wait(0);
+  expect(says()).toHaveTextContent(/^My first guess, all at once\. [1-9]\d* cells break a rule\.$/);
+  wait(5000);
+  expect(screen.getByText('Step 1 of up to 16')).toBeInTheDocument();
+});
+
 test('says so when it cannot solve the puzzle, which then goes to the player', () => {
   const worker = startThinking();
   worker.answer(WRONG, { solved: false, last: true });
