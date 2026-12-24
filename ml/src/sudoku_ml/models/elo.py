@@ -59,7 +59,7 @@ class Elo:
             self.usual_difficulty = sum(self.difficulty.values()) / len(self.difficulty)
         return loss
 
-    def step_size(self, seen: int) -> float:
+    def step_size(self, seen: float) -> float:
         return self.step / (1 + self.decay * seen)
 
     def start_player(self) -> "EloTracker":
