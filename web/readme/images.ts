@@ -77,7 +77,7 @@ test.describe('in motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
   test('round: it guesses, you play, it learns', async ({ page }) => {
-    await page.setViewportSize({ width: 1000, height: 770 });
+    await page.setViewportSize({ width: 1000, height: 832 });
     await page.clock.install();
     // The same puzzle every time: the same dice, and none made in advance while the page was open.
     await page.addInitScript(() => {
@@ -126,14 +126,22 @@ test.describe('in motion', () => {
     while (!/^I said/.test((await words.textContent())!)) await page.clock.runFor(100);
     await settle(page);
     await animation.frame(3200);
-    const missed = async () => /missed it/.test((await words.textContent())!);
+    // Its words about a slip stay until those about the next one.
+    let said = '';
     for (let slip = 0; slip < slips.length; slip++) {
-      while (!(await missed())) await page.clock.runFor(45);
+      const before = said;
+      while (said === before || !/missed it/.test(said)) {
+        await page.clock.runFor(45);
+        said = (await words.textContent())!;
+      }
       await settle(page);
-      await animation.frame(2300);
-      while (await missed()) await page.clock.runFor(45);
+      await animation.frame(900);
+      // It changes its mind.
+      await page.clock.runFor(1000);
+      await animation.frame(1700);
     }
     while (!/^I was right/.test((await words.textContent())!)) await page.clock.runFor(45);
+    await page.clock.runFor(1500);
     await settle(page);
     await animation.frame(4500);
     animation.save();
@@ -165,7 +173,7 @@ test.describe('in motion', () => {
 });
 
 test('hint: the game notices a stuck player and explains the next step', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1000, height: 832 });
   await page.clock.install();
   await open(page, '', [gameBeforeXWing()]);
   await page.getByRole('button', { name: 'Go on' }).click();
@@ -192,7 +200,7 @@ test('hint: the game notices a stuck player and explains the next step', async (
 });
 
 test('solver: the network revises its answer', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1000, height: 832 });
   await open(page, '#solver');
   await page.getByRole('button', { name: 'Watch it think' }).click();
   const words = page.getByRole('status');
