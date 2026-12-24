@@ -270,7 +270,7 @@ right. Shares depend on the order in which things are added, because they overla
   right, Elo comes to 0.4080. The order then adds only 0.0001 instead of 0.0048, so it was mostly a
   detour to the difficulty of the question. The recent answers still add 0.0048 instead of 0.0065, so
   they are mostly not a run of hard questions. (With equal times taken together, as in the next point,
-  it is 0.0017 instead of 0.0020.)
+  it is 0.0017 instead of 0.0021.)
 - **How large the parts are depends on how answers with the same start time are counted.** In the table
   each answer is seen before the next. If all answers with one time are predicted before any of them is
   seen, the last few answers and the counts bring 18% of the lead instead of 36%, and the order of the
