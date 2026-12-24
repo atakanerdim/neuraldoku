@@ -29,10 +29,13 @@ type Axis = { range: readonly [start: number, end: number]; ticks: readonly Tick
 
 const place = ({ range: [start, end] }: Axis, value: number) => (value - start) / (end - start);
 
-/** Seconds, on an axis of logarithms. */
+/** Seconds, on an axis of logarithms that has room for the quickest move and for the slowest. */
 const TIME_TICKS = [1, 5, 20, 60, 300, 1200].map((s): Tick => [Math.log(s), spell(s)]);
 const timeAxis = (seconds: readonly number[]): Axis => {
-  const range = [Math.log(0.8), Math.log(Math.max(120, 1.3 * Math.max(...seconds)))] as const;
+  const range = [
+    Math.log(Math.min(0.8, Math.min(...seconds) / 1.3)),
+    Math.log(Math.max(120, Math.max(...seconds) * 1.3)),
+  ] as const;
   return { range, ticks: TIME_TICKS.filter(([value]) => value > range[0] && value < range[1]) };
 };
 

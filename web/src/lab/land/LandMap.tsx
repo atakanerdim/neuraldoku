@@ -1,7 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { MouseEvent, ReactNode, Ref } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react';
 import { isStill, useSize } from '../../ui/motion';
-import { DOKU_SIZE } from './figures';
+import { flagAt } from './flag';
 import { placeOf } from './ground';
 import type { Ground, Place } from './ground';
 import styles from './Land.module.css';
@@ -35,24 +35,8 @@ type Props = {
 /** How long one land takes to turn into another (ms). */
 const FADE = 450;
 
-/** The words on the flag, measured from the foot of its pole (px). Above Doku's head, they fly higher. */
-const FLAG = { width: 60, bottom: -44, top: -70, high: -110 };
 /** So far down reach the words of the film (px). */
 const CAPTION = 66;
-
-/** The style for a flag to the right of its pole (none), to the left, or above Doku's head. */
-function flagStyle(goal: Place, doku: Place | undefined, width: number) {
-  const pole = (goal.u / 2 + 0.5) * width;
-  const fits = { right: pole + FLAG.width <= width, left: pole - FLAG.width >= 0 };
-  if (!doku) return fits.right ? '' : styles.left;
-  const r = DOKU_SIZE * (width / 100);
-  const [x, y] = [((doku.u - goal.u) / 2) * width, ((goal.v - doku.v) / 2) * width];
-  // The words begin a little away from the pole.
-  const beside = y - 1.6 * r > FLAG.bottom || y + r < FLAG.top;
-  if (fits.right && (beside || x + 1.2 * r < 8 || x - 1.2 * r > FLAG.width)) return '';
-  if (fits.left && (beside || x - 1.2 * r > -8 || x + 1.2 * r < -FLAG.width)) return styles.left;
-  return styles.high;
-}
 
 /** The land of possible players, with a flag at its lowest spot. */
 export function LandMap({ ref, ground, paint, flag, doku, label, pick, children }: Props) {
@@ -102,20 +86,28 @@ export function LandMap({ ref, ground, paint, flag, doku, label, pick, children 
     return { u: within((clientX - left) / width), v: -within((clientY - top) / height) };
   };
   const goal = placeOf(ground, ground.land.best);
-  const flying = flagStyle(goal, doku, width);
-  const flagTop = (0.5 - goal.v / 2) * width + (flying === styles.high ? FLAG.high : FLAG.top);
+  const { side, up, top } = flagAt(goal, doku, width);
 
   return (
-    <div className={`${styles.window} ${flagTop < CAPTION ? styles.under : ''}`} ref={box}>
+    <div className={`${styles.window} ${top < CAPTION ? styles.under : ''}`} ref={box}>
       <canvas ref={before} width={size} height={size} aria-hidden="true" />
       <canvas ref={sheets} width={size} height={size} aria-hidden="true" />
-      <span
-        className={`${styles.flag} ${flying}`}
-        style={{ left: `${(goal.u / 2 + 0.5) * 100}%`, top: `${(0.5 - goal.v / 2) * 100}%` }}
-        aria-hidden="true"
-      >
-        <b>{flag}</b>
-      </span>
+      {/* Not before the map has a size, or its words would rise to their place. */}
+      {width > 0 && (
+        <span
+          className={`${styles.flag} ${side === 'left' ? styles.left : ''}`}
+          style={
+            {
+              left: `${(goal.u / 2 + 0.5) * 100}%`,
+              top: `${(0.5 - goal.v / 2) * 100}%`,
+              '--up': `${up}px`,
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          <b>{flag}</b>
+        </span>
+      )}
       <canvas ref={figures} width={size} height={size} role="img" aria-label={label} />
       {pick && (
         <button
