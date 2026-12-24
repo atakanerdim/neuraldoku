@@ -4,15 +4,16 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const PUBLIC = new URL('../public/', import.meta.url);
-const GROUND = '#e3e9f8';
+/** The table of src/styles/base.css. */
+const GROUND = '#8e1b4c';
 
 // `width`: the part of the icon the mark takes. A maskable icon may lose everything outside a
 // circle of 80%, so the mark is smaller there.
 const ICONS = [
-  { file: 'icon-192.png', size: 192, width: 0.76 },
-  { file: 'icon-512.png', size: 512, width: 0.76 },
-  { file: 'icon-maskable-512.png', size: 512, width: 0.72 },
-  { file: 'apple-touch-icon.png', size: 180, width: 0.72 },
+  { file: 'icon-192.png', size: 192, width: 0.7 },
+  { file: 'icon-512.png', size: 512, width: 0.7 },
+  { file: 'icon-maskable-512.png', size: 512, width: 0.58 },
+  { file: 'apple-touch-icon.png', size: 180, width: 0.7 },
 ];
 
 const mark = await readFile(new URL('favicon.svg', PUBLIC), 'base64');

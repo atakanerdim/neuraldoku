@@ -55,23 +55,24 @@ async function run() {
 
   await shell(`am force-stop ${PACKAGE}`);
   page = await open();
-  await expect(page.getByRole('main').getByRole('button', { name: 'Resume' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
   console.log('ok: the game is kept after the app is closed');
 
-  await page.getByRole('link', { name: 'Solver' }).click();
-  await page.getByRole('button', { name: 'Start thinking' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved):/, { timeout: 120_000 });
+  await page.getByRole('link', { name: 'Watch it solve' }).click();
+  await page.getByRole('button', { name: 'Watch it think' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 120_000 });
   await picture('solver');
   console.log('ok: the solver network runs');
 
-  await page.getByRole('link', { name: 'Records' }).click();
-  await page.getByRole('button', { name: 'Download records' }).click();
+  await page.getByRole('link', { name: 'You', exact: true }).click();
+  await page.getByRole('link', { name: /^Your games/ }).click();
+  await page.getByRole('button', { name: 'Download all games' }).click();
   await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
   await picture('share');
   await back();
   console.log('ok: the records open in the share sheet');
 
-  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(18, 23, 46)');
+  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(47, 7, 27)');
   await shell('cmd uimode night yes');
   await shell(`am force-stop ${PACKAGE}`);
   page = await open();
@@ -79,10 +80,10 @@ async function run() {
   console.log('ok: the app starts in the dark theme');
 
   await shell('cmd uimode night no');
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(227, 233, 248)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(142, 27, 76)');
   await shell('cmd uimode night yes');
   await dark();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('link', { name: 'You', exact: true }).click();
   await picture('dark');
   console.log('ok: the open page follows a theme change');
 }
