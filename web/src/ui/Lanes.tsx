@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { filledAt } from '../game/race';
 import type { Progress } from '../game/race';
 import type { GameSession } from '../game/session';
-import { rivalTime } from '../predict/rounds';
+import { leadAt, rivalTime } from '../predict/rounds';
 import styles from './GameScreen.module.css';
 import { formatTime } from './labels';
 import { plural } from './words';
@@ -54,9 +54,12 @@ export function Lanes({ session, rival, filled, total }: Props) {
   const its = rival ? filledAt(rival, elapsed) : 0;
   const itsTime = rivalTime(session.record);
   const isDone = itsTime !== null && elapsed >= itsTime;
-  const lead = filled - its;
+  const lead = leadAt(session.record, rival, filled, elapsed);
   return (
-    <section className={styles.lanes} aria-label="You and Doku">
+    <section
+      className={race ? `${styles.lanes} ${styles.race}` : styles.lanes}
+      aria-label="You and Doku"
+    >
       <Lane name="You" className={styles.you} filled={filled} total={total}>
         <time role="timer" aria-label="Time">
           {formatTime(elapsed)}
@@ -66,14 +69,18 @@ export function Lanes({ session, rival, filled, total }: Props) {
         <>
           <Lane name="Doku" filled={its} total={total}>
             {/* In a race its time is not known before it is done. */}
-            {(!race || isDone) && <time>{formatTime(itsTime)}</time>}
+            {race && !isDone ? <em>racing</em> : <time>{formatTime(itsTime)}</time>}
           </Lane>
           <p className={styles.lead}>
-            {lead === 0
-              ? 'Side by side'
-              : lead > 0
-                ? `You are ${plural(lead, 'digit')} ahead`
-                : `Doku is ${plural(-lead, 'digit')} ahead`}
+            {lead === null
+              ? race
+                ? 'Doku is done'
+                : 'The time it gave you is up'
+              : lead === 0
+                ? 'Side by side'
+                : lead > 0
+                  ? `You are ${plural(lead, 'digit')} ahead`
+                  : `Doku is ${plural(-lead, 'digit')} ahead`}
           </p>
           <p className="unseen" role="status">
             {isDone &&

@@ -7,17 +7,18 @@ import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
 import type { Technique } from '../engine/techniques';
 import type { GameRecord } from '../game/events';
+import { filledIn } from '../game/race';
 import type { GameSession } from '../game/session';
 import { attemptsOf } from '../predict/attempts';
 import type { GameChoice } from '../predict/decision';
-import { roundsOf } from '../predict/rounds';
+import { leadAt, rivalProgress, roundsOf } from '../predict/rounds';
 import type { Round } from '../predict/rounds';
 import { Glyph } from './Glyph';
 import styles from './Home.module.css';
 import { ScoreTiles } from './Score';
 import { formatMinutes, formatTime, gameName, LEVEL_NAMES, LEVEL_NOTES } from './labels';
 import { Guess, Holding, Slip } from './Slip';
-import { plural } from './words';
+import { plural, standing } from './words';
 
 const REPOSITORY = 'https://github.com/atakanerdim/neuraldoku';
 
@@ -110,7 +111,8 @@ export function Home(props: Props) {
             </span>
             <span>
               <strong>Race Doku</strong>
-              It plays the same puzzle, at your pace and with your kind of mistakes.
+              No guess about your time: it solves the same puzzle while you do, at your pace and
+              with your kind of mistakes.
             </span>
           </button>
           {answer('race')}
@@ -212,12 +214,23 @@ type WaitingProps = {
 /** The game in progress, where the next round would be. */
 function WaitingSlip({ session, starting, onContinue, children }: WaitingProps) {
   const { record, state } = session;
+  const { race, forecast, puzzle } = record;
   const left = state.values.filter((digit) => digit === 0).length;
+  const lead = race && leadAt(record, rivalProgress(record), filledIn(state), session.elapsed());
+  const said = race
+    ? typeof lead === 'number'
+      ? standing(lead)
+      : 'I am done.'
+    : forecast && `I said ${formatMinutes(forecast.expected)}.`;
   return (
-    <Slip title="Your game is waiting" level={gameName(record)} held>
+    <Slip
+      title={race ? 'Our race is waiting' : 'Your game is waiting'}
+      level={race ? LEVEL_NAMES[puzzle.level] : gameName(record)}
+      held
+    >
       <Guess large={formatTime(session.elapsed())}>
-        on your clock, {left === 0 ? 'and the board is full' : `${plural(left, 'digit')} to go`}.
-        {record.forecast && ` I said ${formatMinutes(record.forecast.expected)}.`}
+        on your clock, {left === 0 ? 'and the board is full' : `${plural(left, 'digit')} to go`}.{' '}
+        {said}
       </Guess>
       <button
         type="button"

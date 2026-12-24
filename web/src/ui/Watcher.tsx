@@ -3,30 +3,32 @@ import { Doku } from '../doku/Doku';
 import type { Mood } from '../doku/Doku';
 import { colOf, rowOf } from '../engine/grid';
 import type { GameRecord } from '../game/events';
-import { filledAt } from '../game/race';
 import type { Progress } from '../game/race';
 import type { GameSession } from '../game/session';
 import { attemptsInGame } from '../predict/attempts';
-import { rivalTime } from '../predict/rounds';
+import { leadAt, rivalTime } from '../predict/rounds';
 import { lastTempo } from '../predict/stuck';
 import type { Pace, Tempo } from '../predict/stuck';
 import styles from './GameScreen.module.css';
 import { formatMinutes, formatRange } from './labels';
 import { useClock } from './Lanes';
-import { MOVES, plural } from './words';
+import { MOVES, plural, standing } from './words';
 
-/** About the pace only: a word about right or wrong would give a mistake away. */
+/**
+ * About the pace of the last move only. A word about right or wrong would give a mistake away, and
+ * who is ahead in the whole game is another matter.
+ */
 const LINES: Record<Tempo, readonly string[]> = {
   quick: [
     'Whoa, that was quick.',
     'You did not even blink.',
-    'Faster than I thought.',
+    'You had that one ready.',
     'Hey, slow down!',
     'I had barely sat down.',
   ],
   usual: [
-    'As I thought.',
-    'Right on my clock.',
+    'Your usual pace.',
+    'That took as long as I thought.',
     'I saw that pace coming.',
     'Mm-hm.',
     'Just like you.',
@@ -44,7 +46,7 @@ const MOODS: Record<Tempo, Mood> = { quick: 'wow', usual: 'smug', slow: 'hmm' };
 /** What it says before the first digit, and what there is to know about this puzzle. */
 function opening({ race, forecast, choice, broke, daily }: GameRecord): [string, string] {
   const says = race
-    ? 'Same board, same clock. Go!'
+    ? 'A race! First one done wins.'
     : forecast
       ? `I say ${formatMinutes(forecast.expected)}.`
       : 'Go on, I am watching.';
@@ -55,7 +57,8 @@ function opening({ race, forecast, choice, broke, daily }: GameRecord): [string,
     ];
   if (broke) return [says, 'My own network got this one wrong.'];
   if (daily) return [says, 'Everyone gets this one today.'];
-  if (race || !forecast) return [says, 'I guess your moves, too.'];
+  if (race) return [says, 'Same board, same clock.'];
+  if (!forecast) return [says, 'I guess your moves, too.'];
   return [says, `Likely ${formatRange(forecast.low, forecast.high)}. I guess your moves, too.`];
 }
 
@@ -88,11 +91,9 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
     const itsTime = rivalTime(record);
     if (itsTime !== null && elapsed >= itsTime && last.t < itsTime)
       return ['smug', record.race ? 'I am done! Take your time.' : 'That was my guess. Go on.'];
-    const lead = rival ? filled - filledAt(rival, last.t) : 0;
-    if (filled % 5 === 0 && Math.abs(lead) > 1)
-      return lead > 0
-        ? ['hmm', `You are ${lead} digits ahead of me.`]
-        : ['smug', `I am ${-lead} digits ahead of you.`];
+    const lead = leadAt(record, rival, filled, elapsed);
+    if (filled % 5 === 0 && lead !== null && Math.abs(lead) > 1)
+      return [lead > 0 ? 'hmm' : 'smug', standing(lead)];
     const tempo = lastTempo(record, pace) ?? 'usual';
     return [MOODS[tempo], LINES[tempo][filled % LINES[tempo].length]!];
   };

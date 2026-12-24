@@ -116,11 +116,15 @@
   gap: 0.5rem;
 }
 
+/* With the finish line that a race has on the board. */
 .lanes i {
+  overflow: hidden;
   width: 5rem;
   height: 1rem;
   border-radius: 0.3125rem;
-  background: rgb(43 7 24 / 0.16);
+  background:
+    repeating-conic-gradient(var(--dark) 0 25%, #ffffff 0 50%) right / 0.5rem 0.5rem repeat-y,
+    rgb(43 7 24 / 0.16);
 }
 
 .lanes i::before {

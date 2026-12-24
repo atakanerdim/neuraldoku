@@ -101,3 +101,11 @@ export function timesInTen(chance: number): string {
   if (times === 5) return 'about half the time';
   return times === 1 ? 'about once in 10 times' : `about ${times} times in 10`;
 }
+
+/** Who is ahead in a round, as Doku puts it. `lead`: how many digits the player has more. */
+export const standing = (lead: number): string =>
+  lead === 0
+    ? 'We are side by side.'
+    : lead > 0
+      ? `You are ${plural(lead, 'digit')} ahead of me.`
+      : `I am ${plural(-lead, 'digit')} ahead of you.`;

@@ -125,8 +125,20 @@
   background: var(--mint);
 }
 
-.lane time {
+.lane :is(time, em) {
   text-align: right;
+}
+
+.lane em {
+  color: var(--on-table-soft);
+  font-style: normal;
+}
+
+/* A race has a finish line. */
+.race .track {
+  background:
+    repeating-conic-gradient(var(--well) 0 25%, #ffffff 0 50%) right / 0.625rem 0.625rem repeat-y,
+    var(--well);
 }
 
 .lead {

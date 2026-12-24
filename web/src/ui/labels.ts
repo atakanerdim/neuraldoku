@@ -12,9 +12,10 @@ export const LEVEL_NAMES: Record<Level, string> = {
   expert: 'Expert',
 };
 
-export function gameName({ daily, broke, puzzle }: GameRecord): string {
+export function gameName({ daily, broke, race, puzzle }: GameRecord): string {
   const level = LEVEL_NAMES[puzzle.level];
   if (daily) return `Daily ${level.toLowerCase()}`;
+  if (race) return `Race, ${level.toLowerCase()}`;
   return broke ? `Broke the AI, ${level.toLowerCase()}` : level;
 }
 
