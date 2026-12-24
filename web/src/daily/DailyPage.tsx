@@ -137,16 +137,18 @@ function Week({ day, games }: { day: string; games: readonly GameRecord[] }) {
           </li>
         ))}
       </ol>
-      <p className="key">
-        <span>
-          <i className="you" />
-          you were faster
-        </span>
-        <span>
-          <i />
-          Doku was faster
-        </span>
-      </p>
+      {days.some(({ round }) => round) && (
+        <p className="key">
+          <span>
+            <i className="you" />
+            you were faster
+          </span>
+          <span>
+            <i />
+            Doku was faster
+          </span>
+        </p>
+      )}
     </section>
   );
 }
