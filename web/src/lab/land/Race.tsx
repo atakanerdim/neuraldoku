@@ -3,7 +3,8 @@ import type { OptimizerId } from '../ml/optimizers';
 import { formatNumber } from '../format';
 import { isStill, useFrames, useNear } from '../../ui/motion';
 import { plural } from '../../ui/words';
-import { paintWalker } from './figures';
+import { paintWalker, paintWay, TAIL } from './figures';
+import type { Look } from './figures';
 import { frameAround, groundOf, placeOf, spotAt } from './ground';
 import type { Place } from './ground';
 import { curvatures } from './land';
@@ -14,14 +15,11 @@ import type { MapHandle, View } from './LandMap';
 import { MOST_STEPS, walkDown } from './walk';
 import type { Walk } from './walk';
 
-type Walker = {
+type Walker = Look & {
   name: string;
   how: string;
   /** What it is doing if it never stands still at the bottom. */
   lost: string;
-  fill: string;
-  eyes: string;
-  rim: string;
 };
 
 const DARK = '#2b0718';
@@ -38,7 +36,7 @@ const WALKERS: Record<OptimizerId, Walker> = {
   momentum: {
     name: 'Momentum',
     how: 'Picks up speed, so it can roll past the lowest spot.',
-    lost: 'keeps rolling past',
+    lost: 'still rolling',
     fill: '#2f5bff',
     eyes: '#ffffff',
     rim: DARK,
@@ -46,7 +44,7 @@ const WALKERS: Record<OptimizerId, Walker> = {
   rmsprop: {
     name: 'RMSProp',
     how: 'Keeps its steps even, on steep and on flat ground.',
-    lost: 'keeps stepping over it',
+    lost: 'still hopping',
     fill: DARK,
     eyes: '#ffffff',
     rim: '#ffffff',
@@ -73,13 +71,27 @@ const BOLDNESS = [
 /** Room for walkers that overshoot, in units of the land. */
 const MARGIN = 0.75;
 const STEPS_PER_SECOND = 9;
-/** So many steps stay on the paper as footprints. */
-const PRINTS = 9;
+/** How far apart they stand at the start and at the flag, where the first one stands in the middle. */
+const APART = { start: 0.1, end: 0.15 };
+const PODIUM = [0, -1, 1, -2] as const;
+/** The menu at the bottom of a phone's screen covers so much of it (px). */
+const MENU = 80;
+
+/** On its way from one place to another. `share`: how much of the way is done. */
+function hop(from: Place, to: Place, share: number): Place & { lift: number } {
+  const way = share * share * (3 - 2 * share);
+  const length = Math.hypot(to.u - from.u, to.v - from.v);
+  return {
+    u: from.u + (to.u - from.u) * way,
+    v: from.v + (to.v - from.v) * way,
+    lift: Math.sin(Math.PI * share) * Math.min(1, length / 0.12),
+  };
+}
 
 /** What the winner's walk says about its way of walking. */
 const LESSONS: Partial<Record<OptimizerId, string>> = {
-  sgd: 'On a map this smooth, the simple way is enough.',
-  momentum: 'When the steps are small, speed pays off.',
+  sgd: 'On a smooth map, simple is enough.',
+  momentum: 'With small steps, speed pays off.',
 };
 
 /** `walks`: the first to arrive comes first. */
@@ -99,11 +111,14 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
   const [start, setStart] = useState<Place>({ u: -0.62, v: 0.66 });
   const [bold, setBold] = useState(2);
   const [running, setRunning] = useState(false);
+  /** Whose way is shown without the others. */
+  const [alone, setAlone] = useState<OptimizerId | null>(null);
   /** Whole steps taken; the position between two steps is in `time`. */
   const [step, setStep] = useState(0);
   const time = useRef(0);
   const map = useRef<MapHandle>(null);
   const arena = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const near = useNear(arena);
 
   const { label, rate } = BOLDNESS[bold]!;
@@ -123,52 +138,58 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
     over || (step > 0 && step >= (byArrival[0]?.arrived ?? Infinity)) ? resultOf(byArrival) : null;
 
   /** A walker hops from step to step, with a short rest on each. */
-  const standing = ({ path }: Walk, i: number, at: number): Place & { lift: number } => {
-    const from = placeOf(ground, path[Math.floor(at)]!);
-    const to = placeOf(ground, path[Math.min(path.length - 1, Math.floor(at) + 1)]!);
-    const share = Math.min(1, (at % 1) / 0.72);
-    const way = share * share * (3 - 2 * share);
+  const onTheWay = ({ path }: Walk, i: number, at: number) => {
+    const [from, to] = [
+      path[Math.floor(at)]!,
+      path[Math.min(path.length - 1, Math.floor(at) + 1)]!,
+    ];
+    const here = hop(placeOf(ground, from), placeOf(ground, to), Math.min(1, (at % 1) / 0.72));
     // At the start they stand side by side.
-    const apart = (i - 1.5) * 0.1 * Math.max(0, 1 - at / 3);
-    const length = Math.hypot(to.u - from.u, to.v - from.v);
-    return {
-      u: from.u + (to.u - from.u) * way + apart,
-      v: from.v + (to.v - from.v) * way,
-      lift: Math.sin(Math.PI * share) * Math.min(1, length / 0.12),
-    };
+    const apart = (i - 1.5) * APART.start * Math.max(0, 1 - at / 3);
+    return { ...here, u: here.u + (alone ? 0 : apart) };
+  };
+  /** Once there, it stops and takes its place beside the others. */
+  const standing = (walk: Walk, i: number, at: number) => {
+    const { arrived } = walk;
+    if (arrived === null || at <= arrived) return onTheWay(walk, i, at);
+    const goal = placeOf(ground, land.best);
+    const beside = alone ? 0 : PODIUM[byArrival.indexOf(walk)]! * APART.end;
+    return hop(
+      onTheWay(walk, i, arrived),
+      { u: goal.u + beside, v: goal.v },
+      Math.min(1, (at - arrived) / 2),
+    );
+  };
+  /** From which step on its way is drawn strongly. */
+  const strongSince = (walk: Walk, at: number) => {
+    if (alone) return 0;
+    const { arrived } = walk;
+    // The way of the first one lights up as soon as it is there, from the flag back to the start.
+    return arrived !== null && arrived === byArrival[0]!.arrived && at > arrived
+      ? Math.max(0, Math.round(arrived - TAIL - 6 * (at - arrived)))
+      : Math.max(0, Math.floor(at) - TAIL);
   };
 
   const paint = (c: CanvasRenderingContext2D, { x, y, unit }: View) => {
     const at = Math.min(time.current, last);
-    c.lineJoin = c.lineCap = 'round';
-    walks.forEach((walk, i) => {
-      const { fill, rim } = WALKERS[walk.id];
-      const prints = Array.from({ length: Math.floor(at) + 1 }, (_, k) => standing(walk, i, k));
-      const line = new Path2D();
-      for (const place of [...prints, standing(walk, i, at)]) line.lineTo(x(place), y(place));
-      c.strokeStyle = rim;
-      c.lineWidth = unit * 1.15;
-      c.stroke(line);
-      c.strokeStyle = fill;
-      c.lineWidth = unit * 0.6;
-      c.stroke(line);
-      prints.forEach((place, k) => {
-        const r = unit * (1.15 - 0.55 * Math.min(1, (prints.length - 1 - k) / PRINTS));
-        for (const [size, color] of [
-          [r, rim],
-          [r * 0.64, fill],
-        ] as const) {
-          c.fillStyle = color;
-          c.beginPath();
-          c.roundRect(x(place) - size, y(place) - size, size * 2, size * 2, size * 0.5);
-          c.fill();
-        }
-      });
-    });
     // The one that walks like Doku on top.
-    for (let i = walks.length - 1; i >= 0; i--) {
-      const here = standing(walks[i]!, i, at);
-      paintWalker(c, x(here), y(here), unit * 3.1, here.lift * unit * 5, WALKERS[walks[i]!.id]);
+    const shown = walks.filter(({ id }) => !alone || id === alone).reverse();
+    for (const walk of shown) {
+      const i = walks.indexOf(walk);
+      const until = Math.min(at, walk.arrived ?? at);
+      const steps = Array.from({ length: Math.floor(until) + 1 }, (_, k) => onTheWay(walk, i, k));
+      if (until % 1 > 0) steps.push(onTheWay(walk, i, until));
+      paintWay(
+        c,
+        steps.map((place) => [x(place), y(place)] as const),
+        strongSince(walk, at),
+        unit,
+        WALKERS[walk.id],
+      );
+    }
+    for (const walk of shown) {
+      const here = standing(walk, walks.indexOf(walk), at);
+      paintWalker(c, x(here), y(here), unit * 3.1, here.lift * unit * 5, WALKERS[walk.id]);
     }
   };
 
@@ -181,9 +202,9 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
     time.current = isStill() ? last : 0;
     setStep(Math.floor(time.current));
     setRunning(!isStill());
-    // On a phone the button lies below the map.
-    const { top, bottom } = arena.current!.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight)
+    // On a phone the map lies above the button and their names below it: all of it fits.
+    const { top } = arena.current!.getBoundingClientRect();
+    if (top < 0 || list.current!.getBoundingClientRect().bottom > window.innerHeight - MENU)
       arena.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
   };
   useFrames(running, (seconds) => {
@@ -218,7 +239,7 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
               ground={ground}
               paint={paint}
               flag={example ? 'Them' : 'You'}
-              label={`The same land from above, with four walkers. ${result ?? ''}`}
+              label={`The same land from above, with ${alone ? `the way of ${WALKERS[alone].name} alone` : 'four walkers'}. ${result ?? ''}`}
               onPick={(place) => {
                 setStart(place);
                 reset();
@@ -228,7 +249,6 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
             <div className={styles.window} />
           )}
         </div>
-        <p className={styles.tip}>Tap the paper to start them somewhere else.</p>
       </div>
 
       <div className={`paper ${styles.desk} ${styles.controls}`}>
@@ -250,40 +270,64 @@ export function Race({ land, example }: { land: Land; example: boolean }) {
           />
         </label>
         <button type="button" className="primary big" onClick={running ? reset : send}>
-          {running ? `Step ${step}, start over` : over ? 'Send them again' : 'Send them down'}
+          {running
+            ? `Step ${step}, start over`
+            : `Send ${alone ? 'it' : 'them'} ${over ? 'again' : 'down'}`}
         </button>
         <p className={styles.news} role="status">
-          {result ?? (running ? 'Who gets to the flag first?' : 'All four start on the same spot.')}
+          {result ??
+            (running
+              ? 'Who gets to the flag first?'
+              : 'All four start on the same spot. Tap the paper to choose it.')}
         </p>
-        <ol className={styles.walkers}>
-          {(over ? byArrival : walks).map(({ id, arrived }) => {
-            const { name, how, lost, fill, eyes, rim } = WALKERS[id];
-            const there = step > 0 && arrived !== null && step >= arrived;
-            return (
-              <li key={id} className={there ? styles.there : undefined}>
-                <svg viewBox="0 0 34 34" aria-hidden="true">
-                  <rect
-                    x="2"
-                    y="2"
-                    width="30"
-                    height="30"
-                    rx="8.5"
-                    fill={fill}
-                    stroke={rim === DARK ? DARK : '#8d4a6b'}
-                    strokeWidth="2.5"
-                  />
-                  <circle cx="11.5" cy="16" r="2.9" fill={eyes} />
-                  <circle cx="22.5" cy="16" r="2.9" fill={eyes} />
-                </svg>
-                <p>
-                  <strong>{name}</strong>
-                  <span>{how}</span>
-                </p>
-                <b>{there ? plural(arrived, 'step') : over ? lost : ''}</b>
-              </li>
-            );
-          })}
-        </ol>
+        <div>
+          <ol className={styles.walkers} ref={list}>
+            {walks.map(({ id, arrived }) => {
+              const { name, how, lost, fill, eyes, rim } = WALKERS[id];
+              const there = step > 0 && arrived !== null && step >= arrived;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-pressed={alone === id}
+                    className={there ? styles.there : undefined}
+                    onClick={() => {
+                      setAlone(alone === id ? null : id);
+                      // There is no way to see yet.
+                      if (step === 0 && !running) send();
+                    }}
+                  >
+                    <svg viewBox="0 0 34 34" aria-hidden="true">
+                      <rect
+                        x="2"
+                        y="2"
+                        width="30"
+                        height="30"
+                        rx="8.5"
+                        fill={fill}
+                        stroke={rim === DARK ? DARK : '#8d4a6b'}
+                        strokeWidth="2.5"
+                      />
+                      <circle cx="11.5" cy="16" r="2.9" fill={eyes} />
+                      <circle cx="22.5" cy="16" r="2.9" fill={eyes} />
+                    </svg>
+                    <strong>{name}</strong> <span className={styles.how}>{how}</span>{' '}
+                    <b>{there ? plural(arrived, 'step') : over ? lost : ''}</b>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <p className={styles.hint}>
+            {alone ? (
+              <>
+                <span>{WALKERS[alone].how} </span>Tap it again to see all four.
+              </>
+            ) : (
+              'Tap one to see its way alone.'
+            )}
+          </p>
+        </div>
         <details>
           <summary>The math</summary>
           <p>

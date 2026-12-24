@@ -202,6 +202,23 @@ test('the race names the first to arrive, and starts over when the steps change'
   expect(within(race()).getByRole('status')).toHaveTextContent('All four start on the same spot.');
 });
 
+test('a tap on a walker shows its way without the others', async () => {
+  await open(playGames(2, { mistakeEvery: 6 }));
+  const land = within(race()).getByRole('img');
+  expect(land).toHaveAccessibleName(/with four walkers\./);
+  // None of them has walked yet, so this one starts at once.
+  fireEvent.click(button(/^Momentum/));
+  expect(button(/^Momentum/)).toHaveAttribute('aria-pressed', 'true');
+  expect(land).toHaveAccessibleName(/with the way of Momentum alone\. .*got there first/);
+  expect(button('Send it again')).toBeInTheDocument();
+  fireEvent.click(button(/^Adam/));
+  expect(button(/^Momentum/)).toHaveAttribute('aria-pressed', 'false');
+  expect(land).toHaveAccessibleName(/with the way of Adam alone\./);
+  fireEvent.click(button(/^Adam/));
+  expect(land).toHaveAccessibleName(/with four walkers\./);
+  expect(button('Send them again')).toBeInTheDocument();
+});
+
 test('without motion the race shows its end at once', async () => {
   await open(playGames(2, { mistakeEvery: 6 }));
   fireEvent.click(button('Send them down'));

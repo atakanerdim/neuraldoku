@@ -4,13 +4,22 @@ import { errorsOf, overflow, saveGames, WHOLE } from './helpers';
 
 test('the lab opens from the menu, and four walkers race down the map', async ({ page }) => {
   const errors = errorsOf(page);
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('link', { name: 'Lab', exact: true }).click();
   await expect(page.getByText(/this is the map of a made-up player/)).toBeVisible();
-  await page.getByRole('button', { name: 'Send them down' }).click();
-  await expect(page.getByText(/got there first, in \d+ steps/)).toBeVisible({ timeout: 20_000 });
-  expect(await overflow(page)).toBe(0);
+  const race = page.getByRole('region', { name: 'Is there a faster way down?' });
+  await race.getByRole('button', { name: 'Send them down' }).click();
+  // The map and the names of all four are on the screen together.
+  await expect(race.getByRole('img')).toBeInViewport(WHOLE);
+  for (const name of await race.getByRole('listitem').all())
+    await expect(name).toBeInViewport(WHOLE);
+  await expect(race.getByText(/got there first, in \d+ steps/)).toBeVisible({ timeout: 20_000 });
+  await race.getByRole('button', { name: /^Momentum/ }).click();
+  await expect(race.getByRole('img')).toHaveAccessibleName(/with the way of Momentum alone/);
+  await page.setViewportSize({ width: 280, height: 640 });
+  // The flag of the drawing above glides to its new place.
+  await expect.poll(() => overflow(page)).toBe(0);
   expect(errors).toEqual([]);
 });
 

@@ -146,6 +146,11 @@
   font-weight: 600;
 }
 
+/* Room for two lines, so that the names below stay where they are. */
+.race .news {
+  min-height: 2lh;
+}
+
 .spots caption {
   margin-bottom: 0.25rem;
   font-weight: 600;
@@ -293,50 +298,73 @@
   padding: 0.5625rem;
 }
 
-.tip {
-  margin-top: 0.75rem;
-  text-align: center;
-}
-
+/* The four walkers. Side by side they fit on a phone together with the map; how each one walks then
+   stands below them. */
 .walkers {
   display: grid;
-  gap: 0.125rem;
-  margin: 0 -0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.375rem;
+  margin: 0 -0.375rem;
   padding: 0;
   list-style: none;
 }
 
-.walkers li {
+.walkers button {
   display: grid;
-  grid-template-columns: 2.125rem minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.4375rem 0.5rem;
-  border-radius: 0.75rem;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0 0.5rem;
+  align-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem;
+  font-weight: 400;
   line-height: 1.2;
+  text-align: left;
 }
 
-.walkers .there {
+.walkers button:not([aria-pressed='true']) {
+  background: none;
+}
+
+.walkers .there:not([aria-pressed='true']) {
   background: var(--tile);
 }
 
+@media (hover: hover) {
+  .walkers button:not([aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--tile) 88%, var(--text));
+  }
+}
+
 .walkers svg {
+  grid-row: 1 / 3;
+  align-self: center;
   width: 100%;
   forced-color-adjust: none;
 }
 
-.walkers p {
-  display: grid;
+.walkers strong {
+  align-self: end;
 }
 
-.walkers p span {
+.walkers strong:has(~ b:empty) {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.walkers b {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.how {
+  display: none;
+}
+
+.hint {
+  margin-top: 0.5rem;
   color: var(--soft);
   font-size: 0.9375rem;
-}
-
-.walkers li > b {
-  max-width: 6.5rem;
-  text-align: right;
 }
 
 @media (min-width: 58rem) {
@@ -370,6 +398,48 @@
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(23.75rem, 29rem) minmax(0, 1fr);
     gap: 1.5rem 3.5rem;
+  }
+
+  .walkers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  .walkers button {
+    grid-template-columns: 2.125rem minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .how {
+    display: block;
+    grid-row: 2;
+    grid-column: 2;
+    color: var(--soft);
+    font-size: 0.9375rem;
+  }
+
+  .walkers [aria-pressed='true'] .how {
+    color: inherit;
+  }
+
+  .walkers button strong:has(~ b:empty) {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .walkers b {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    align-self: center;
+    max-width: 6.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .hint span {
+    display: none;
   }
 
   .arena {
