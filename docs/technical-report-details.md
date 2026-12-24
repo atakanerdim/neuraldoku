@@ -758,8 +758,16 @@ The network alone did not do this. Someone who knows sudoku has to say which cha
 same, and checking the answers uses the rules themselves. In a larger network of a related design,
 nine renamed copies and a majority vote raised the share of Sudoku-Extreme solved from 55.0% to 73.2%
 [12]. In a network of the kind used here, but larger and trained for much longer, new drafts recovered
-most failures on Sudoku-Extreme, and so did thinking on [13]. In this early network they recover few,
-so the picture may change with more training. The app still shows the network each puzzle once.
+most failures on Sudoku-Extreme, and so did thinking on [13]. In the first network they recover few.
+
+**With more training that changes.** The trained network was measured in the same way, with ten draws. It
+solves every puzzle of the game's levels in its first 16 steps, so only Sudoku-Extreme is left to improve.
+There it solves 79 of 100 at first. With up to seven new drafts it solves 94.9 on average (94 to 96), with up
+to seven new versions 95.7 (94 to 98). A wrong answer is then mostly bad luck with the draft that it started
+from, and nobody has to say which changes keep a puzzle the same; the rules are still used to check the answers.
+Thinking on was not measured for this network
+([`solver-version-draws-trained.json`](../ml/reports/solver-version-draws-trained.json)). The app gives the
+network one try per puzzle.
 
 ### Does it gain by thinking again and again?
 

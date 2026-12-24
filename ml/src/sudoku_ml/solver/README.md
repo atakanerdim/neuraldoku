@@ -72,7 +72,7 @@ it with `--network`, and a place for the result with `--report`.
 with three seeds each (see the top of `ablation.py`). It belongs to the design of the early network, not
 to its weights, so it does not have to run again when the network is replaced.
 
-When the trained network is replaced, its log goes to `ml/reports`, and the probe, `measure` and the
-arena run again with it; the numbers in the main README and in `docs/technical-report.md` (section 7)
+When the trained network is replaced, its log goes to `ml/reports`, and the probe, `measure`, `version_draws`
+(with `--network` and `--report`) and the arena run again with it; the numbers in the main README and in `docs/technical-report.md` (section 7)
 change with it (`tests/test_docs.py` checks them), and `cd web && npm run readme:images` redraws the
 pictures. The other studies belong to the first network, which stays as it is.

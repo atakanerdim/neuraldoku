@@ -1,0 +1,235 @@
+{
+ "stamp": {
+  "tool": "sudoku_ml.solver.version_draws",
+  "version": "0.0.0",
+  "source_md5": "ecb76fc20faaea9f1f9f4d6f64a0f4a8",
+  "network_sha256": "61d510f42f5599746d8b8a37f25f2cde13802698b787674227dc65bd366dabab",
+  "network_log": "solver-trained.json",
+  "puzzles_sha256": "9255bdffa5401f11848e3ec9df1a0aa866e5fe1c4a7a2ad94fd0e7440be6a9ad",
+  "python": "3.13.18",
+  "onnxruntime": "1.32.0",
+  "settings": {
+   "attempts": 8,
+   "steps_per_attempt": 16,
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  "source_md5_of_draws": "840800ca5c6578d30b90e4143137cf24"
+ },
+ "sets": {
+  "easy": {
+   "puzzles": 100,
+   "solved_at_once": 100,
+   "solved_by_draw": {
+    "new drafts": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "versions": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "mean": {
+    "new drafts": 100,
+    "versions": 100
+   }
+  },
+  "easy-plus": {
+   "puzzles": 100,
+   "solved_at_once": 100,
+   "solved_by_draw": {
+    "new drafts": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "versions": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "mean": {
+    "new drafts": 100,
+    "versions": 100
+   }
+  },
+  "medium": {
+   "puzzles": 100,
+   "solved_at_once": 100,
+   "solved_by_draw": {
+    "new drafts": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "versions": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "mean": {
+    "new drafts": 100,
+    "versions": 100
+   }
+  },
+  "hard": {
+   "puzzles": 100,
+   "solved_at_once": 100,
+   "solved_by_draw": {
+    "new drafts": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "versions": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "mean": {
+    "new drafts": 100,
+    "versions": 100
+   }
+  },
+  "expert": {
+   "puzzles": 100,
+   "solved_at_once": 100,
+   "solved_by_draw": {
+    "new drafts": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "versions": [
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "mean": {
+    "new drafts": 100,
+    "versions": 100
+   }
+  },
+  "extreme": {
+   "puzzles": 100,
+   "solved_at_once": 79,
+   "solved_by_draw": {
+    "new drafts": [
+     95,
+     94,
+     94,
+     95,
+     95,
+     96,
+     94,
+     94,
+     96,
+     96
+    ],
+    "versions": [
+     95,
+     97,
+     94,
+     94,
+     94,
+     96,
+     98,
+     96,
+     97,
+     96
+    ]
+   },
+   "mean": {
+    "new drafts": 94.9,
+    "versions": 95.7
+   }
+  }
+ }
+}
