@@ -670,9 +670,15 @@ cd ../web
 npm run measure-loop
 ```
 
-The trainings with parts removed take about half an hour each on four cores. The
-[ablation workflow](../.github/workflows/ablation.yml) runs all twelve side by side on GitHub and makes
-[`solver-ablation.json`](../ml/reports/solver-ablation.json).
+The twelve trainings with parts removed take about half an hour each on four cores, one after the
+other. The first command below does one of them; the last makes
+[`solver-ablation.json`](../ml/reports/solver-ablation.json) from all twelve.
+
+```bash
+cd ml
+uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
+uv run python -m sudoku_ml.solver.ablation report out
+```
 
 The `human_times`, `solver.versions` and `measure-loop` commands need the web dependencies
 (`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes

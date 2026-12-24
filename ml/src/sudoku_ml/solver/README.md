@@ -50,10 +50,9 @@ It writes `ml/reports/solver-versions.json`; a test fails if the network changes
 again. To try it on a network that is not in the app yet, export that network to another file and pass
 it with `--network`, and a place for the result with `--report`.
 
-`ablation` trains twelve networks for about half an hour each. The workflow
-`.github/workflows/ablation.yml`, started by hand, runs them side by side; the report is in the log of
-its last job and among its files. It belongs to the design of the early network, not to its weights, so it
-does not have to run again when the network is replaced.
+`ablation` trains one network per command, for about half an hour on four cores; there are four designs
+with three seeds each (see the top of `ablation.py`). It belongs to the design of the early network, not
+to its weights, so it does not have to run again when the network is replaced.
 
 When the network in the app is replaced, its log goes to `ml/reports`, the probe is fitted with that log and `intervene`, `confidence` and `versions` run after it
 (what the texts say about it may then need a new look), the numbers in the main README and in `docs/technical-report.md` (section 7) change with it (`tests/test_docs.py` checks them), and
