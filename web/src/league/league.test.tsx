@@ -262,6 +262,8 @@ test('a game that ends without a connection is sent later', async () => {
   solve();
   expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached');
   fireEvent.click(await screen.findByRole('link', { name: 'Back to the league' }));
+  // The end screen shows the same alert, so wait for the league's page before its own.
+  await screen.findByRole('heading', { name: 'League' });
   expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached');
   server.online = true;
   await press('Try again');
