@@ -86,6 +86,17 @@ test('a wrong answer is a break: it is shown, kept, and can be played', () => {
   expect(screen.getByRole('grid', { name: 'Your puzzle' })).toBeInTheDocument();
 });
 
+test('pressing twice starts one game', () => {
+  onPlay.mockClear();
+  open();
+  click('Ask Doku');
+  answer(false);
+  const play = screen.getByRole('button', { name: 'Play it yourself' });
+  fireEvent.click(play);
+  fireEvent.click(play);
+  expect(onPlay).toHaveBeenCalledTimes(1);
+});
+
 test('a break can be shown to the trained network', () => {
   open();
   click('Ask Doku');
