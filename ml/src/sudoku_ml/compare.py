@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import json
 import platform
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from importlib.metadata import version
@@ -54,15 +54,23 @@ def compare(
     truth: PlayerPredictions | None = None,
     models: Sequence[Callable[[], Predictor]] = MODELS,
 ) -> list[dict[str, Any]]:
-    """One row per model. The first model is the baseline that differences are measured against."""
     predictions = {
         make_model().name: cross_validate(make_model, histories, folds, seed)
         for make_model in models
     }
+    return describe_models(predictions, histories, seed, truth)
+
+
+def describe_models(
+    predictions: Mapping[str, PlayerPredictions],
+    histories: Sequence[History],
+    seed: int,
+    truth: PlayerPredictions | None = None,
+) -> list[dict[str, Any]]:
+    """One row per model. The first model is the baseline that differences are measured against."""
     behind = find_lead(predictions, histories, seed).behind
-    if truth is not None:
-        predictions[TRUTH] = truth
     baseline = next(iter(predictions.values()))
+    everything = predictions if truth is None else {**predictions, TRUTH: truth}
     return [
         {
             "model": name,
@@ -72,7 +80,7 @@ def compare(
             # Only for models that are not the best one.
             "log_loss_vs_best": asdict(behind[name]) if name in behind else None,
         }
-        for name, of_model in predictions.items()
+        for name, of_model in everything.items()
     ]
 
 
@@ -100,7 +108,7 @@ def format_table(rows: Sequence[dict[str, Any]]) -> str:
         "|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
-        advanced = row["log_loss_advanced_moves"]
+        advanced = row.get("log_loss_advanced_moves")
         lines.append(
             f"| {row['model']} | {row['log_loss']:.4f} "
             f"| {format_gap(row['log_loss_vs_baseline'])} | {format_gap(row['log_loss_vs_best'])} "

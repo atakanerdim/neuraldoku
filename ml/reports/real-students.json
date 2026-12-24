@@ -1,0 +1,508 @@
+{
+  "data": "real people, school maths (XES3G5M)",
+  "warning": "REAL PEOPLE, BUT SCHOOL MATHS: these numbers say nothing certain about sudoku.",
+  "pupils": 2000,
+  "attempts": 580471,
+  "median_attempts_per_pupil": 271.0,
+  "success_rate": 0.7904305296905444,
+  "views": {
+    "skills": {
+      "groups": 1222,
+      "median_attempts_per_pupil_and_group": 1.0,
+      "models": [
+        {
+          "model": "Technique average (baseline)",
+          "log_loss": 0.49271022210882776,
+          "brier": 0.15875099625339417,
+          "auc": 0.6309405214370124,
+          "calibration_error": 0.0018980369836618487,
+          "log_loss_vs_baseline": {
+            "value": 0.0,
+            "low": 0.0,
+            "high": 0.0
+          },
+          "log_loss_vs_best": {
+            "value": 0.061788582971528797,
+            "low": 0.058413704629929876,
+            "high": 0.06514960131964422
+          }
+        },
+        {
+          "model": "Markov chain",
+          "log_loss": 0.4806745762007096,
+          "brier": 0.15443914996751298,
+          "auc": 0.6721721963610348,
+          "calibration_error": 0.0007402203136964629,
+          "log_loss_vs_baseline": {
+            "value": -0.012035645908118175,
+            "low": -0.012910471754822376,
+            "high": -0.01117574379843757
+          },
+          "log_loss_vs_best": {
+            "value": 0.04975293706341061,
+            "low": 0.04712128563475725,
+            "high": 0.05240055679130432
+          }
+        },
+        {
+          "model": "Hidden Markov (BKT)",
+          "log_loss": 0.4805892781434001,
+          "brier": 0.15409518151915005,
+          "auc": 0.6751475973985285,
+          "calibration_error": 0.005450583339792456,
+          "log_loss_vs_baseline": {
+            "value": -0.012120943965427644,
+            "low": -0.013271928931305516,
+            "high": -0.010978320311606777
+          },
+          "log_loss_vs_best": {
+            "value": 0.04966763900610115,
+            "low": 0.047234866557698,
+            "high": 0.052207769894125046
+          }
+        },
+        {
+          "model": "Elo",
+          "log_loss": 0.4461314769224612,
+          "brier": 0.14254948002231108,
+          "auc": 0.7462071294942811,
+          "calibration_error": 0.012132601673178199,
+          "log_loss_vs_baseline": {
+            "value": -0.04657874518636652,
+            "low": -0.04983662468392891,
+            "high": -0.04332544597709109
+          },
+          "log_loss_vs_best": {
+            "value": 0.01520983778516227,
+            "low": 0.014288286972753538,
+            "high": 0.01614043827403293
+          }
+        },
+        {
+          "model": "DKT (GRU)",
+          "log_loss": 0.4309216391372989,
+          "brier": 0.13705196380806348,
+          "auc": 0.7706736508458791,
+          "calibration_error": 0.007954317781066596,
+          "log_loss_vs_baseline": {
+            "value": -0.061788582971528797,
+            "low": -0.06514392275627746,
+            "high": -0.05839737161302675
+          },
+          "log_loss_vs_best": null
+        },
+        {
+          "model": "Plain average",
+          "log_loss": 0.4577281451733195,
+          "brier": 0.14638890426089515,
+          "auc": 0.729871187425426,
+          "calibration_error": 0.02179583935562564,
+          "log_loss_vs_baseline": {
+            "value": -0.03498207693550827,
+            "low": -0.03724404445986278,
+            "high": -0.032702463169856776
+          },
+          "log_loss_vs_best": {
+            "value": 0.026806506036020517,
+            "low": 0.02549191401939591,
+            "high": 0.02812330054051352
+          }
+        },
+        {
+          "model": "Weighted vote",
+          "log_loss": 0.4457148239032495,
+          "brier": 0.14239841014245247,
+          "auc": 0.746895622273966,
+          "calibration_error": 0.011602553816573647,
+          "log_loss_vs_baseline": {
+            "value": -0.04699539820557822,
+            "low": -0.050280767894763274,
+            "high": -0.043788194432441176
+          },
+          "log_loss_vs_best": {
+            "value": 0.014793184765950564,
+            "low": 0.013888139536565819,
+            "high": 0.015740323799509306
+          }
+        },
+        {
+          "model": "Elo, step sizes of the game",
+          "log_loss": 0.44976607161789817,
+          "brier": 0.1435952715417471,
+          "auc": 0.7422091648508815,
+          "calibration_error": 0.022288159804498938,
+          "log_loss_vs_baseline": {
+            "value": -0.04294415049092955,
+            "low": -0.04619265138768993,
+            "high": -0.03983094111117101
+          },
+          "log_loss_vs_best": {
+            "value": 0.018844432480599235,
+            "low": 0.017844996491669814,
+            "high": 0.0198968545468775
+          }
+        }
+      ],
+      "stages": [
+        {
+          "first_attempt": 1,
+          "last_attempt": 50,
+          "log_loss": {
+            "Technique average (baseline)": 0.5456924698553338,
+            "Markov chain": 0.5356613169883033,
+            "Hidden Markov (BKT)": 0.5343396093815186,
+            "Elo": 0.5032139870577452,
+            "DKT (GRU)": 0.49471717688132283,
+            "Plain average": 0.5145548390772806,
+            "Weighted vote": 0.5030713333203413,
+            "Elo, step sizes of the game": 0.5051606602272715
+          }
+        },
+        {
+          "first_attempt": 51,
+          "last_attempt": 200,
+          "log_loss": {
+            "Technique average (baseline)": 0.4996020212916222,
+            "Markov chain": 0.486511613278971,
+            "Hidden Markov (BKT)": 0.48663271887680654,
+            "Elo": 0.4486215968201438,
+            "DKT (GRU)": 0.4328719535920242,
+            "Plain average": 0.4612492704801423,
+            "Weighted vote": 0.44824010107365614,
+            "Elo, step sizes of the game": 0.4525102857885548
+          }
+        },
+        {
+          "first_attempt": 201,
+          "last_attempt": null,
+          "log_loss": {
+            "Technique average (baseline)": 0.4522927280581123,
+            "Markov chain": 0.440885618022307,
+            "Hidden Markov (BKT)": 0.44114118590449913,
+            "Elo": 0.4106804513848976,
+            "DKT (GRU)": 0.39266719212519924,
+            "Plain average": 0.42072665317482655,
+            "Weighted vote": 0.4100555717246385,
+            "Elo, step sizes of the game": 0.41482579601073444
+          }
+        }
+      ],
+      "vote_vs_elo": {
+        "value": -0.0004166530192117087,
+        "low": -0.0005508457279175648,
+        "high": -0.0002880051239328567
+      },
+      "elo_step_sizes": {
+        "step": 0.4,
+        "decay": 0.02
+      }
+    },
+    "areas": {
+      "groups": 27,
+      "median_attempts_per_pupil_and_group": 5.0,
+      "models": [
+        {
+          "model": "Technique average (baseline)",
+          "log_loss": 0.5115923440168343,
+          "brier": 0.1650682394341563,
+          "auc": 0.5352845892714558,
+          "calibration_error": 0.00010937751607718311,
+          "log_loss_vs_baseline": {
+            "value": 0.0,
+            "low": 0.0,
+            "high": 0.0
+          },
+          "log_loss_vs_best": {
+            "value": 0.06270159042695791,
+            "low": 0.05951260396221049,
+            "high": 0.0659746346458026
+          }
+        },
+        {
+          "model": "Markov chain",
+          "log_loss": 0.4896939694499966,
+          "brier": 0.15698339694145722,
+          "auc": 0.6288244625463457,
+          "calibration_error": 0.00037428879947766047,
+          "log_loss_vs_baseline": {
+            "value": -0.021898374566837703,
+            "low": -0.023366884928570374,
+            "high": -0.020430166454505055
+          },
+          "log_loss_vs_best": {
+            "value": 0.040803215860120215,
+            "low": 0.03887609801325364,
+            "high": 0.0427841917451876
+          }
+        },
+        {
+          "model": "Hidden Markov (BKT)",
+          "log_loss": 0.4836541428730345,
+          "brier": 0.15466255731152245,
+          "auc": 0.6583915904233968,
+          "calibration_error": 0.007581037431311396,
+          "log_loss_vs_baseline": {
+            "value": -0.027938201143799735,
+            "low": -0.030329607945322783,
+            "high": -0.02555431718553249
+          },
+          "log_loss_vs_best": {
+            "value": 0.03476338928315818,
+            "low": 0.03347912911665079,
+            "high": 0.03614273334537252
+          }
+        },
+        {
+          "model": "Elo",
+          "log_loss": 0.4667757293138635,
+          "brier": 0.14952027968,
+          "auc": 0.7086855213164879,
+          "calibration_error": 0.01798404234154122,
+          "log_loss_vs_baseline": {
+            "value": -0.04481661470297073,
+            "low": -0.048044710504063476,
+            "high": -0.041719071059884226
+          },
+          "log_loss_vs_best": {
+            "value": 0.017884975723987197,
+            "low": 0.01705866302779393,
+            "high": 0.018727168689022442
+          }
+        },
+        {
+          "model": "DKT (GRU)",
+          "log_loss": 0.44889075358987635,
+          "brier": 0.14328307830519862,
+          "auc": 0.7398633029426237,
+          "calibration_error": 0.003414643934598497,
+          "log_loss_vs_baseline": {
+            "value": -0.06270159042695791,
+            "low": -0.0659462648389281,
+            "high": -0.059489714578756916
+          },
+          "log_loss_vs_best": null
+        },
+        {
+          "model": "Plain average",
+          "log_loss": 0.4684628858715018,
+          "brier": 0.1495791175676915,
+          "auc": 0.7088819813602943,
+          "calibration_error": 0.020017324942079372,
+          "log_loss_vs_baseline": {
+            "value": -0.043129458145332415,
+            "low": -0.04575093130536951,
+            "high": -0.04057165112408175
+          },
+          "log_loss_vs_best": {
+            "value": 0.019572132281625507,
+            "low": 0.018699856947801245,
+            "high": 0.020502103210545297
+          }
+        },
+        {
+          "model": "Weighted vote",
+          "log_loss": 0.46475331996318625,
+          "brier": 0.1488041206620205,
+          "auc": 0.7117569143759113,
+          "calibration_error": 0.013234072620944613,
+          "log_loss_vs_baseline": {
+            "value": -0.04683902405364804,
+            "low": -0.050046075775452954,
+            "high": -0.04380470203515895
+          },
+          "log_loss_vs_best": {
+            "value": 0.01586256637330988,
+            "low": 0.015134706542933262,
+            "high": 0.016604827300101103
+          }
+        },
+        {
+          "model": "Elo, step sizes of the game",
+          "log_loss": 0.46821801187095624,
+          "brier": 0.1501009084984514,
+          "auc": 0.704218234205181,
+          "calibration_error": 0.011494193287440236,
+          "log_loss_vs_baseline": {
+            "value": -0.043374332145877985,
+            "low": -0.04647710304384402,
+            "high": -0.0403377728307527
+          },
+          "log_loss_vs_best": {
+            "value": 0.019327258281079934,
+            "low": 0.0184529470094478,
+            "high": 0.020238393935677695
+          }
+        }
+      ],
+      "stages": [
+        {
+          "first_attempt": 1,
+          "last_attempt": 50,
+          "log_loss": {
+            "Technique average (baseline)": 0.5668917062240827,
+            "Markov chain": 0.549485967799239,
+            "Hidden Markov (BKT)": 0.535553511678153,
+            "Elo": 0.5243106564622145,
+            "DKT (GRU)": 0.5147353208984585,
+            "Plain average": 0.526405867677289,
+            "Weighted vote": 0.5230078347530582,
+            "Elo, step sizes of the game": 0.5237665195869523
+          }
+        },
+        {
+          "first_attempt": 51,
+          "last_attempt": 200,
+          "log_loss": {
+            "Technique average (baseline)": 0.5158152111802172,
+            "Markov chain": 0.49181503419169953,
+            "Hidden Markov (BKT)": 0.4851238404185179,
+            "Elo": 0.46758019990331173,
+            "DKT (GRU)": 0.450323502738116,
+            "Plain average": 0.46920153280766835,
+            "Weighted vote": 0.4658203133674902,
+            "Elo, step sizes of the game": 0.4693750584121946
+          }
+        },
+        {
+          "first_attempt": 201,
+          "last_attempt": null,
+          "log_loss": {
+            "Technique average (baseline)": 0.47427913421970097,
+            "Markov chain": 0.45335940110068595,
+            "Hidden Markov (BKT)": 0.4527249266135252,
+            "Elo": 0.4338408738998287,
+            "DKT (GRU)": 0.4103592688117156,
+            "Plain average": 0.4354117677038924,
+            "Weighted vote": 0.43099246659554036,
+            "Elo, step sizes of the game": 0.435796402704468
+          }
+        }
+      ],
+      "vote_vs_elo": {
+        "value": -0.002022409350677314,
+        "low": -0.002312146179490045,
+        "high": -0.0017527434069742479
+      },
+      "elo_step_sizes": {
+        "step": 0.4,
+        "decay": 0.02
+      }
+    }
+  },
+  "by_training_pupils": [
+    {
+      "training_pupils": 10,
+      "log_loss": {
+        "Elo": 0.4738651784921868,
+        "Weighted vote": 0.4718439365684898,
+        "DKT (GRU)": 0.5129638059805234
+      },
+      "network_vs_elo": {
+        "value": 0.03909862748833667,
+        "low": 0.036634758423885416,
+        "high": 0.041665115769995355
+      }
+    },
+    {
+      "training_pupils": 40,
+      "log_loss": {
+        "Elo": 0.46798341667169013,
+        "Weighted vote": 0.4662651923922874,
+        "DKT (GRU)": 0.4650180778769037
+      },
+      "network_vs_elo": {
+        "value": -0.0029653387947864577,
+        "low": -0.0036929475986261073,
+        "high": -0.002262384658668083
+      }
+    },
+    {
+      "training_pupils": 160,
+      "log_loss": {
+        "Elo": 0.466906179833064,
+        "Weighted vote": 0.4651001256474241,
+        "DKT (GRU)": 0.4562072336522984
+      },
+      "network_vs_elo": {
+        "value": -0.010698946180765476,
+        "low": -0.01134585952834854,
+        "high": -0.010107209939805448
+      }
+    },
+    {
+      "training_pupils": 640,
+      "log_loss": {
+        "Elo": 0.4668212552825789,
+        "Weighted vote": 0.4648182600566754,
+        "DKT (GRU)": 0.4515514979236065
+      },
+      "network_vs_elo": {
+        "value": -0.015269757358972376,
+        "low": -0.016014396072692484,
+        "high": -0.014561069193843482
+      }
+    },
+    {
+      "training_pupils": 1600,
+      "log_loss": {
+        "Elo": 0.4667757293138635,
+        "Weighted vote": 0.46475331996318625,
+        "DKT (GRU)": 0.44889075358987635
+      },
+      "network_vs_elo": {
+        "value": -0.017884975723987197,
+        "low": -0.018723044993980073,
+        "high": -0.017056000472388592
+      }
+    }
+  ],
+  "small_groups": {
+    "view": "areas",
+    "right_model": "Elo",
+    "sizes": [
+      {
+        "pupils": 5,
+        "right": 53,
+        "wrong": 0,
+        "open": 47
+      },
+      {
+        "pupils": 10,
+        "right": 69,
+        "wrong": 0,
+        "open": 31
+      },
+      {
+        "pupils": 20,
+        "right": 93,
+        "wrong": 0,
+        "open": 7
+      },
+      {
+        "pupils": 40,
+        "right": 99,
+        "wrong": 0,
+        "open": 1
+      },
+      {
+        "pupils": 80,
+        "right": 100,
+        "wrong": 0,
+        "open": 0
+      }
+    ]
+  },
+  "stamp": {
+    "tool": "sudoku_ml.real_students",
+    "version": "0.0.0",
+    "source_md5": "47469010c77abbd57e072b8507bcd3b5",
+    "python": "3.13.18",
+    "torch": "2.16.0",
+    "settings": {
+      "pupils": 2000,
+      "folds": 5,
+      "seed": 0,
+      "repeats": 100
+    }
+  }
+}

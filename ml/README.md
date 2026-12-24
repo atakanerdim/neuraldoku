@@ -12,14 +12,18 @@ Reading order (all under `src/sudoku_ml/`; the models use no external library, e
 6. `parameters.py`: the models with the parameters of the game, in the browser's format.
 7. `simulation.py`, `compare.py`: simulated players and the comparison command.
 8. `study_size.py`: how many people it takes to tell the models apart. `vote_study.py`: is a vote better than one model?
-9. `pace.py`, `player_report.py`: from the record files of real players to a report.
-10. `human_times.py`: the difficulty rating against solving times of real people.
+9. `real_students.py`: the same models on real people, who answer maths questions.
+10. `pace.py`, `player_report.py`: from the record files of real players to a report.
+11. `human_times.py`: the difficulty rating against solving times of real people.
 
 ```bash
 uv run python -m sudoku_ml.compare                          # simulated players
 uv run python -m sudoku_ml.study_size                       # how many players are needed
 uv run python -m sudoku_ml.vote_study                       # a vote against each model alone
 uv run python -m sudoku_ml.player_report records/*.json     # records downloaded from the game
+
+uv run python data/xes3g5m/download.py                      # 373 MB, needed once
+uv run python -m sudoku_ml.real_students                    # school pupils; about 25 minutes
 ```
 
 ## Records of real players
@@ -43,3 +47,6 @@ the models work correctly; it does not show which one is good on real players. D
 with 300 players it comes second on Markov and BKT players and ties with Elo on Elo players, with 30 it falls further
 behind the model that generated the data. `study-size.json` counts how often a study of a given size gives a clear answer.
 `vote.json` compares the vote with its members and their plain average, on five kinds of simulated players.
+
+`real-students.json` is about real people, but in school maths: 2,000 pupils from
+[XES3G5M](data/xes3g5m/README.md). DKT is best there if it learns from 40 pupils or more, then the vote, then Elo.
