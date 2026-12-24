@@ -121,7 +121,8 @@ test('the tiles that a digit fills up hop, and no others', async ({ page }) => {
   const hopped = await digit.evaluate(async (button: HTMLElement) => {
     const earlier = new Set(document.getAnimations());
     button.click();
-    await new Promise(requestAnimationFrame);
+    // React has drawn the digit by then. On a slow machine, the first hops end before the next frame.
+    await Promise.resolve();
     const now = document.getAnimations().filter((motion) => !earlier.has(motion));
     return now.flatMap(({ effect }) => {
       const { target } = effect as KeyframeEffect;
