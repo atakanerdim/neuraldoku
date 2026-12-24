@@ -1,7 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { weakestDemand } from '../engine/choose';
+import { generate } from '../engine/generator';
 import type { GameRecord } from '../game/events';
 import { memoryStore } from '../game/storage';
+import { attemptsOf } from '../predict/attempts';
+import { chancesFor } from '../predict/decision';
+import type { NextRound, Offer } from '../ui/useNextRound';
+import { MOVES } from '../ui/words';
 import LabPage from './LabPage';
 import { playGames } from './ml/testGames';
 
@@ -10,181 +16,249 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
-const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const choose = (region: HTMLElement, label: string, value: string) =>
-  fireEvent.change(within(region).getByLabelText(label), { target: { value } });
-const training = () => screen.getByRole('region', { name: /Train your own model/ });
-const race = () => screen.getByRole('region', { name: /bottom of the valley/ });
-const models = () => screen.getByRole('region', { name: /get to know you/ });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const map = (of = 'you') => screen.getByRole('region', { name: `How it got to know ${of}` });
+const race = () => screen.getByRole('region', { name: 'Is there a faster way down?' });
 const play = (seconds: number) => {
   act(() => {
     vi.advanceTimersByTime(seconds * 1000);
   });
 };
+/** Whatever would move really moves. */
+const allowMotion = () =>
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
 
-async function open(games: readonly GameRecord[] = []) {
+const offer: Offer = {
+  round: null,
+  target: 0.85,
+  onTarget: vi.fn<Offer['onTarget']>(),
+  starting: false,
+  onPlay: vi.fn<Offer['onPlay']>(),
+};
+
+async function open(
+  games: readonly GameRecord[] = [],
+  round: Offer['round'] = null,
+  onBack: (() => void) | null = null,
+) {
   const store = memoryStore();
   for (const game of games) await store.save(game);
-  render(<LabPage store={store} />);
-  await screen.findByRole('region', { name: /Train your own model/ });
+  render(<LabPage store={store} offer={{ ...offer, round }} onBack={onBack} />);
+  await screen.findByRole('region', { name: 'Is there a faster way down?' });
+  // What starts by itself asks for its first picture only a moment after the page is there.
+  await act(async () => {});
 }
 
-test('a new player sees generated data and how many moves are missing', async () => {
-  await open();
-  expect(screen.getByText(/^Generated examples, not your games/)).toHaveTextContent(
-    'once there are 50 moves; so far there are 0.',
+test('the map is drawn from the player’s own games', async () => {
+  const games = playGames(3, { mistakeEvery: 6 });
+  await open(games);
+  expect(screen.queryByText(/made-up player/)).not.toBeInTheDocument();
+  expect(within(map()).getByRole('slider', { name: 'Games in its head' })).toHaveAttribute(
+    'aria-valuetext',
+    'After game 3',
   );
-  expect(within(training()).getByLabelText('Data')).toBeDisabled();
-  expect(within(training()).getByLabelText('Data')).toHaveValue('synthetic');
-  click('1 epoch');
-  expect(within(training()).getByText('1 / 200')).toBeInTheDocument();
+  // Every move is a small step or a jump.
+  const [expected, misses] = within(map())
+    .getAllByRole('listitem')
+    .map((item) => Number(/^\d+/.exec(item.textContent)));
+  expect(expected! + misses!).toBe(attemptsOf(games).length);
+  expect(misses).toBeGreaterThan(0);
 });
 
-test('a player with enough moves trains on them, and can switch to generated data', async () => {
-  await open(playGames(2));
-  expect(screen.getByText(/^Your own games: your latest \d+ moves, from 2 games/)).toBeVisible();
-  expect(training()).not.toHaveTextContent('hidden true rule');
-  expect(within(training()).getByLabelText('Noise in the data')).toBeDisabled();
-  click('Train');
-  play(8);
-  expect(within(training()).getByText('200 / 200')).toBeInTheDocument();
-  choose(training(), 'Data', 'synthetic');
-  expect(screen.getByText(/^Generated examples, not your games\.$/)).toBeInTheDocument();
-  expect(training()).toHaveTextContent('hidden true rule');
-});
-
-test('too few mistakes: only the mistake task falls back to generated data', async () => {
-  await open(playGames(2));
-  choose(training(), 'Task', 'classification');
-  expect(screen.getByText(/^Generated examples/)).toHaveTextContent('5 mistakes');
-  choose(training(), 'Task', 'regression');
-  expect(screen.getByText(/^Your own games/)).toBeInTheDocument();
-});
-
-test('with enough mistakes, the mistake task uses the player’s moves', async () => {
+test('the slider goes back to what it knew after fewer games', async () => {
   await open(playGames(3, { mistakeEvery: 6 }));
-  choose(training(), 'Task', 'classification');
-  expect(screen.getByText(/^Your own games/)).toBeInTheDocument();
+  const guess = () => within(map()).getByRole('row', { name: /Doku’s guess/ }).textContent;
+  const now = guess();
+  fireEvent.change(within(map()).getByRole('slider'), { target: { value: '0' } });
+  expect(within(map()).getByText('Before the first game')).toBeInTheDocument();
+  expect(guess()).not.toBe(now);
+  expect(map()).toHaveTextContent('0 moves went as expected');
+  fireEvent.change(within(map()).getByRole('slider'), { target: { value: '3' } });
+  expect(guess()).toBe(now);
 });
 
-test('a ready-made experiment runs on generated data even if the player has moves', async () => {
-  await open(playGames(2));
-  click('Step too far');
-  expect(screen.getByText(/^Generated examples, not your games\.$/)).toBeInTheDocument();
+test('what the last game changed plays by itself', async () => {
+  allowMotion();
+  await open(playGames(2, { mistakeEvery: 6 }));
+  // First it stands where it was before that game.
+  expect(within(map()).getByText('After game 1')).toBeInTheDocument();
+  expect(screen.getByText('Your last game')).toBeInTheDocument();
+  play(0.5);
+  expect(within(map()).getByText('After game 1')).toBeInTheDocument();
   play(8);
-  expect(screen.getByRole('status')).toHaveTextContent('Training blew up');
+  expect(within(map()).getByText('After game 2')).toBeInTheDocument();
+  expect(screen.queryByText('Your last game')).not.toBeInTheDocument();
 });
 
-test('unreadable records are reported and the lab still works', async () => {
-  render(<LabPage store={{ ...memoryStore(), all: () => Promise.reject(new Error('broken')) }} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('could not be read');
-  expect(within(training()).getByLabelText('Data')).toHaveValue('synthetic');
-});
-
-test('the step buttons advance by one batch and one epoch', async () => {
-  await open();
-  click('1 batch');
-  expect(within(training()).getByText('0 / 200')).toBeInTheDocument();
-  click('1 epoch');
-  expect(within(training()).getByText('1 / 200')).toBeInTheDocument();
-});
-
-test('training plays, pauses and restarts when a setting changes', async () => {
-  await open();
-  click('Train');
+test('its games can be watched one after the other', async () => {
+  allowMotion();
+  await open(playGames(2, { mistakeEvery: 6 }));
+  fireEvent.click(button('Watch it get to know you'));
+  expect(within(map()).getByText('Before the first game')).toBeInTheDocument();
   play(1);
-  click('Pause');
-  expect(within(training()).queryByText('0 / 200')).not.toBeInTheDocument();
-  choose(training(), 'Optimizer', 'sgd');
-  expect(within(training()).getByText('0 / 200')).toBeInTheDocument();
-  expect(within(training()).getByLabelText(/^Momentum/)).toBeDisabled();
+  expect(within(map()).getByText('After game 1')).toBeInTheDocument();
+  play(20);
+  expect(within(map()).getByText('After game 2')).toBeInTheDocument();
+  expect(button('Watch it get to know you')).toBeInTheDocument();
 });
 
-test('the learning rate experiment blows up and says why', async () => {
+test('someone who has not played sees a made-up player, and is told so', async () => {
   await open();
-  click('Step too far');
-  play(8);
-  expect(screen.getByRole('status')).toHaveTextContent('Training blew up');
-  expect(screen.getByText(/pinned: learning rate 0.1/)).toBeInTheDocument();
+  expect(screen.getByText(/the map of a made-up player/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Play a round' })).toHaveAttribute('href', '#');
+  expect(map('them')).toBeInTheDocument();
 });
 
-test('changing the data removes the pinned run', async () => {
+test('all games of the made-up player play by themselves, and can be skipped', async () => {
+  allowMotion();
   await open();
-  click('Gain momentum');
-  expect(screen.getByText(/pinned:/)).toBeInTheDocument();
-  click(/New data/);
-  expect(screen.queryByText(/pinned:/)).not.toBeInTheDocument();
+  const slider = () => within(map('them')).getByRole<HTMLInputElement>('slider');
+  const first = Number(slider().value);
+  play(6);
+  expect(Number(slider().value)).toBeGreaterThan(first);
+  fireEvent.click(button('Skip to the end'));
+  expect(slider().value).toBe(slider().max);
+  expect(button('Watch it get to know them')).toBeInTheDocument();
 });
 
-test('the race finishes; a learning rate above the limit shows a warning', async () => {
+test('unreadable games are reported, and the map of the made-up player is shown', async () => {
+  const store = { ...memoryStore(), all: () => Promise.reject(new Error('unreadable')) };
+  render(<LabPage store={store} offer={offer} onBack={null} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your games could not be read');
+  expect(map('them')).toBeInTheDocument();
+});
+
+test('the room shows how the next round was picked, and leads to it', async () => {
+  const games = playGames(3, { mistakeEvery: 6 });
+  const puzzle = generate('medium', 3);
+  const { technique, chance } = weakestDemand(puzzle.givens, chancesFor(games));
+  const round: NextRound = {
+    puzzle,
+    choice: { model: 'vote', target: 0.85, technique, chance },
+    forecast: null,
+  };
+  await open(games, round);
+  const pick = within(screen.getByRole('region', { name: 'How it picks your next round' }));
+  expect(pick.getByText(MOVES[technique].name)).toBeInTheDocument();
+  expect(pick.getByRole('radio', { name: /^Kind/ })).toBeChecked();
+  fireEvent.click(pick.getByRole('radio', { name: /^Mean/ }));
+  expect(offer.onTarget).toHaveBeenCalledExactlyOnceWith(0.5);
+  fireEvent.click(pick.getByRole('button', { name: /^Play round \d+$/ }));
+  expect(offer.onPlay).toHaveBeenCalledOnce();
+});
+
+test('a pick that is not the closest to the flag says why', async () => {
+  const puzzle = generate('medium', 3);
+  const choice = { model: 'vote', target: 0.85, technique: 'xy-wing', chance: 0.2 } as const;
+  await open(playGames(3), { puzzle, choice, forecast: null });
+  expect(screen.getByText(/are closer to the flag, but every puzzle with them/)).toBeVisible();
+});
+
+test('a round for something new says that the flag comes second', async () => {
+  const puzzle = generate('medium', 3);
+  const choice = { model: 'vote', target: 0.85, technique: 'xy-wing', chance: 0.2 } as const;
+  await open(playGames(3), { puzzle, choice: { ...choice, trying: ['x-wing'] }, forecast: null });
+  expect(screen.getByText(/Then the flag comes second\.$/)).toBeVisible();
+});
+
+test('while a game is open, nothing new is picked', async () => {
+  const onBack = vi.fn();
+  await open(playGames(2), null, onBack);
+  const pick = within(screen.getByRole('region', { name: 'How it picks your next round' }));
+  const [only, ...others] = pick.getAllByRole('button');
+  expect(only).toHaveAccessibleName('Back to your game');
+  expect(others).toEqual([]);
+  fireEvent.click(only!);
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('the flag of the made-up player changes nothing for the visitor', async () => {
+  vi.mocked(offer.onTarget).mockClear();
   await open();
-  click('Start the race');
+  const pick = within(screen.getByRole('region', { name: 'How it picks their next round' }));
+  const line = pick.getByRole('img');
+  expect(line).toHaveAccessibleName(/The flag stands at 85%\.$/);
+  const before = pick.getByRole('status').textContent;
+  fireEvent.click(pick.getByRole('radio', { name: /^Mean/ }));
+  expect(line).toHaveAccessibleName(/The flag stands at 50%\.$/);
+  expect(pick.getByRole('status')).not.toHaveTextContent(before);
+  expect(offer.onTarget).not.toHaveBeenCalled();
+});
+
+test('the race names the first to arrive, and starts over when the steps change', async () => {
+  allowMotion();
+  await open(playGames(3, { mistakeEvery: 6 }));
+  expect(within(race()).getByRole('status')).toHaveTextContent('All four start at the top left.');
+  fireEvent.click(button('Send them down'));
+  play(0.5);
+  expect(button(/^Step \d+, start over$/)).toBeInTheDocument();
   play(15);
-  expect(within(race()).getByText('Step 300 / 300')).toBeInTheDocument();
-  expect(within(race()).queryByText(/above the limit/)).not.toBeInTheDocument();
-  fireEvent.change(within(race()).getByLabelText(/Learning rate/), { target: { value: '9' } });
-  expect(within(race()).getByText(/above the limit/)).toBeInTheDocument();
+  expect(within(race()).getByRole('status')).toHaveTextContent(/got there first, in \d+ steps/);
+  expect(within(race()).getAllByRole('listitem')[0]).toHaveTextContent(/\d+ steps$/);
+  expect(button('Send them again')).toBeInTheDocument();
+
+  fireEvent.change(within(race()).getByRole('slider'), { target: { value: '0' } });
+  expect(within(race()).getByRole('status')).toHaveTextContent('All four start at the top left.');
 });
 
-/** A row of the summary table: with the visitor's settings, and with the game's. */
-const row = (name: RegExp) =>
-  within(within(models()).getByRole('row', { name }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
-
-test('player models: a slider moves only the visitor’s estimate, and can be put back', async () => {
-  await open();
-  click('Lucky guess');
-  const [yours, game] = row(/^You know the technique/);
-  expect(yours).not.toBe(game);
-  click('Back to the game’s settings');
-  expect(row(/^You know the technique/)).toEqual([game, game]);
-  fireEvent.change(within(models()).getByLabelText('Learn'), { target: { value: '0' } });
-  const [changed, same] = row(/^You know the technique/);
-  expect(same).toBe(game);
-  expect(changed).toBe('<1%');
-  choose(models(), 'Technique', 'x-wing');
-  const [afterwards, inGame] = row(/^You know the technique/);
-  expect(afterwards).toBe(inGame);
+test('the race starts where someone taps, and a key moves the start on', async () => {
+  await open(playGames(2, { mistakeEvery: 6 }));
+  const news = within(race()).getByRole('status');
+  const paper = button('Start somewhere else');
+  vi.spyOn(paper, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  fireEvent.click(paper, { detail: 1, clientX: 180, clientY: 100 });
+  expect(news).toHaveTextContent('All four start on the right.');
+  // From the flag there is nothing to walk.
+  fireEvent.click(paper, { detail: 1, clientX: 100, clientY: 100 });
+  expect(news).toHaveTextContent('All four start at the top left.');
+  fireEvent.click(paper, { detail: 0 });
+  expect(news).toHaveTextContent('All four start at the top right.');
+  fireEvent.click(button('Send them down'));
+  expect(news).toHaveTextContent(/got there first/);
 });
 
-test('player models: the visitor decides what happens next', async () => {
-  await open();
-  click('Markov chain');
-  click('Next: miss');
-  expect(within(models()).getByText(/it was a miss\. All it keeps/)).toBeInTheDocument();
-  expect(row(/^Success on the next try/)).toEqual(['36%', '36%']);
-  // Going back and choosing again replaces what was to come.
-  click('1 back');
-  click('Next: right');
-  expect(row(/^Success on the next try/)).toEqual(['80%', '80%']);
-  expect(within(models()).getByText('After 9 of 9 attempts')).toBeInTheDocument();
+test('a tap on a walker shows its way without the others', async () => {
+  await open(playGames(2, { mistakeEvery: 6 }));
+  const land = within(race()).getByRole('img');
+  expect(land).toHaveAccessibleName(/with four walkers\./);
+  // None of them has walked yet, so this one starts at once.
+  fireEvent.click(button(/^Momentum/));
+  expect(button(/^Momentum/)).toHaveAttribute('aria-pressed', 'true');
+  expect(land).toHaveAccessibleName(/with the way of Momentum alone\. .*got there first/);
+  expect(button('Send it again')).toBeInTheDocument();
+  fireEvent.click(button(/^Adam/));
+  expect(button(/^Momentum/)).toHaveAttribute('aria-pressed', 'false');
+  expect(land).toHaveAccessibleName(/with the way of Adam alone\./);
+  fireEvent.click(button('Start somewhere else'));
+  expect(within(race()).getByRole('status')).toHaveTextContent('Adam starts at the top right.');
+  fireEvent.click(button(/^Adam/));
+  expect(land).toHaveAccessibleName(/with four walkers\./);
+  expect(button('Send them again')).toBeInTheDocument();
 });
 
-test('player models: the results play one by one from the start', async () => {
-  await open();
-  click('Elo');
-  click('Play from the start');
-  expect(within(models()).getByText(/^Before the first try/)).toBeInTheDocument();
-  play(1);
-  expect(within(models()).getByText(/^After [23] of 8 attempts$/)).toBeInTheDocument();
-  play(4);
-  expect(within(models()).getByText('After 8 of 8 attempts')).toBeInTheDocument();
-  expect(within(models()).getByRole('button', { name: 'Play from the start' })).toBeEnabled();
+test('without motion the race shows its end at once', async () => {
+  await open(playGames(2, { mistakeEvery: 6 }));
+  fireEvent.click(button('Send them down'));
+  expect(within(race()).getByRole('status')).toHaveTextContent(/got there first/);
 });
 
-test('player models: opens on the player’s own results', async () => {
-  await open(playGames(3, { mistakeEvery: 6 }));
-  // Nothing to choose: with a miss in the records, the section opens on them.
-  expect(within(models()).getByText(/^Your own results: your latest 40/)).toBeInTheDocument();
-  expect(within(models()).getByText('After 40 of 40 attempts')).toBeInTheDocument();
-  expect(within(models()).getByRole('button', { name: 'Next: right' })).toBeDisabled();
-  // No made-up game has needed a swordfish, so the lab says that these are not the player's.
-  choose(models(), 'Technique', 'swordfish');
-  expect(within(models()).getByText(/^Made-up results, not yours/)).toBeInTheDocument();
-  choose(models(), 'Technique', 'hidden-single');
-  choose(models(), 'Results', 'own');
-  expect(within(models()).getByText(/^Your own results/)).toBeInTheDocument();
+test('the lab leads to its other rooms', async () => {
+  await open(playGames(1));
+  const rooms = within(screen.getByRole('navigation', { name: 'Lab' }));
+  expect(rooms.getByRole('link', { name: 'Its map of you' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  // On a small screen, the rooms of the other half are behind a tab, which opens the first one.
+  const tab = rooms.getByRole('link', { name: 'Solves sudoku' });
+  expect(tab).toHaveAttribute('href', '#solver');
+  expect(
+    rooms
+      .getAllByRole('link')
+      .filter((link) => link !== tab)
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['#lab', '#models', '#training', '#solver', '#break', '#arena']);
 });

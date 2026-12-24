@@ -1,0 +1,48 @@
+.speaker {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1.125rem;
+  align-items: center;
+}
+
+/* As high as three lines, so that nothing jumps from one remark to the next. */
+.speech {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+  min-height: 6.25rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.speech::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% - 1px);
+  margin-top: -8px;
+  border: 8px solid transparent;
+  border-right: 11px solid var(--paper);
+  border-left: 0;
+}
+
+@media (min-width: 58rem) {
+  .speech {
+    min-height: 7rem;
+    padding: 1rem 1.25rem;
+  }
+}
+
+@media (min-width: 68rem) {
+  .speaker {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .speech::before {
+    display: none;
+  }
+}

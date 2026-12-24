@@ -52,11 +52,12 @@ export const t90 = (freedom: number) =>
   (5 * Z90 ** 5 + 16 * Z90 ** 3 + 3 * Z90) / (96 * freedom ** 2);
 
 /**
- * Seconds a practiced player needs, placing the easiest next digit each time. Null if the known
- * techniques do not solve the puzzle.
+ * Seconds until a practiced player has each digit, placing the easiest next one each time. Null if
+ * the known techniques do not solve the puzzle.
  */
-export function practicedSeconds(givens: string): number | null {
+export function practicedMoments(givens: string): number[] | null {
   const values = [...parseGrid(givens)];
+  const moments: number[] = [];
   let seconds = 0;
   while (values.includes(0)) {
     const candidates = candidatesOf(values);
@@ -64,8 +65,15 @@ export function practicedSeconds(givens: string): number | null {
     if (!placement) return null;
     seconds += MOVE_SECONDS[easiestMove(candidates)];
     values[placement.cell] = placement.digit;
+    moments.push(seconds);
   }
-  return seconds;
+  return moments;
+}
+
+/** Seconds a practiced player needs for the whole puzzle. */
+export function practicedSeconds(givens: string): number | null {
+  const moments = practicedMoments(givens);
+  return moments && (moments.at(-1) ?? 0);
 }
 
 /** One finished game, as the forecast sees it. */

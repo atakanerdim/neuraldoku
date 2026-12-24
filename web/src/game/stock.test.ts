@@ -8,7 +8,7 @@ import { formatGrid, parseGrid } from '../engine/grid';
 import { search } from '../engine/search';
 import { findSolutions } from '../engine/solver';
 import { freshPuzzle } from './newPuzzle';
-import { fillStock, loadStock, nextMissing, STOCK_SIZE, STOCKED } from './stock';
+import { fillStock, fillStockSoon, loadStock, nextMissing, STOCK_SIZE, STOCKED } from './stock';
 
 const KEY = 'neuraldoku-stock';
 const save = (stock: unknown) => localStorage.setItem(KEY, JSON.stringify(stock));
@@ -85,4 +85,27 @@ test('the worker is asked until every level is full, then stops', () => {
 
   fillStock();
   expect(asked).toHaveLength(STOCKED.length * STOCK_SIZE);
+});
+
+test('the search does not start while a page opens', () => {
+  vi.useFakeTimers();
+  const started = vi.fn();
+  vi.stubGlobal(
+    'Worker',
+    class {
+      constructor() {
+        started();
+        throw new Error('Not in this test');
+      }
+    },
+  );
+  fillStockSoon();
+  vi.advanceTimersByTime(3000);
+  // A game opens: its page needs the processor, too.
+  fillStockSoon();
+  vi.advanceTimersByTime(5000);
+  expect(started).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(5000);
+  expect(started).toHaveBeenCalledOnce();
+  vi.useRealTimers();
 });

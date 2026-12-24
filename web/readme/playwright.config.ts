@@ -15,6 +15,7 @@ export default defineConfig({
     colorScheme: 'light',
     // Frames are single moments: marks that would fade stay visible.
     contextOptions: { reducedMotion: 'reduce' },
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   projects: [{ name: 'chromium' }],
   webServer: { ...base.webServer, cwd: '..' } as typeof base.webServer,

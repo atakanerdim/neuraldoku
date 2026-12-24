@@ -28,11 +28,11 @@ export function chancesFor(
   ) as Chances;
 }
 
-/** One in this many “Pick for me” games tries a technique the player has not met. */
+/** One in this many rounds tries a technique the player has not met. */
 const TRY_NEW_EVERY = 5;
 
 /**
- * The techniques the next “Pick for me” game may try: those without a single attempt, if it is
+ * The techniques the next round may try: those without a single attempt, if it is
  * time for one. The model learns only from what the player meets, and the puzzles closest to the
  * target rarely hold anything new (technical report, section 6).
  */
@@ -43,16 +43,27 @@ export function untriedFor(games: readonly GameRecord[]): Technique[] {
   return TECHNIQUES.map(({ id }) => id).filter((technique) => !met.has(technique));
 }
 
-/** Target success is the player's setting; the 85% default is an untested hypothesis. */
-export const TARGETS = { min: 0.5, max: 0.95, step: 0.05, initial: 0.85 };
+/**
+ * How often the player should get the trickiest technique of a puzzle right: their setting, in
+ * three steps. The 85% of the first one is an untested hypothesis.
+ */
+export const TEMPERS = [
+  { name: 'Kind', target: 0.85 },
+  { name: 'Fair', target: 0.7 },
+  { name: 'Mean', target: 0.5 },
+] as const;
+
+export const temperOf = (target: number) =>
+  TEMPERS.reduce((a, b) => (Math.abs(b.target - target) < Math.abs(a.target - target) ? b : a));
+
 const KEY = 'neuraldoku-target';
 
 export function loadTarget(): number {
   try {
-    const saved = Number(localStorage.getItem(KEY));
-    return saved >= TARGETS.min && saved <= TARGETS.max ? saved : TARGETS.initial;
+    // Earlier versions saved any value between 50% and 95%.
+    return temperOf(Number(localStorage.getItem(KEY) ?? TEMPERS[0].target)).target;
   } catch {
-    return TARGETS.initial;
+    return TEMPERS[0].target;
   }
 }
 

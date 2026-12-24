@@ -9,6 +9,7 @@ import {
   CASES,
   gameSettings,
   MAX_RESULTS,
+  OWN_RESULTS,
   mostTelling,
   otherTechnique,
   parseResults,
@@ -71,7 +72,8 @@ test('the player’s own results: the latest ones, and the technique with the mo
     { technique: 'naked-pair' as const, success: false },
     { technique: 'naked-pair' as const, success: false },
   ];
-  expect(resultsWith(attempts, 'hidden-single')).toHaveLength(MAX_RESULTS);
+  expect(resultsWith(attempts, 'hidden-single')).toHaveLength(OWN_RESULTS);
+  expect(OWN_RESULTS).toBeLessThan(MAX_RESULTS);
   expect(resultsWith(attempts, 'hidden-single').at(-1)).toBe(false);
   expect(mostTelling(attempts)).toBe('naked-pair');
   expect(mostTelling(attempts.slice(0, 49))).toBeNull();

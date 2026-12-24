@@ -3,12 +3,20 @@ import type { Contestant } from './contestants';
 import type { PuzzleSet } from './puzzleSets';
 
 export const NAMES: Record<Contestant, string> = {
-  search: 'Search',
-  techniques: 'Techniques',
-  network: 'Network',
+  search: 'Brute force',
+  techniques: 'Rulebook',
+  network: 'Doku',
 };
 
-export const SET_NAMES: Record<PuzzleSet, string> = { ...LEVEL_NAMES, extreme: 'Sudoku-Extreme' };
+/** How each of them goes about it. */
+export const WAYS: Record<Contestant, string> = {
+  search: 'Tries digits one by one and takes them back when stuck.',
+  techniques: 'Reasons like a person and never guesses. It writes your hints, too.',
+  network: 'A neural network. Nobody told it the rules; it learned from solved puzzles.',
+};
+
+/** “Extreme” is short for Sudoku-Extreme, a research benchmark; the page says so. */
+export const SET_NAMES: Record<PuzzleSet, string> = { ...LEVEL_NAMES, extreme: 'Extreme' };
 
 export function formatDuration(ms: number): string {
   // Browsers round their clock to 0.1 ms.

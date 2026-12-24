@@ -1,11 +1,14 @@
 // Tries the test APK on the emulator or phone that adb sees: `node e2e-android/app.mjs`.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { _android as android, expect } from '@playwright/test';
+import { _android as android, expect as playwright } from '@playwright/test';
 
 const PACKAGE = 'app.neuraldoku.test';
 const APK = 'android/app/build/outputs/apk/debug/app-debug.apk';
 const PICTURES = 'test-results/android';
+
+// The emulator draws without a graphics chip, and right after its start it is busy with itself.
+const expect = playwright.configure({ timeout: 30_000 });
 
 await mkdir(PICTURES, { recursive: true });
 const [device] = await android.devices();
@@ -27,6 +30,9 @@ async function open() {
   return page;
 }
 
+/** The page of the app since it was last opened. */
+let page;
+
 /** The app or system window that is in front. */
 const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
 
@@ -35,14 +41,15 @@ async function run() {
   const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
   assert.equal(asked.trim(), '', 'the app asks for no Android permission');
 
-  let page = await open();
+  page = await open();
   console.log(await page.evaluate(() => navigator.userAgent));
   await picture('home');
 
+  const tapped = Date.now();
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
   await expect(page.getByRole('gridcell')).toHaveCount(81);
+  console.log(`ok: a game starts, ${Date.now() - tapped} ms after the tap`);
   await picture('game');
-  console.log('ok: a game starts');
 
   await back();
   await expect(page.getByRole('button', { name: /^Expert/ })).toBeVisible();
@@ -55,23 +62,24 @@ async function run() {
 
   await shell(`am force-stop ${PACKAGE}`);
   page = await open();
-  await expect(page.getByRole('main').getByRole('button', { name: 'Resume' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
   console.log('ok: the game is kept after the app is closed');
 
-  await page.getByRole('link', { name: 'Solver' }).click();
-  await page.getByRole('button', { name: 'Start thinking' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved):/, { timeout: 120_000 });
+  await page.getByRole('link', { name: 'Watch it solve' }).click();
+  await page.getByRole('button', { name: 'Watch it think' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^(Solved|Not solved)/, { timeout: 120_000 });
   await picture('solver');
   console.log('ok: the solver network runs');
 
-  await page.getByRole('link', { name: 'Records' }).click();
-  await page.getByRole('button', { name: 'Download records' }).click();
-  await expect.poll(inFront, { timeout: 15_000 }).toMatch(/Chooser|Resolver/);
+  await page.getByRole('link', { name: 'You', exact: true }).click();
+  await page.getByRole('link', { name: /^Your games/ }).click();
+  await page.getByRole('button', { name: 'Download all games' }).click();
+  await expect.poll(inFront).toMatch(/Chooser|Resolver/);
   await picture('share');
   await back();
   console.log('ok: the records open in the share sheet');
 
-  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(18, 23, 46)');
+  const dark = () => expect(page.locator('html')).toHaveCSS('background-color', 'rgb(47, 7, 27)');
   await shell('cmd uimode night yes');
   await shell(`am force-stop ${PACKAGE}`);
   page = await open();
@@ -79,10 +87,10 @@ async function run() {
   console.log('ok: the app starts in the dark theme');
 
   await shell('cmd uimode night no');
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(227, 233, 248)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(142, 27, 76)');
   await shell('cmd uimode night yes');
   await dark();
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('link', { name: 'You', exact: true }).click();
   await picture('dark');
   console.log('ok: the open page follows a theme change');
 }
@@ -92,6 +100,7 @@ try {
 } catch (error) {
   await picture('failure');
   console.error(await shell('logcat -d -t 200 *:W'));
+  console.error('On the page:', await page?.locator('body').innerText());
   throw error;
 } finally {
   await device.close();

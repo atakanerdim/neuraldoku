@@ -10,6 +10,9 @@ from pathlib import Path
 from PIL import Image
 
 WIDTH = 1600
+EXACT = 48
+# The last of the 256 places stays free for "as in the frame before", which keeps the file small.
+COLORS = 255
 
 
 def main() -> None:
@@ -19,12 +22,16 @@ def main() -> None:
     height = round(images[0].height * WIDTH / images[0].width)
     images = [image.resize((WIDTH, height), Image.Resampling.LANCZOS) for image in images]
 
-    # One palette for all frames, so that what stays the same does not flicker. Maximum coverage
-    # keeps colors that fill only a few pixels, such as the pink of the logo.
+    # One palette for all frames, so that what stays the same does not flicker. The colors that fill
+    # the most pixels are kept exactly; the rest of the palette goes to edges and shadows.
     sheet = Image.new("RGB", (WIDTH, height * len(images)))
     for i, image in enumerate(images):
         sheet.paste(image, (0, i * height))
-    palette = sheet.quantize(256, method=Image.Quantize.MAXCOVERAGE)
+    counts = sorted(sheet.getcolors(sheet.width * sheet.height), reverse=True)
+    exact = [channel for _, color in counts[:EXACT] for channel in color]
+    others = sheet.quantize(COLORS - EXACT, method=Image.Quantize.MAXCOVERAGE).getpalette()
+    palette = Image.new("P", (1, 1))
+    palette.putpalette(exact + others)
     first, *rest = (i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images)
 
     Path(output).parent.mkdir(parents=True, exist_ok=True)
@@ -34,7 +41,7 @@ def main() -> None:
         append_images=rest,
         duration=[int(ms) for ms in durations],
         loop=0,
-        optimize=False,
+        optimize=True,
     )
 
 

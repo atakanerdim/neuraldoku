@@ -2,10 +2,11 @@ import { expect, test } from 'vitest';
 import { normal, seededRandom } from '../../engine/random';
 import type { GameEvent, GameRecord } from '../../game/events';
 import { DEFAULT_CONFIG } from '../experiments';
-import { unscaled } from './data';
+import { scaled, unscaled } from './data';
 import { gameDataset, latestMoves, MIN_MOVES, movesInGame, shortage, type Move } from './gameData';
+import { predict } from './network';
 import { playGames } from './testGames';
-import { createRun, guessMetric, runToEnd, validationMetric } from './training';
+import { createRun, grade, guessMetric, runToEnd, toTime, validationMetric } from './training';
 
 const [game] = playGames(1);
 const open = [...game!.puzzle.givens].flatMap((c, cell) => (c === '.' ? [cell] : []));
@@ -103,10 +104,33 @@ test('positive control: from the log of a player with a known rule, the model fi
   const slope =
     (run.network.params[0]! * dataset.targetScale.deviation) / dataset.inputScales[0]!.deviation;
   expect(slope).toBeCloseTo(0.04, 5);
-  const atMean = unscaled(dataset.targetScale, run.network.params[1]!);
+  // The second input, tricky or not, is always 0 here, so only the third number is the offset.
+  const atMean = unscaled(dataset.targetScale, run.network.params[2]!);
   expect(atMean - slope * dataset.inputScales[0]!.mean).toBeCloseTo(1, 4);
   expect(validationMetric(run)).toBeLessThan(0.01);
   expect(guessMetric(dataset)).toBeGreaterThan(1);
+});
+
+test('positive control: tricky moves that take longer are told apart from quick ones', () => {
+  const random = seededRandom(7);
+  const moves = Array.from({ length: 200 }, () => {
+    const tricky = random() < 0.2;
+    const seconds = (tricky ? 60 : 6) * Math.exp(0.3 * normal(random));
+    return move({ empty: Math.floor(50 * random()), difficulty: tricky ? 5 : 0, seconds });
+  });
+  const dataset = gameDataset(moves, 'regression', 1);
+  const run = runToEnd(createRun(DEFAULT_CONFIG, dataset));
+  const guess = (tricky: number) =>
+    toTime(
+      dataset,
+      predict(run.network, [
+        scaled(dataset.inputScales[0]!, 25),
+        scaled(dataset.inputScales[1]!, tricky),
+      ]),
+    );
+  expect(guess(1) / guess(0)).toBeGreaterThan(7);
+  expect(guess(1) / guess(0)).toBeLessThan(14);
+  expect(grade(run)).toBeGreaterThan(0.75);
 });
 
 test('positive control: mistakes on rushed moves are found', () => {
@@ -117,8 +141,10 @@ test('positive control: mistakes on rushed moves are found', () => {
   });
   const dataset = gameDataset(moves, 'classification', 1);
   const run = runToEnd(createRun({ ...DEFAULT_CONFIG, task: 'classification' }, dataset));
-  expect(guessMetric(dataset)).toBeLessThan(0.8);
-  expect(validationMetric(run)).toBeGreaterThan(0.95);
+  // The chance given to what happened: about even for the guess, close to certain for the model.
+  expect(guessMetric(dataset)).toBeLessThan(0.7);
+  expect(validationMetric(run)).toBeGreaterThan(0.85);
+  expect(grade(run)).toBeGreaterThan(0.75);
 });
 
 test('negative control: with no rule, the model does not clearly beat the guess', () => {

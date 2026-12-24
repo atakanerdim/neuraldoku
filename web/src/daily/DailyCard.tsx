@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
-import { canShare, saveFile, share } from '../platform/files';
-import { CARD, drawCard } from './drawCard';
+import { canShare, HOME, saveFile, share } from '../platform/files';
+import styles from './DailyCard.module.css';
+import { CARD, drawCard, FONTS } from './drawCard';
 import { shareText, summarize } from './summary';
 import type { DailyGame } from './summary';
 
@@ -22,8 +23,8 @@ function Card({ record, games }: { record: DailyGame; games: readonly GameRecord
   const canvas = useRef<HTMLCanvasElement>(null);
   const [image, setImage] = useState<File | null>(null);
   const [copy, setCopy] = useState<'copied' | 'by-hand' | null>(null);
-  const summary = summarize(record, games);
-  const text = shareText(summary);
+  // The link leads to the same puzzle, as long as the day lasts.
+  const text = shareText(summarize(record, games), HOME && `${HOME}#daily`);
 
   useEffect(() => {
     let current = true;
@@ -36,8 +37,7 @@ function Card({ record, games }: { record: DailyGame; games: readonly GameRecord
           setImage(new File([blob], `neuraldoku-${record.daily}.png`, { type: 'image/png' }));
       });
     };
-    // A canvas does not wait for fonts by itself.
-    Promise.resolve(document.fonts?.load('700 40px "Familjen Grotesk Variable"')).then(draw, draw);
+    void Promise.all(FONTS.map((font) => document.fonts?.load(font))).then(draw, draw);
     return () => void (current = false);
   }, [record, games]);
 
@@ -49,38 +49,44 @@ function Card({ record, games }: { record: DailyGame; games: readonly GameRecord
       .then(() => setCopy('copied'), byHand);
 
   return (
-    <section className="daily-card" aria-labelledby="card-title">
-      <h3 id="card-title">Share your day</h3>
+    <section className={styles.card} aria-labelledby="card-title">
       <canvas ref={canvas} {...CARD} role="img" aria-label={text} />
-      <div className="hint-actions">
-        {canShare() && (
+      <div className={styles.side}>
+        <h2 id="card-title">Show your friends</h2>
+        <p>
+          The puzzle of the day is the same for everyone, so you can compare. The card shows no
+          digits, so it gives nothing away.
+        </p>
+        <div className="actions">
+          {canShare() && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void share(text, image).catch(byHand)}
+            >
+              Share
+            </button>
+          )}
+          <button type="button" onClick={() => void copyText()}>
+            Copy as text
+          </button>
           <button
             type="button"
-            className="primary"
-            onClick={() => void share(text, image).catch(byHand)}
+            disabled={!image}
+            onClick={() => image && void saveFile(image).catch(console.warn)}
           >
-            Share
+            Save image
           </button>
+        </div>
+        <p role="status">{copy === 'copied' && 'Copied. Now paste it into a chat.'}</p>
+        {copy === 'by-hand' && (
+          <label>
+            This browser did not allow it. Copy the text from here:
+            <textarea readOnly rows={7} value={text} onFocus={(event) => event.target.select()} />
+          </label>
         )}
-        <button type="button" onClick={() => void copyText()}>
-          Copy as text
-        </button>
-        <button
-          type="button"
-          disabled={!image}
-          onClick={() => image && void saveFile(image).catch(console.warn)}
-        >
-          Save image
-        </button>
-        <span role="status">{copy === 'copied' && 'Copied.'}</span>
+        <p className="soft">Nothing is sent until you share it.</p>
       </div>
-      {copy === 'by-hand' && (
-        <label>
-          This browser did not allow it. Copy the text from here:
-          <textarea readOnly rows={7} value={text} onFocus={(event) => event.target.select()} />
-        </label>
-      )}
-      <p>The card shows no digits, so it gives nothing away. Nothing is sent until you share it.</p>
     </section>
   );
 }

@@ -1,0 +1,512 @@
+/* Doku's face with its top row in place; the rest of it is a window. A map is never higher than the
+   screen, not even on a phone lying on its side. */
+.head {
+  width: 100%;
+  max-width: min(32.5rem, max(18rem, 100dvh - 1.5rem));
+  margin: 0 auto;
+  scroll-margin-top: 0.75rem;
+}
+
+.brow {
+  display: block;
+  width: 100%;
+  margin-bottom: 1.5%;
+}
+
+.frame,
+.plain {
+  position: relative;
+  padding: 0.5625rem 0.5625rem 1.875rem 1.875rem;
+  border-radius: 1.5rem;
+  color: var(--dark);
+}
+
+.frame {
+  background: var(--apricot);
+  box-shadow:
+    0 9px 0 var(--rust),
+    0 18px 26px rgb(43 7 24 / 0.32);
+}
+
+.window {
+  position: relative;
+  /* What lies above the figures stays inside the window. */
+  isolation: isolate;
+  aspect-ratio: 1;
+  forced-color-adjust: none;
+}
+
+.window canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.875rem;
+}
+
+/* The whole map is a button, and what you see is the map. */
+.pick {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.875rem;
+  background: none;
+  cursor: crosshair;
+  scale: none;
+}
+
+/* A flag on a pole, planted at the lowest spot. */
+.flag {
+  position: absolute;
+  pointer-events: none;
+  transition:
+    left 0.45s,
+    top 0.45s;
+}
+
+.flag::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  height: 3.5rem;
+  background: var(--dark);
+}
+
+/* The pole stands behind the figures, but no track may cross the words. */
+.flag b {
+  position: absolute;
+  z-index: 1;
+  bottom: 2.75rem;
+  left: -1.5px;
+  padding: 0.375rem 0.5625rem 0.4375rem;
+  border-radius: 0 0.4375rem 0.4375rem 0;
+  background: var(--dark);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.left b {
+  right: -1.5px;
+  left: auto;
+  border-radius: 0.4375rem 0 0 0.4375rem;
+}
+
+.high::before {
+  height: 6rem;
+}
+
+.high b {
+  bottom: 5.25rem;
+}
+
+.across,
+.up {
+  position: absolute;
+  font-size: 0.90625rem;
+  font-weight: 600;
+  line-height: 1.875rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.across {
+  right: 0.5625rem;
+  bottom: 0;
+  left: 1.875rem;
+}
+
+.up {
+  top: 0.5625rem;
+  bottom: 1.875rem;
+  left: 0;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.across::after,
+.up::after {
+  content: '\00a0→' / '';
+}
+
+/* What stands next to a map */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+  padding: 1.125rem;
+}
+
+.slider {
+  display: grid;
+}
+
+.slider span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  justify-content: space-between;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.news {
+  font-weight: 600;
+}
+
+/* Room for two lines, so that the names below stay where they are. */
+.race .news {
+  min-height: 2lh;
+}
+
+.spots caption {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.spots thead th,
+.spots thead td {
+  border: 0;
+  padding-bottom: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: right;
+  white-space: normal;
+}
+
+.spots tbody th {
+  padding-right: 0.5rem;
+  white-space: normal;
+}
+
+.spots tbody th span {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.spots tbody th svg {
+  flex: none;
+  width: 1.75rem;
+}
+
+.spots tbody td {
+  font-size: 1.3125rem;
+  font-weight: 700;
+  font-variant-numeric: normal;
+  text-align: right;
+}
+
+.spots tr:last-child > * {
+  border: 0;
+}
+
+/* The names say it all where there is no room for the pictures. The table may not outgrow the paper. */
+@media (max-width: 19.99rem) {
+  .spots {
+    table-layout: fixed;
+  }
+
+  .spots thead th {
+    width: 3.5rem;
+  }
+
+  .spots tbody th svg {
+    display: none;
+  }
+
+  .spots td,
+  .spots thead th {
+    padding-right: 0.5rem;
+  }
+
+  .spots tr > :last-child {
+    padding-right: 0;
+  }
+
+  .spots tbody td {
+    font-size: 1.0625rem;
+    white-space: normal;
+  }
+}
+
+.tally {
+  display: grid;
+  gap: 0.375rem;
+  line-height: 1.3;
+}
+
+.tally li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.tally i {
+  position: absolute;
+  top: 0.15em;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid #2b0718;
+  border-radius: 0.3125rem;
+  background: #ffffff;
+  forced-color-adjust: none;
+}
+
+.tally .hit {
+  background: var(--mint);
+}
+
+.tally .step {
+  top: 0.4em;
+  left: 0.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-width: 2px;
+  border-radius: 50%;
+}
+
+/* What just happened, on the paper itself: on a phone the words below are out of sight. */
+.caption {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.625rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  max-width: calc(100% - 1.25rem);
+  padding: 0.3125rem 0.6875rem 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--butter);
+  color: var(--dark);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+/* Where the flag flies high up, its words would be in the way. */
+.under .caption {
+  top: auto;
+  bottom: 0.625rem;
+}
+
+@media (max-width: 19.99rem) {
+  .caption {
+    font-size: 0.875rem;
+  }
+}
+
+/* No room for both. */
+@media (max-width: 17rem) {
+  .caption b:not(:only-child) {
+    display: none;
+  }
+}
+
+.desk details p + p {
+  margin-top: 0.625rem;
+}
+
+.desk details p {
+  font-size: 0.96875rem;
+}
+
+.journey,
+.race {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.journey {
+  gap: 1.125rem;
+}
+
+.journey > p {
+  max-width: 62ch;
+}
+
+.race {
+  gap: 1.125rem;
+  margin-top: 3.5rem;
+}
+
+.lead h2 {
+  color: var(--title);
+}
+
+.lead p {
+  max-width: 62ch;
+  margin-top: 0.5rem;
+}
+
+.arena {
+  width: 100%;
+  max-width: min(32.5rem, max(18rem, 100dvh - 1.5rem));
+  margin: 0 auto;
+  scroll-margin-top: 0.75rem;
+}
+
+.plain {
+  padding: 0.5625rem;
+}
+
+/* The four walkers. Side by side they fit on a phone together with the map; how each one walks then
+   stands below them. */
+.walkers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.375rem;
+  margin: 0 -0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.walkers button {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0 0.5rem;
+  align-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.walkers button:not([aria-pressed='true']) {
+  background: none;
+}
+
+.walkers .there:not([aria-pressed='true']) {
+  background: var(--tile);
+}
+
+@media (hover: hover) {
+  .walkers button:not([aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--tile) 88%, var(--text));
+  }
+}
+
+.walkers svg {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 100%;
+  forced-color-adjust: none;
+}
+
+.walkers strong {
+  align-self: end;
+}
+
+.walkers strong:has(~ b:empty) {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.walkers b {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.how {
+  display: none;
+}
+
+.hint {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 58rem) {
+  .journey {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 28.5rem);
+    gap: 0.75rem 3.5rem;
+  }
+
+  .head {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    /* The whole face fits on the screen. */
+    max-width: max(25rem, min(38rem, (100dvh - 12rem) / 1.42));
+  }
+
+  .journey > :not(.head) {
+    grid-column: 2;
+  }
+
+  .journey h1 {
+    font-size: 3.125rem;
+  }
+
+  .journey .desk {
+    align-self: start;
+    margin-top: 0.75rem;
+  }
+
+  .race {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(23.75rem, 29rem) minmax(0, 1fr);
+    gap: 1.5rem 3.5rem;
+  }
+
+  .walkers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  .walkers button {
+    grid-template-columns: 2.125rem minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  /* The steps stand beside the name, so that no row grows when someone arrives. */
+  .how {
+    display: block;
+    grid-row: 2;
+    grid-column: 2 / 4;
+    color: var(--soft);
+    font-size: 0.9375rem;
+  }
+
+  .walkers [aria-pressed='true'] .how {
+    color: inherit;
+  }
+
+  .walkers button strong:has(~ b:empty) {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .walkers b {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: end;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .hint span {
+    display: none;
+  }
+
+  .arena {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    max-width: min(37.5rem, max(25rem, 100dvh - 1.5rem));
+  }
+
+  .desk {
+    padding: 1.5rem;
+  }
+}

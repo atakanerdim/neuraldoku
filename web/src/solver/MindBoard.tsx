@@ -1,8 +1,8 @@
 import { DIGITS, digitsIn, has, ROWS } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 import { cellName } from '../ui/labels';
+import styles from './Boards.module.css';
 import type { MindCheck } from './mind';
-import styles from './Solver.module.css';
 
 type Props = { givens: Grid; check: MindCheck };
 
@@ -31,7 +31,7 @@ export function MindBoard({ givens, check: { known, wrong, dropped } }: Props) {
         key={cell}
         role="gridcell"
         aria-label={label.filter(Boolean).join(', ')}
-        className={given !== 0 ? 'cell given' : 'cell'}
+        className={given === 0 ? `cell ${styles.answer}` : 'cell'}
       >
         {given !== 0 ? (
           given

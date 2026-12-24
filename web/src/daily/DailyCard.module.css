@@ -1,0 +1,36 @@
+.card {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.card canvas {
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  border-radius: 1.25rem;
+  box-shadow: 0 0 0 3px var(--well);
+  forced-color-adjust: none;
+}
+
+.side {
+  display: grid;
+  gap: 0.875rem;
+  align-content: center;
+  max-width: 34rem;
+}
+
+.side h2 {
+  color: var(--title);
+}
+
+.side textarea {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .card {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}

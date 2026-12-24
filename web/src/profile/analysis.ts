@@ -12,6 +12,8 @@ export const MIN_ATTEMPTS = 10;
 export const MIN_TO_COMPARE = 50;
 /** Probability the band should cover. */
 const COVERAGE = 0.95;
+/** So small a chance that leaving it out of the sums changes no number that is shown. */
+const IMPOSSIBLE = 1e-18;
 
 /**
  * Expected range of the success rate: if the given chances were right, the rate would land here
@@ -22,16 +24,22 @@ const COVERAGE = 0.95;
  */
 export function expectedRange(chances: readonly number[]): { low: number; high: number } {
   // distribution[k]: chance of exactly k successes in the attempts so far. One array is updated in
-  // place, from the top down, because a long history makes this loop run millions of times.
+  // place, from the top down. Only the counts between `from` and `to` are: after thousands of
+  // moves all others are as good as impossible, and they would take almost all of the time.
   const n = chances.length;
   const distribution = new Float64Array(n + 1);
   distribution[0] = 1;
-  chances.forEach((chance, attempts) => {
-    for (let k = attempts + 1; k > 0; k--) {
+  let from = 0;
+  let to = 0;
+  for (const chance of chances) {
+    to++;
+    for (let k = to; k > from; k--) {
       distribution[k] = distribution[k]! * (1 - chance) + distribution[k - 1]! * chance;
     }
-    distribution[0]! *= 1 - chance;
-  });
+    distribution[from]! *= 1 - chance;
+    while (distribution[from]! < IMPOSSIBLE) distribution[from++] = 0;
+    while (distribution[to]! < IMPOSSIBLE) distribution[to--] = 0;
+  }
   const tail = (1 - COVERAGE) / 2;
   const firstBeyondTail = (probabilities: Float64Array) => {
     let sum = 0;
@@ -68,12 +76,15 @@ export function compare(predictions: readonly Prediction[]): Comparison {
   const actual = mean(predictions.map(({ attempt }) => Number(attempt.success)));
   const { low, high } = expectedRange(chances);
   const attempts = predictions.length;
+  // Judged in whole percent, as the pages show it: after many moves the band is so thin that a
+  // miss could otherwise be too small to see.
+  const whole = (share: number) => Math.round(share * 100);
   const verdict =
     attempts < MIN_ATTEMPTS
       ? 'few'
-      : actual < low
+      : whole(actual) < whole(low)
         ? 'overrated'
-        : actual > high
+        : whole(actual) > whole(high)
           ? 'underrated'
           : 'match';
   return { attempts, expected: mean(chances), low, high, actual, verdict };
@@ -109,3 +120,15 @@ export function calibration(predictions: readonly Prediction[], bins = 5): Compa
 /** Mean negative log of the chances given to the outcomes that happened. */
 export const logLoss = (predictions: readonly Prediction[]): number =>
   mean(predictions.map(({ attempt, chance }) => -Math.log(attempt.success ? chance : 1 - chance)));
+
+/**
+ * Whether one model really predicted better than another, or luck may explain the gap: on the same
+ * moves, the mean difference of their losses has to be more than two standard errors from 0.
+ */
+export function isClearGap(a: readonly Prediction[], b: readonly Prediction[]): boolean {
+  const loss = (prediction: Prediction) => logLoss([prediction]);
+  const gaps = a.map((prediction, i) => loss(prediction) - loss(b[i]!));
+  const center = mean(gaps);
+  const variance = mean(gaps.map((gap) => (gap - center) ** 2));
+  return Math.abs(center) > 2 * Math.sqrt(variance / gaps.length);
+}

@@ -1,48 +1,70 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import type { GameStore } from '../game/storage';
-import styles from './Lab.module.css';
 import { attemptsOf } from '../predict/attempts';
-import type { Attempt } from '../predict/types';
-import { PlayerModelSection } from './PlayerModelSection';
-import { RaceSection } from './RaceSection';
-import { latestMoves, type Move } from './ml/gameData';
-import { TrainingSection } from './TrainingSection';
+import type { Offer } from '../ui/useNextRound';
+import styles from './Lab.module.css';
+import { Journey } from './land/Journey';
+import landStyles from './land/Land.module.css';
+import { landOf } from './land/land';
+import { Pick } from './land/Pick';
+import { Race } from './land/Race';
+import { OtherRooms, Rooms } from './Rooms';
+import { type LabGames, useGames } from './useGames';
 
-export default function LabPage({ store }: { store: GameStore }) {
-  const [records, setRecords] = useState<{ moves: Move[]; attempts: Attempt[] } | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    store
-      .all()
-      .then((games) => setRecords({ moves: latestMoves(games), attempts: attemptsOf(games) }))
-      .catch(() => {
-        setFailed(true);
-        setRecords({ moves: [], attempts: [] });
-      });
-  }, [store]);
+type Props = {
+  store: GameStore;
+  /** The round that waits on the start page, too. */
+  offer: Offer;
+  /** Goes on with the open game, if there is one. */
+  onBack: (() => void) | null;
+};
+
+/** The first room of the lab: the map on which the decision model looks for the player. */
+export default function LabPage({ store, offer, onBack }: Props) {
+  const lab = useGames(store);
+  return (
+    <main className={`page ${styles.lab}`} aria-busy={!lab?.games}>
+      <Rooms current="#lab" />
+      {lab && <Room {...lab} offer={offer} onBack={onBack} />}
+    </main>
+  );
+}
+
+function Room({ games, example, failed, offer, onBack }: LabGames & Omit<Props, 'store'>) {
+  const attempts = useMemo(() => attemptsOf(games ?? []), [games]);
+  const land = useMemo(() => landOf(attempts), [attempts]);
+
+  const title = <h1>Inside Doku’s head</h1>;
 
   return (
-    <main className={styles.lab}>
-      <h1>ML lab</h1>
-      <p>
-        Play with how models learn: from small networks to the very models the game uses to predict
-        you. Everything is computed in your browser.
-      </p>
-      <p className={styles.notice}>
-        The race and the ready-made experiments use generated data, not real games: we made up the
-        rule behind it, so we can see whether the model finds it. In parts 2 and 3 you can also use
-        your own moves. They stay in this browser.
-      </p>
-      <RaceSection />
+    <>
       {failed && (
-        <p role="alert">Your records could not be read, so only generated data is available.</p>
+        <p role="alert" className="notice">
+          Your games could not be read, so this is the map of a made-up player.
+        </p>
       )}
-      {records && (
+      {example && !failed && (
+        <p className="notice">
+          You have not made a move yet, so this is the map of a made-up player.{' '}
+          <a href="#">Play a round</a>, and Doku starts one of you.
+        </p>
+      )}
+      {games ? (
         <>
-          <TrainingSection moves={records.moves} />
-          <PlayerModelSection attempts={records.attempts} />
+          <Journey games={games} example={example} title={title}>
+            <p>
+              This is the half of Doku that studies you. Every spot on the map is a player someone
+              could be: the deeper, the better it explains {example ? 'their' : 'your'} moves. After
+              every move, Doku takes a step towards {example ? 'them' : 'you'}.
+            </p>
+          </Journey>
+          <Pick games={games} example={example} offer={offer} onBack={onBack} />
+          <Race land={land} example={example} />
+          <OtherRooms current="#lab" />
         </>
+      ) : (
+        <div className={landStyles.journey}>{title}</div>
       )}
-    </main>
+    </>
   );
 }

@@ -1,0 +1,136 @@
+.chart {
+  padding: 1.75rem 1rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--well);
+  forced-color-adjust: none;
+}
+
+.plot {
+  position: relative;
+  margin: 0 0.625rem;
+  touch-action: pan-y;
+}
+
+.plot > svg {
+  width: 100%;
+  height: 11.25rem;
+  border-bottom: 2px solid rgb(255 255 255 / 0.35);
+}
+
+/* Solid: a see-through mint turns gray on this red. */
+.ahead {
+  fill: #157a67;
+}
+
+.behind {
+  fill: #b9573c;
+}
+
+.line {
+  fill: none;
+  stroke: var(--apricot);
+  stroke-linejoin: round;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.line.you {
+  stroke: var(--mint);
+}
+
+.crosshair {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.end {
+  position: absolute;
+  top: 0;
+  width: 1.75rem;
+  transform: translate(-50%, -62%);
+}
+
+.end.you {
+  z-index: 1;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0.3125rem;
+  background: var(--mint);
+  box-shadow: 0 0 0 2.5px var(--dark);
+  transform: translate(-50%, -50%);
+}
+
+/* Under the lines: where the player seemed stuck, and where they took a hint. */
+.under {
+  position: relative;
+  height: 0.625rem;
+  margin-top: 0.3125rem;
+}
+
+.stuck,
+.hint {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 0.1875rem;
+  border-radius: 0.1875rem;
+  background: #ffe9a8;
+}
+
+.hint {
+  width: 0.625rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(-50%);
+}
+
+.axis {
+  position: relative;
+  height: 1.5rem;
+  margin-top: 0.125rem;
+  color: var(--on-table-soft);
+  font-size: 0.875rem;
+}
+
+.axis span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.axis span:first-child {
+  transform: none;
+}
+
+/* The first one says what the numbers are, and needs more room. */
+@media (max-width: 19.99rem) {
+  .axis span:nth-child(2):nth-last-child(n + 3) {
+    visibility: hidden;
+  }
+}
+
+.legend {
+  margin-top: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend .stuckKey {
+  height: 0.625rem;
+  background: #ffe9a8;
+  vertical-align: 0;
+}
+
+.legend .hintKey {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #ffffff;
+  vertical-align: 0;
+}
+
+.now {
+  min-height: 1.45em;
+  margin-top: 0.375rem;
+  color: var(--on-table-soft);
+}

@@ -3,13 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e3e9f8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#12172e" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#8e1b4c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2f071b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- The two typefaces come with the page: a title in another one would make the page jump. -->
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <title>Neuraldoku</title>
-    <meta name="description" content="The sudoku that learns how you play." />
+    <meta
+      name="description"
+      content="A sudoku rival that studies you: it guesses how you will play, and learns from every move it got wrong."
+    />
+    <!-- What a shared link shows. `npm run readme:images` draws the picture. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Neuraldoku: a sudoku rival that studies you" />
+    <meta
+      property="og:description"
+      content="It guesses how you will play, and learns from every move it got wrong."
+    />
+    <meta property="og:image" content="https://atakanerdim.github.io/neuraldoku/link.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Doku, a face made of nine tiles, holds a slip with a sudoku: 14 min is my guess for you."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

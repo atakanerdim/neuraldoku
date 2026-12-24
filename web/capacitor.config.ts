@@ -8,8 +8,9 @@ const config: CapacitorConfig = {
   appName: 'Neuraldoku',
   webDir: 'dist-android',
   plugins: {
-    // Keeps the pages clear of the status bar and the gesture bar.
-    SystemBars: { insetsHandling: 'native' },
+    // Keeps the pages clear of the status bar and the gesture bar. The table is dark by day and by
+    // night, so the icons on those bars are light.
+    SystemBars: { insetsHandling: 'native', style: 'DARK' },
   },
 };
 
