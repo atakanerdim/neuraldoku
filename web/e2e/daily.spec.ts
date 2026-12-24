@@ -17,18 +17,24 @@ async function openDaily(page: Page) {
 }
 
 test('the same date gives the same puzzle in every browser and time zone', async ({ browser }) => {
-  const puzzle = async (timezoneId: string) =>
-    openDaily(await (await browser.newContext({ timezoneId })).newPage());
+  const puzzle = async (timezoneId: string) => {
+    const context = await browser.newContext({ timezoneId });
+    const cells = await openDaily(await context.newPage());
+    // An open game keeps working, which slowed the next test down to a third of its speed.
+    await context.close();
+    return cells;
+  };
   const tokyo = await puzzle('Asia/Tokyo');
   expect(await puzzle('Europe/Istanbul')).toBe(tokyo);
   expect(await puzzle('America/Los_Angeles')).not.toBe(tokyo);
 });
 
-test('a solved daily puzzle gives a card to save and to copy', async ({ browser }) => {
+test('a solved daily puzzle gives a card to save and to copy', async ({ browser, browserName }) => {
   const context = await browser.newContext({
     timezoneId: 'Europe/Istanbul',
     viewport: { width: 320, height: 640 },
-    permissions: ['clipboard-read', 'clipboard-write'],
+    // The other engines have no such permissions: they allow a copy after a click, but no reading.
+    permissions: browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [],
   });
   const page = await context.newPage();
   await openDaily(page);
@@ -40,12 +46,14 @@ test('a solved daily puzzle gives a card to save and to copy', async ({ browser 
 
   await page.getByRole('button', { name: 'Copy as text' }).click();
   await expect(page.getByText('Copied.')).toBeVisible();
-  const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toMatch(
-    /^Neuraldoku, daily puzzle, 21 December 2026, easy\nI beat Doku by .+\. .+, 1 hint, 0 mistakes\./,
-  );
-  // The way back to the game, for whoever reads it.
-  expect(text).toMatch(/\nhttps?:\/\/\S+$/);
+  if (browserName === 'chromium') {
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toMatch(
+      /^Neuraldoku, daily puzzle, 21 December 2026, easy\nI beat Doku by .+\. .+, 1 hint, 0 mistakes\./,
+    );
+    // The way back to the game, for whoever reads it.
+    expect(text).toMatch(/\nhttps?:\/\/\S+$/);
+  }
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save image' }).click();
@@ -58,4 +66,5 @@ test('a solved daily puzzle gives a card to save and to copy', async ({ browser 
   await page.getByRole('link', { name: 'Neuraldoku' }).click();
   await page.getByRole('button', { name: /^Daily.*Solved/ }).click();
   await expect(card).toBeVisible();
+  await context.close();
 });

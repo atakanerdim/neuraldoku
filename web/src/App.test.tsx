@@ -52,8 +52,11 @@ test('a game played entirely by keyboard ends on the result screen', async () =>
   await startEasy();
   await solveByKeyboard();
 
-  expect(await endOfRound()).toHaveFocus();
-  expect((await store.all())[0]!.events.at(-1)?.type).toBe('complete');
+  const heading = await endOfRound();
+  await waitFor(() => expect(heading).toHaveFocus());
+  const [record] = await store.all();
+  expect(record!.events.at(-1)?.type).toBe('complete');
+  expect(record!.version).toMatch(/^\d+\.\d+\.\d+(\+[0-9a-f]+)?$/);
 });
 
 test('Doku guesses the time of every game, and learns from how long it took', async () => {
@@ -347,7 +350,7 @@ test('every fifth round tries a move the player has not met, and says so', async
 
   const { trying } = (await store.all()).at(-1)!.choice!;
   expect(trying).toContain('hidden-single');
-  expect(screen.getByText(/^New to you in here/)).toHaveTextContent(MOVES['hidden-single'].one);
+  expect(screen.getByText('New to you: only spot.')).toBeInTheDocument();
 }, 30_000);
 
 test('in a race Doku plays the same puzzle, and the end says who was faster', async () => {

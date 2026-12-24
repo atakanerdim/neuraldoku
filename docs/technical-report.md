@@ -12,8 +12,9 @@ results do not show. The tables come from the files in [`ml/reports`](../ml/repo
 - In the game, three of the models vote, and each player's own moves decide how much each one counts.
   On simulated players the vote beats Elo alone wherever Elo's assumption fails, and gives away almost
   nothing where it holds.
-- No player model has been tested on real players. The results show that the models and the measuring
-  tool work, not which model describes people.
+- No player model has been tested on people playing sudoku yet. On 2,000 school pupils answering maths
+  questions, the same models predict best in this order: the network, if it has about 40 pupils to
+  learn from, then the vote, then Elo alone.
 - With simulated players, one game removes almost half of the model's error about them, and the picker
   stays near its target. It rarely gave a player anything new, so every fifth puzzle it picks now
   tries a technique they have not met.
@@ -225,6 +226,46 @@ In how many of 100 simulated studies the right model won clearly (section 3):
   predict better, and intervals over five people are not reliable. From 20 people on, a wrong model
   won clearly in at most 4 of 100.
 
+### When may the game learn its starting values from players?
+
+The game starts from hand-picked values: how hard each technique is, how fast it is learned, and so on.
+A first trial will have about twelve people. Values learned from so few can be worse than the
+hand-picked ones, so the report on their records decides by a rule, and “keep the current values” is its
+answer unless the records say otherwise:
+
+1. Every learned value is pulled towards the current one, as if ten more people had confirmed the
+   current one. It counts how many people met a technique, not how often, because a hundred attempts of
+   one person still show one person.
+2. The pulled values are adopted only if they predict people they were not learned from better than the
+   current values do, by more than chance would explain (95% interval over players).
+
+The rule was tried on simulated trials with 3 to 15 games per person, 100 for each of the four kinds of players
+(Markov, BKT, Elo, mixed). In each, the true difficulty of every technique differs from the game's by a
+random amount with a standard deviation of 0 (“exactly right”), 0.3 (“slightly off”) or 1 (“far off”) in
+log-odds. Then 60 new players of the same kind show who was right. Out of 400 trials per row, with the
+mean change in log loss for new players, where negative is better:
+
+| The current values are | People | Learned values are better | Pulled values are better | The rule adopts them | … although they are worse | Change, learned | Change, pulled | Change, by the rule |
+|---|---|---|---|---|---|---|---|---|
+| exactly right | 12 | 3 | 22 | 5 | 5 | +0.0025 | +0.0009 | +0.0000 |
+| exactly right | 6 | 1 | 35 | 13 | 13 | +0.0035 | +0.0007 | +0.0000 |
+| slightly off | 12 | 78 | 167 | 58 | 6 | +0.0012 | −0.0001 | −0.0004 |
+| slightly off | 6 | 48 | 165 | 65 | 12 | +0.0021 | −0.0000 | −0.0003 |
+| far off | 12 | 355 | 374 | 302 | 4 | −0.0090 | −0.0064 | −0.0061 |
+| far off | 6 | 311 | 361 | 238 | 2 | −0.0076 | −0.0039 | −0.0036 |
+
+- **Taking over the learned values as they are is a bad bet** unless the current ones are far off. When
+  those are slightly off, the learned ones were better in only 78 of 400 trials with twelve people.
+- **Pulling helps, but the check on other people is what makes it safe.** By the rule, new players are on
+  average never noticeably worse off, whatever the truth is. It adopted worse values in
+  at most 3 of 100 trials with twelve people and 7 with six, for any kind of player.
+- **The rule is careful.** When the current values are slightly off, it usually keeps them although the
+  pulled ones would be a little better. When they are far off, it acts in three of four trials with
+  twelve people.
+
+These are simulated players again. Real ones differ from the game's assumptions in more ways than the
+difficulty of the techniques, so this shows that the rule is careful, not what it will decide.
+
 ### Does it help to let the models vote?
 
 The weighted vote was compared with each of its members and with their plain average, on 300 players of
@@ -268,12 +309,67 @@ it had to beat Elo clearly on Markov, BKT and mixed players, stay within 0.001 o
 kinds, and in the game's own loop (section 6) its picks had to stay within half a point of Elo's. It
 passed.
 
+### The same models on real people, in another subject
+
+No records of people playing the game exist yet. But there are public records of people who practice one
+skill after another and are right or wrong each time: school pupils who answer maths questions online.
+The same models, unchanged, were tested on 2,000 pupils drawn at random from XES3G5M [17], a dataset of
+third-graders on a learning platform in China. They gave 580,471 answers, about 290 each, and 79% were
+right. A question takes the place of a move, and what it is about takes the place of the technique. As
+in the game, only the first answer to a question counts. **Maths is not sudoku**, so this shows how the
+models cope with real people, not which one is best for the game.
+
+What a question is about can be said in two ways. *Skills* are the ones the makers of the dataset
+attached to it. There are 1,222, and a pupil typically meets one only once. *Areas* are parts of maths,
+such as geometry or counting. There are 27, and that is closer to the game, where a few techniques come
+up again and again. Log loss on the same answers:
+
+| Model | By skill | By area |
+|---|---|---|
+| Technique average (baseline) | 0.493 | 0.512 |
+| Markov chain | 0.481 | 0.490 |
+| Hidden Markov (BKT) | 0.481 | 0.484 |
+| Elo | 0.446 | 0.467 |
+| DKT (GRU) | **0.431** | **0.449** |
+| Plain average | 0.458 | 0.468 |
+| Weighted vote | 0.446 | 0.465 |
+| Elo, step sizes of the game | 0.450 | 0.468 |
+
+How many people does a model need to learn from? Each time, the same 2,000 pupils are predicted, by area:
+
+| Pupils to learn from | Elo | Weighted vote | DKT (GRU) | DKT minus Elo (95% interval) |
+|---|---|---|---|---|
+| 10 | 0.474 | 0.472 | 0.513 | +0.0391 (+0.0366 to +0.0417) |
+| 40 | 0.468 | 0.466 | 0.465 | −0.0030 (−0.0037 to −0.0023) |
+| 160 | 0.467 | 0.465 | 0.456 | −0.0107 (−0.0113 to −0.0101) |
+| 640 | 0.467 | 0.465 | 0.452 | −0.0153 (−0.0160 to −0.0146) |
+| 1,600 | 0.467 | 0.465 | 0.449 | −0.0179 (−0.0187 to −0.0171) |
+
+- **The network predicts real people best, once it has enough of them to learn from.** With ten pupils
+  it is far behind Elo, with 40 it is slightly ahead, and at 1,600 its lead is still growing. Elo
+  hardly gains from more people. A comparison on nine datasets of learners also found the network best
+  on the large ones and simpler models on the smaller ones [18]. In sudoku it may take more people,
+  because nine in ten moves are easy: on simulated Elo players, the network was behind Elo with 30.
+- **Of the three models in the game, Elo is clearly best on its own.** Probably because it is the only
+  one with an overall ability: a pupil who is good at one thing tends to be good at others, and the
+  Markov chain and BKT judge each one alone.
+- **The vote beats Elo on real people too, by a little.** The difference is 0.0020 per answer by area and
+  0.0004 by skill, and both are more than chance. The plain average is worse than Elo alone both times,
+  so here the weights are more than insurance.
+- **The hand-picked step sizes of the game's Elo hold up.** In the last row of the table, Elo learns only
+  the difficulties from the pupils. Learning the step sizes as well gains 0.0014 by area and 0.0036 by skill.
+- **A smaller study would usually have picked Elo too.** Among the baseline, the Markov chain, BKT and
+  Elo, it won clearly in 53 of 100 random groups of five pupils, in 93 of 100 groups of 20 and in 99 of 100 groups
+  of 40. No other model ever did.
+
 ### What this does not show
 
-None of this shows which model fits real people. Real players may follow none of the three
-rules. The command `sudoku_ml.player_report` makes the same comparison on records downloaded from the
-game. It also puts the parameters learned from those players next to the hand-picked ones, and
-checks the assumed times and pauses. No records have been collected yet.
+None of this shows which model fits people who play sudoku. The simulated players follow rules that we
+chose, and the pupils practiced something else. The command `sudoku_ml.player_report` makes the same
+comparison on records downloaded from the game. It also puts the parameters learned from those players
+next to the hand-picked ones, says whether the game may adopt them, checks the assumed times and pauses,
+and counts how many people come back in their second week. No records have been collected
+yet.
 
 ## 5. Does the difficulty rating agree with people?
 
@@ -633,6 +729,68 @@ confidence in its answer. A network that knows itself is right as often as it sa
 The app does not need any of this to catch a mistake. A puzzle has one solution, so a check of the
 rules finds every wrong board.
 
+### Is the same hard for people?
+
+The section above asked the network each puzzle once. That says little about one puzzle, because the
+network may solve it and fail on the same puzzle with its digits renamed (see “another version” below).
+So here it gets each of the 1,533 timed puzzles in eight versions. The share it fails on is how hard
+the puzzle is for the network. Four versions and the other four put the puzzles in a similar order,
+with a rank correlation of 0.48; so all eight are a usable measure, but a rough one.
+
+**The same puzzles, for one shared reason.** The network's difficulty and the time people need have a
+rank correlation of 0.34 (95% interval 0.30 to 0.38). Asked once, the network gives only 0.19. The rounds
+of singles explain this link: among puzzles with the same number of rounds, 0.03 is left (−0.02 to
+0.09). The network still finds some of those puzzles harder than others, and not by chance, since its two
+halves of four versions agree there too (0.31). But they are not the ones that are slow for people.
+
+The next table shows what goes with difficulty for each of them, on the 1,478 puzzles that the engine
+can solve. The last two columns compare only puzzles with the same number of rounds:
+
+| What is counted | Network | People | Network, same rounds | People, same rounds |
+|---|---|---|---|---|
+| Rounds of singles | 0.54 | 0.54 | – | – |
+| Few places offer a next digit | 0.42 | 0.61 | 0.06 | 0.39 |
+| Line singles | 0.29 | 0.50 | 0.05 | 0.34 |
+| Naked singles | 0.20 | 0.37 | −0.01 | 0.15 |
+| Advanced moves | 0.18 | 0.25 | 0.03 | 0.03 |
+| Empty cells | 0.21 | 0.22 | 0.08 | 0.11 |
+
+People also mind what the network hardly notices: how few places they can go on from, and which kind of
+single comes next. A likely reason is that people have to search the board for the next digit, while
+the network looks at all cells at once.
+
+**The kind of single.** The estimated time of people comes from section 5. For the network, only singles
+that are open on the untouched board count, and only its first answer:
+
+| Kind of single | People, seconds per digit | Network, right after the first step |
+|---|---|---|
+| Box single | 6 | 99.2% |
+| Line single | 24 | 97.5% |
+| Naked single | 107 | 99.1% |
+| No single yet | – | 66.7% |
+
+What takes people longest is no harder for the network than what they see at a glance.
+
+**Is it really the rounds?** Puzzles with many rounds may differ from others in more than that. So the
+number of rounds was changed on purpose. 400 new puzzles with at least nine rounds each got one more
+clue, in two ways: one clue saves at least three rounds, the other saves none. Both stand in cells whose
+turn comes in the same round, and leave the same number of possible digits on the board, give or take one.
+Each board was shown in four versions:
+
+| Clue added | Rounds, on average | Network solves |
+|---|---|---|
+| None | 12.3 | 36.9% |
+| One that saves no round | 12.3 | 44.2% |
+| One that saves rounds | 8.2 | 61.5% |
+
+Both clues give away one digit, but the one that shortens the chain helps more, by 17.2 points (95%
+interval 14.7 to 20.1). So long chains do not just come along with failure; they cause a part of it.
+
+Three limits. The times of people are averages over 10 to 43 players and have errors of their own, which
+makes every correlation with them smaller. The rounds were chosen as a measure after looking at these
+timed puzzles; the experiment with the clues used new ones. And nobody has tried the added clues on
+people.
+
 ### Does it help to show it the same puzzle in another version?
 
 Rename the digits of a sudoku, reorder its rows and columns within the rules, or swap rows with
@@ -715,8 +873,14 @@ What the table shows:
    52% of the 400 test puzzles; the one in the app solves 54%. So a gap of ten points between two
    single trainings says little.
 
-These are small networks after about half an hour of training, and more training may change the
-second point. In the paper [6], more repetition inside a step raised the share of Sudoku-Extreme solved
+A longer training did not change the second point. In the time of 5,000 updates of the full design, four
+times as long, both designs came out about level: with rounds the network solves 83 of 100 Expert
+puzzles, without them 78; on 300 puzzles of Sudoku-Extreme it is 30% and 31%. This is one training
+each, and the two did not follow the same schedule
+([`solver-rounds-longer.json`](../ml/reports/solver-rounds-longer.json)).
+
+These are small networks after a few hours of training at most, and far more training may still change
+that point. In the paper [6], more repetition inside a step raised the share of Sudoku-Extreme solved
 from 63.2% to 87.4%, in a larger network trained for much longer, and without holding the time equal.
 That the steps matter most was also found for a related network on puzzles of another kind [14]. Not
 tested: a network that spends as much computing in one pass, with more layers instead of repetition.
@@ -739,8 +903,11 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
 
 ## 9. Limits
 
-- There are no records of real players' moves. Every result about the player models comes from
-  simulated players. Only the difficulty rating has been compared with people.
+- There are no records of real players' moves. The results about the player models come from simulated
+  players and from pupils who answered maths questions. Only the difficulty rating has been compared
+  with people who solved sudokus.
+- The pupils differ from players in more than the subject. Only those with more than 200 answers are in
+  the data, and two questions about the same skill can be much further apart than two hidden singles.
 - The simulated players always place the easiest next digit, play every level equally often and
   never give up. People choose their levels, and hard moves may be more or less common for them.
 - The number of people needed was worked out on players who follow one model exactly. Real people
@@ -752,8 +919,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   the models may think too well of them.
 - The solver in the app was trained once. How many puzzles its design solves was measured on three more
   trainings (section 7), but what it keeps track of, and whether it uses that, only on that one network, and only on puzzles from the generator it was trained on. What is
-  hard for it, and how much it gains from other versions of a puzzle, was measured on that network
-  too, the second with one random draw of versions.
+  hard for it, how that compares with people, and how much it gains from other versions of a puzzle
+  were measured on that network too, the last two with one random draw of versions.
 
 ## 10. Reproducing the numbers
 
@@ -762,11 +929,15 @@ cd ml
 uv run python -m sudoku_ml.compare --output reports/simulation.json
 uv run python -m sudoku_ml.compare --players 30 --output reports/simulation-30-players.json
 uv run python -m sudoku_ml.study_size --output reports/study-size.json
+uv run python -m sudoku_ml.starting_values --output reports/starting-values.json
 uv run python -m sudoku_ml.vote_study --output reports/vote.json
+uv run python data/xes3g5m/download.py
+uv run python -m sudoku_ml.real_students --output reports/real-students.json
 uv run python -m sudoku_ml.human_times --output reports/human-times.json
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json
 uv run python -m sudoku_ml.solver.confidence
+uv run python -m sudoku_ml.solver.difficulty
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json
 cd ../web
 npm run measure-loop
@@ -782,11 +953,12 @@ uv run python -m sudoku_ml.solver.ablation train "steps only" 1 out/steps-only-1
 uv run python -m sudoku_ml.solver.ablation report out
 ```
 
-The `human_times`, `solver.versions` and `measure-loop` commands need the web dependencies
+The `human_times`, `solver.difficulty`, `solver.versions` and `measure-loop` commands need the web dependencies
 (`cd web && npm ci`), because they use the game's own engine. The `solver.probe` command writes
 [`solver-probe.json`](../ml/reports/solver-probe.json), `solver.intervene` writes
 [`solver-intervention.json`](../ml/reports/solver-intervention.json), `solver.confidence` writes
-[`solver-confidence.json`](../ml/reports/solver-confidence.json), and `solver.versions` writes
+[`solver-confidence.json`](../ml/reports/solver-confidence.json), `solver.difficulty` writes
+[`solver-difficulty.json`](../ml/reports/solver-difficulty.json), and `solver.versions` writes
 [`solver-versions.json`](../ml/reports/solver-versions.json). The training log of the solver is
 [`solver-early.json`](../ml/reports/solver-early.json); the
 [solver's README](../ml/src/sudoku_ml/solver/README.md) explains how to train it. Each comparison
@@ -830,3 +1002,9 @@ report is stamped with the version of the tool, its settings and a checksum of t
 16. S. M. Gowda et al., “The Sum is Greater than the Parts: Ensembling Student Knowledge Models in
     ASSISTments”, *Knowledge Discovery in Educational Data* workshop at KDD, 2011.
     [PDF](https://learninganalytics.upenn.edu/ryanbaker/kddined2011_submission_4.pdf)
+17. Z. Liu et al., “XES3G5M: A Knowledge Tracing Benchmark Dataset with Auxiliary Information”, *NeurIPS
+    Datasets and Benchmarks*, 2023. [Paper](https://proceedings.neurips.cc/paper_files/paper/2023/hash/67fc628f17c2ad53621fb961c6bafcaf-Abstract.html),
+    [data](https://github.com/ai4ed/XES3G5M)
+18. T. Gervet, K. Koedinger, J. Schneider and T. Mitchell, “When is Deep Learning the Best Approach to
+    Knowledge Tracing?”, *Journal of Educational Data Mining*, 2020.
+    [doi:10.5281/zenodo.4143614](https://doi.org/10.5281/zenodo.4143614)

@@ -1,12 +1,17 @@
 /** What several of the browser tests do or ask. */
 import type { Page } from '@playwright/test';
 import { solveUnique } from '../src/engine/solver';
+import type { GameRecord } from '../src/game/events';
 
 /** Collects everything that goes wrong on the page from now on. */
 export function errorsOf(page: Page): string[] {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  const keep = (text: string) => {
+    // Not from the page: Playwright's own script in Firefox, when a page with a worker is left.
+    if (!text.includes('chrome://juggler/')) errors.push(text);
+  };
+  page.on('pageerror', (error) => keep(error.message));
+  page.on('console', (message) => message.type() === 'error' && keep(message.text()));
   return errors;
 }
 
@@ -14,12 +19,31 @@ export function errorsOf(page: Page): string[] {
 export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** Puts games into the browser's storage. The app reads it when the page is loaded again. */
+export const saveGames = (page: Page, games: readonly GameRecord[]) =>
+  page.evaluate(
+    (records) =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open('neuraldoku');
+        opening.onerror = () => reject(new Error('The storage did not open'));
+        opening.onsuccess = () => {
+          const transaction = opening.result.transaction('games', 'readwrite');
+          for (const record of records) transaction.objectStore('games').put(record);
+          transaction.oncomplete = () => resolve();
+        };
+      }),
+    games,
+  );
+
 /** Opens a hint, reads it to its end and places its digit. */
 export async function placeWithHint(page: Page) {
   const next = page.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
+  const place = page.getByRole('button', { name: /^Place \d$/ });
   await page.getByRole('button', { name: 'Hint', exact: true }).click();
   while (await next.isVisible()) await next.click();
-  await page.getByRole('button', { name: /^Place \d$/ }).click();
+  await place.click();
+  // Whoever reads the board next has to find the digit there.
+  await place.waitFor({ state: 'hidden' });
 }
 
 /** Fills the board with the keyboard alone until `rest` cells are empty. */

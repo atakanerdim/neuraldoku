@@ -6,11 +6,20 @@ import { Journey } from './land/Journey';
 import { landOf } from './land/land';
 import { Race } from './land/Race';
 import { OtherRooms, Rooms } from './Rooms';
-import { useGames } from './useGames';
+import { type LabGames, useGames } from './useGames';
 
 /** The first room of the lab: the map on which the decision model looks for the player. */
 export default function LabPage({ store }: { store: GameStore }) {
-  const { games, example, failed } = useGames(store);
+  const lab = useGames(store);
+  return (
+    <main className={`page ${styles.lab}`}>
+      <Rooms current="#lab" />
+      {lab && <Room {...lab} />}
+    </main>
+  );
+}
+
+function Room({ games, example, failed }: LabGames) {
   const attempts = useMemo(() => attemptsOf(games ?? []), [games]);
   const land = useMemo(() => landOf(attempts), [attempts]);
 
@@ -26,8 +35,7 @@ export default function LabPage({ store }: { store: GameStore }) {
   );
 
   return (
-    <main className={`page ${styles.lab}`}>
-      <Rooms current="#lab" />
+    <>
       {failed && (
         <p role="alert" className="notice">
           Your games could not be read, so this is the map of a made-up player.
@@ -45,11 +53,11 @@ export default function LabPage({ store }: { store: GameStore }) {
             {title}
           </Journey>
           <Race land={land} example={example} />
+          <OtherRooms current="#lab" />
         </>
       ) : (
         title
       )}
-      <OtherRooms current="#lab" />
-    </main>
+    </>
   );
 }

@@ -19,11 +19,10 @@ type Props = {
   onClose: () => void;
 };
 
-/** On a phone the panel lies over the bottom of the page; moves the cells it is about out from under it. */
-function uncoverMarkedCells(panel: HTMLElement) {
-  const cells = document.querySelectorAll('.cell:is(.pattern, .target, .conflict)');
-  const boxes = [...cells].map((cell) => cell.getBoundingClientRect());
-  const { top, left } = panel.getBoundingClientRect();
+/** On a phone the hint lies over the bottom of the page; moves these cells out from under it. */
+function uncover(hint: HTMLElement, cells: string) {
+  const boxes = [...document.querySelectorAll(cells)].map((cell) => cell.getBoundingClientRect());
+  const { top, left } = hint.getBoundingClientRect();
   const highest = Math.min(...boxes.map((box) => box.top));
   const covered = Math.max(...boxes.filter((b) => b.right > left).map((b) => b.bottom)) - top;
   if (highest < 0) window.scrollBy(0, highest);
@@ -36,9 +35,14 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
   const next = useRef<HTMLButtonElement>(null);
   // The panel may open below the edge of the screen, and its text grows between stages.
   useEffect(() => {
+    // The panel itself is still on its way up. The place where it will lie does not move.
+    const place = panel.current?.parentElement;
+    if (!place) return;
     // Not returned: new browsers give a promise here, which React would call as a cleanup.
-    void panel.current?.scrollIntoView({ block: 'nearest' });
-    if (panel.current) uncoverMarkedCells(panel.current);
+    void place.scrollIntoView({ block: 'nearest' });
+    // The whole row, column or box if there is room for it, the marked cells in any case.
+    uncover(place, '.cell:is(.area, .pattern, .target)');
+    uncover(place, '.cell:is(.pattern, .target, .conflict)');
   }, [index]);
 
   const close = (
@@ -80,7 +84,9 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
         <h2>Look for {MOVES[step.technique].one}</h2>
         <p className={styles.proper}>
           {help.steps.length > 1 && `Step ${number + 1} of ${help.steps.length}. `}
-          Sudoku players call it {properName(TECHNIQUE_NAMES[step.technique])}.
+          <span className={stage === 'where' ? undefined : styles.said}>
+            Sudoku players call it {properName(TECHNIQUE_NAMES[step.technique])}.
+          </span>
         </p>
       </div>
       <p>{text}</p>

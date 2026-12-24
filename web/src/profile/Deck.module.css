@@ -212,3 +212,13 @@
     gap: 1.5rem;
   }
 }
+
+@media (max-width: 22.5rem) {
+  .unmet .card {
+    padding: 0.5rem 0.5rem 0.625rem;
+  }
+
+  .unmet strong {
+    font-size: 0.875rem;
+  }
+}

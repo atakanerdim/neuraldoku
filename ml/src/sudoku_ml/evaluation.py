@@ -41,6 +41,25 @@ def cross_validate(
     make_model: Callable[[], Predictor], histories: Sequence[History], folds: int, seed: int
 ) -> PlayerPredictions:
     """Returns, for each player, the predictions of a model that never saw them in training."""
+    predictions: PlayerPredictions = [[] for _ in histories]
+    for fold in range(folds):
+        for i, of_player in predict_fold(make_model, histories, folds, seed, fold).items():
+            predictions[i] = of_player
+    return predictions
+
+
+def predict_fold(
+    make_model: Callable[[], Predictor],
+    histories: Sequence[History],
+    folds: int,
+    seed: int,
+    fold: int,
+    training_players: int | None = None,
+) -> dict[int, list[float]]:
+    """One fold of `cross_validate`: the predictions for its players, by position.
+
+    With `training_players`, the model learns from only that many of the other players.
+    """
     if not 2 <= folds <= len(histories):
         raise ValueError("The number of folds must be between 2 and the number of players.")
     if len({history.player for history in histories}) != len(histories):
@@ -48,14 +67,11 @@ def cross_validate(
 
     order = list(range(len(histories)))
     random.Random(seed).shuffle(order)
-    predictions: PlayerPredictions = [[] for _ in histories]
-    for fold in range(folds):
-        held_out = set(order[fold::folds])
-        model = make_model()
-        model.fit([h for i, h in enumerate(histories) if i not in held_out])
-        for i in held_out:
-            predictions[i] = predict_player(model, histories[i])
-    return predictions
+    held_out = set(order[fold::folds])
+    model = make_model()
+    others = [h for i, h in enumerate(histories) if i not in held_out]
+    model.fit(others[:training_players])
+    return {i: predict_player(model, histories[i]) for i in held_out}
 
 
 def predict_player(model: Predictor, history: History) -> list[float]:

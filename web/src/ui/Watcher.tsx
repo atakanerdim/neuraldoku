@@ -49,7 +49,10 @@ function opening({ race, forecast, choice, broke, daily }: GameRecord): [string,
       ? `I say ${formatMinutes(forecast.expected)}.`
       : 'Go on, I am watching.';
   if (choice?.trying)
-    return [says, `New to you in here: ${choice.trying.map((id) => MOVES[id].one).join(', ')}.`];
+    return [
+      says,
+      `New to you: ${choice.trying.map((id) => MOVES[id].name.toLowerCase()).join(', ')}.`,
+    ];
   if (broke) return [says, 'My own network got this one wrong.'];
   if (daily) return [says, 'Everyone gets this one today.'];
   if (race || !forecast) return [says, 'I guess your moves, too.'];
@@ -82,7 +85,7 @@ export function Watcher({ session, pace, rival, filled, selected, about }: Props
     if (!last) return ['calm', opening(record)[0]];
     const itsTime = rivalTime(record);
     if (itsTime !== null && elapsed >= itsTime && last.t < itsTime)
-      return ['smug', record.race ? 'I am done! Take your time.' : 'That was my guess. You go on.'];
+      return ['smug', record.race ? 'I am done! Take your time.' : 'That was my guess. Go on.'];
     const lead = rival ? filled - filledAt(rival, last.t) : 0;
     if (filled % 5 === 0 && Math.abs(lead) > 1)
       return lead > 0

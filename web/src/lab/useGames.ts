@@ -5,7 +5,7 @@ import { attemptsOf } from '../predict/attempts';
 import { loadExample } from '../profile/loadExample';
 
 export type LabGames = {
-  /** Null while they are being read. */
+  /** Null while they are being read, or while the made-up player is still playing them. */
   games: readonly GameRecord[] | null;
   /** The player has not made a move yet, so these are the games of the made-up player. */
   example: boolean;
@@ -13,9 +13,9 @@ export type LabGames = {
   failed: boolean;
 };
 
-/** The player's own games for the rooms that study them. */
-export function useGames(store: GameStore): LabGames {
-  const [state, setState] = useState<LabGames>({ games: null, example: false, failed: false });
+/** The games for the rooms that study them; null until it is clear whose they will be. */
+export function useGames(store: GameStore): LabGames | null {
+  const [state, setState] = useState<LabGames | null>(null);
   useEffect(() => {
     let current = true;
     const own = store.all().then(
@@ -24,9 +24,11 @@ export function useGames(store: GameStore): LabGames {
     );
     void own.then(async ({ games, failed }) => {
       const example = attemptsOf(games).length === 0;
+      if (current) setState({ games: example ? null : games, example, failed });
+      if (!example) return;
       // Without the example the rooms are empty, but they still stand.
-      const shown = example ? await loadExample().catch(() => []) : games;
-      if (current) setState({ games: shown, example, failed });
+      const played = await loadExample().catch(() => []);
+      if (current) setState({ games: played, example, failed });
     });
     return () => void (current = false);
   }, [store]);

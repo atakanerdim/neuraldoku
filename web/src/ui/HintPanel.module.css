@@ -52,11 +52,31 @@
 }
 
 /* Over the game, a hint needs an edge of its own. */
-@media (max-width: 57.99rem), (max-height: 30rem) {
+@media (max-width: 57.99rem), (max-height: 30rem), (max-aspect-ratio: 1/1) {
   .hint {
     box-shadow:
       0 0 0 4px var(--table),
       0 12px 34px rgb(43 7 24 / 0.6);
+  }
+}
+
+/* A phone held upright: a tall panel would cover the cells it talks about. The first screen of
+   the hint has said the name. */
+@media (max-height: 46rem) and (max-aspect-ratio: 1/1) {
+  .said {
+    display: none;
+  }
+}
+
+@media (max-width: 23.375rem), (max-height: 36rem) and (max-aspect-ratio: 1/1) {
+  .hint {
+    padding: 0.875rem 1rem 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .buttons {
+    margin-top: 0.5rem;
   }
 }
 

@@ -92,6 +92,11 @@ function Plot({
     x: (value) => place(xAxis, value) * width,
     y: (value) => height - place(yAxis, value) * height,
   };
+  /** The words at the ends of the axis come first; a number too close to them is left out. */
+  const xTicks = xAxis.ticks.filter(([value]) => {
+    const x = frame.x(value);
+    return !ends || (x > 95 && x < width - 50);
+  });
   const ask = (event: PointerEvent<SVGSVGElement>) => {
     const { left, top } = event.currentTarget.getBoundingClientRect();
     onAsk?.([(event.clientX - left - LEFT) / width, 1 - (event.clientY - top - TOP) / height]);
@@ -124,7 +129,7 @@ function Plot({
               </text>
             </g>
           ))}
-          {xAxis.ticks.map(([value, text]) => (
+          {xTicks.map(([value, text]) => (
             <text key={text} x={frame.x(value)} y={height + 23} textAnchor="middle">
               {text}
             </text>

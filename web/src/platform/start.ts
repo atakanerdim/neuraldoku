@@ -9,7 +9,8 @@ export async function startPlatform(): Promise<void> {
   if (!window.matchMedia('(display-mode: standalone)').matches) return;
 
   // Installed: the browser should not clear the records, and the solver should work offline too.
-  await navigator.storage?.persist?.();
+  // Not waited for: Firefox asks the player first, and the answer may never come.
+  navigator.storage?.persist?.().catch(() => {});
   const { active } = await navigator.serviceWorker.ready;
   active?.postMessage('keep-solver');
 }

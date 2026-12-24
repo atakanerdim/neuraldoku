@@ -19,6 +19,8 @@ Reading order:
 10. `versions.py`: shows the network the same puzzle in several versions, and compares that with
     spending the same number of steps on the original puzzle.
 11. `ablation.py`: trains the network with parts of its repetition removed, for the same time.
+12. `difficulty.py`: tests whether the puzzles that are hard for the network are also hard for people,
+    and for the same reasons.
 
 ```bash
 cd ml
@@ -27,6 +29,7 @@ uv run python -m sudoku_ml.solver.export out ../web/src/solver/network.onnx
 uv run python -m sudoku_ml.solver.probe reports/solver-early.json       # the log of that network
 uv run python -m sudoku_ml.solver.intervene reports/solver-early.json   # after the probe
 uv run python -m sudoku_ml.solver.confidence
+uv run python -m sudoku_ml.solver.difficulty                            # needs npm ci in web/
 uv run python -m sudoku_ml.solver.versions reports/solver-early.json    # needs npm ci in web/
 cd ../web && npm run measure-arena   # the arena shows measured results; a test fails until this is done
 ```
@@ -45,6 +48,10 @@ run again.
 `confidence` needs only the network and takes under two minutes. It writes
 `ml/reports/solver-confidence.json`; a test fails if the network changes and it has not run again.
 
+`difficulty` takes about 7 minutes on four cores with the early network, and longer with a larger one. It
+writes `ml/reports/solver-difficulty.json`; a test fails if the network changes and it has not run
+again. It takes `--network` and `--report` like `versions`.
+
 `versions` takes about 11 minutes on four cores with the early network, and longer with a larger one.
 It writes `ml/reports/solver-versions.json`; a test fails if the network changes and it has not run
 again. To try it on a network that is not in the app yet, export that network to another file and pass
@@ -54,6 +61,6 @@ it with `--network`, and a place for the result with `--report`.
 with three seeds each (see the top of `ablation.py`). It belongs to the design of the early network, not
 to its weights, so it does not have to run again when the network is replaced.
 
-When the network in the app is replaced, its log goes to `ml/reports`, the probe is fitted with that log and `intervene`, `confidence` and `versions` run after it
+When the network in the app is replaced, its log goes to `ml/reports`, the probe is fitted with that log and `intervene`, `confidence`, `difficulty` and `versions` run after it
 (what the texts say about it may then need a new look), the numbers in the main README and in `docs/technical-report.md` (section 7) change with it (`tests/test_docs.py` checks them), and
 `cd web && npm run readme:images` redraws the pictures.

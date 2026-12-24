@@ -270,8 +270,12 @@ type LeaveProps = {
 
 function LeaveQuestion({ league, onLeave, onCancel }: LeaveProps) {
   const section = useRef<HTMLElement>(null);
-  // Focus also scrolls the question into view when it opens below the edge of the screen.
-  useEffect(() => section.current?.focus(), []);
+  // The question can open below the edge of the screen. Focus alone can leave a part of it there,
+  // as in Firefox.
+  useEffect(() => {
+    section.current?.focus({ preventScroll: true });
+    void section.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   return (
     <section

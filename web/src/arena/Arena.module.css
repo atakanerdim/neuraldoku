@@ -35,6 +35,7 @@
 .again legend {
   margin-bottom: 0.5rem;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 .section {

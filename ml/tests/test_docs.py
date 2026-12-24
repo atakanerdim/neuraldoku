@@ -55,6 +55,30 @@ def study_size_rows() -> list[str]:
     ]
 
 
+STARTING_OFF = {0.0: "exactly right", 0.3: "slightly off", 1.0: "far off"}
+
+
+def starting_value_rows() -> list[str]:
+    """What becomes of the starting values after a small trial, over all kinds of players."""
+    report = load("starting-values.json")
+    assert report["stamp"]["settings"]["repeats"] == 100
+    rows = []
+    for off, label in STARTING_OFF.items():
+        for people in (12, 6):
+            kinds = [r for r in report["trials"] if (r["off"], r["people"]) == (off, people)]
+            assert len(kinds) == 4
+            counts = [
+                sum(kind[key] for kind in kinds)
+                for key in ("learned_better", "pulled_better", "adopted", "adopted_but_worse")
+            ]
+            means = [
+                f"{sum(kind[key] for kind in kinds) / 4:+.4f}".replace("-", "\N{MINUS SIGN}")
+                for key in ("learned_mean", "pulled_mean", "rule_mean")
+            ]
+            rows.append(f"| {label} | {people} | {' | '.join(map(str, [*counts, *means]))} |")
+    return rows
+
+
 def solver_rows() -> list[str]:
     return [
         f"| {row['step']:,} | {percent(row['first_step'])} | {percent(row['last_step'])} |"
@@ -188,6 +212,29 @@ def signed(difference: dict[str, float], scale: int, digits: str) -> str:
     return f"{value} ({low} to {high})"
 
 
+def pupil_rows() -> list[str]:
+    """Log loss on the answers of real pupils, the best model of each column in bold."""
+    views = [load("real-students.json")["views"][view]["models"] for view in ("skills", "areas")]
+    best = [min(row["log_loss"] for row in view) for view in views]
+    rows = []
+    for same_model in zip(*views, strict=True):
+        cells = [
+            f"**{row['log_loss']:.3f}**" if row["log_loss"] == lowest else f"{row['log_loss']:.3f}"
+            for row, lowest in zip(same_model, best, strict=True)
+        ]
+        rows.append(f"| {same_model[0]['model']} | {' | '.join(cells)} |")
+    return rows
+
+
+def fewer_pupils_rows() -> list[str]:
+    rows = []
+    for row in load("real-students.json")["by_training_pupils"]:
+        losses = " | ".join(f"{loss:.3f}" for loss in row["log_loss"].values())
+        gap = signed(row["network_vs_elo"], 1, ".4f")
+        rows.append(f"| {row['training_pupils']:,} | {losses} | {gap} |")
+    return rows
+
+
 def points(share: dict[str, float]) -> str:
     return interval({key: 100 * value for key, value in share.items()}, ".1f")
 
@@ -224,6 +271,66 @@ def test_study_size_text_matches_the_report() -> None:
     assert f"won clearly in at most {most_wrong} of 100" in text
 
 
+def test_starting_value_table_matches_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(starting_value_rows()) in text
+    worst = {
+        people: max(
+            row["adopted_but_worse"]
+            for row in load("starting-values.json")["trials"]
+            if row["people"] == people
+        )
+        for people in (12, 6)
+    }
+    assert f"at most {worst[12]} of 100 trials with twelve people and {worst[6]} with six" in (
+        " ".join(text.split())
+    )
+
+
+def test_pupil_tables_match_the_report() -> None:
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+    assert "\n".join(pupil_rows()) in text
+    assert "\n".join(fewer_pupils_rows()) in text
+
+
+def test_pupil_text_matches_the_report() -> None:
+    report = load("real-students.json")
+    by_skill, by_area = report["views"]["skills"], report["views"]["areas"]
+    losses = [{r["model"]: r["log_loss"] for r in v["models"]} for v in (by_skill, by_area)]
+    steps = [loss["Elo, step sizes of the game"] - loss["Elo"] for loss in losses]
+    won = {row["pupils"]: row["right"] for row in report["small_groups"]["sizes"]}
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    for phrase in (
+        f"tested on {report['pupils']:,} pupils",
+        f"{report['attempts']:,} answers, about {report['attempts'] / report['pupils']:.0f} each",
+        f"{100 * report['success_rate']:.0f}% were right",
+        f"There are {by_skill['groups']:,}, and a pupil typically meets one only once",
+        f"There are {by_area['groups']}, and that is closer",
+        f"{-by_area['vote_vs_elo']['value']:.4f} per answer by area and "
+        f"{-by_skill['vote_vs_elo']['value']:.4f} by skill",
+        f"gains {steps[1]:.4f} by area and {steps[0]:.4f} by skill",
+        f"won clearly in {won[5]} of 100 random groups of five pupils, in {won[20]} of 100 groups "
+        f"of 20 and in {won[40]} of 100 groups of 40",
+    ):
+        assert phrase in text, phrase
+
+    # What the text says in words.
+    assert by_skill["median_attempts_per_pupil_and_group"] == 1
+    assert report["stamp"]["settings"]["repeats"] == 100
+    assert report["small_groups"]["right_model"] == "Elo"
+    assert all(row["wrong"] == 0 for row in report["small_groups"]["sizes"])
+    for view, loss in zip((by_skill, by_area), losses, strict=True):
+        assert sorted(loss, key=lambda name: loss[name])[:3] == [
+            "DKT (GRU)",
+            "Weighted vote",
+            "Elo",
+        ]
+        assert view["vote_vs_elo"]["high"] < 0
+        assert loss["Plain average"] > loss["Elo"]
+    ten, forty, *more = [row["network_vs_elo"] for row in report["by_training_pupils"]]
+    assert ten["low"] > 0 > forty["high"] > max(gap["high"] for gap in more)
+
+
 def test_solver_table_matches_the_report() -> None:
     assert "\n".join(solver_rows()) in TECHNICAL_REPORT.read_text(encoding="utf-8")
 
@@ -249,6 +356,20 @@ def test_share_of_the_full_extreme_set_matches_the_report() -> None:
     for page in (ROOT / "README.md", TECHNICAL_REPORT):
         text = " ".join(page.read_text(encoding="utf-8").split())
         assert f"{100 * share:.0f}% of 300" in text
+
+
+def test_longer_training_without_rounds_matches_the_report() -> None:
+    report = load("solver-rounds-longer.json")
+    shares = report["share_solved_by_update"]
+    full, steps_only = shares["full"]["5000"], shares["steps only"]["13000"]
+    assert 13_000 / report["setup"]["updates_per_full_update"] == 5_000
+    text = " ".join(TECHNICAL_REPORT.read_text(encoding="utf-8").split())
+    assert (
+        f"solves {100 * full['expert']:.0f} of 100 Expert puzzles, "
+        f"without them {100 * steps_only['expert']:.0f};" in text
+    )
+    extremes = [f"{100 * run['sudoku_extreme']:.0f}%" for run in (full, steps_only)]
+    assert f"Sudoku-Extreme it is {' and '.join(extremes)}." in text
 
 
 def test_harder_training_puzzles_match_the_report() -> None:
@@ -470,6 +591,91 @@ def test_limits_of_the_solver_match_the_report() -> None:
 
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     assert f"a solved one {100 * min(boards):.0f}% of the time" in readme
+
+
+def test_difficulty_numbers_match_the_report() -> None:
+    report = load("solver-difficulty.json")
+    same, clues = report["same_puzzles"], report["is_it_the_rounds"]
+    text = TECHNICAL_REPORT.read_text(encoding="utf-8")
+
+    def two(value: float) -> str:
+        return f"{value:.2f}".replace("-", "\N{MINUS SIGN}")
+
+    labels = {
+        "rounds of singles": "Rounds of singles",
+        "few places to go on": "Few places offer a next digit",
+        "line singles": "Line singles",
+        "naked singles": "Naked singles",
+        "advanced moves": "Advanced moves",
+        "empty cells": "Empty cells",
+    }
+    rows = []
+    for name, label in labels.items():
+        row = same["measures"][name]
+        cells = [two(row[who]["value"]) for who in ("network", "people")]
+        cells += [
+            two(row["same_rounds"][who]["value"]) if "same_rounds" in row else "\N{EN DASH}"
+            for who in ("network", "people")
+        ]
+        rows.append(f"| {label} | {' | '.join(cells)} |")
+    assert "\n".join(rows) in text
+
+    seconds = {
+        row["kind"]: f"{row['seconds']['value']:.0f}"
+        for row in load("human-times.json")["seconds_per_move"]
+    }
+    first = {row["kind"]: row["right_after_first_step"]["value"] for row in report["same_moves"]}
+    rows = [
+        f"| {kind.capitalize()} | {seconds.get(kind, '\N{EN DASH}')} | {percent(share)} |"
+        for kind, share in first.items()
+    ]
+    assert "\n".join(rows) in text
+
+    solved = clues["solved"]
+    before, left = f"{clues['rounds_before']:.1f}", f"{clues['rounds_left']:.1f}"
+    rows = [
+        f"| {label} | {rounds} | {percent(solved[key]['value'])} |"
+        for label, rounds, key in (
+            ("None", before, "clue: none"),
+            ("One that saves no round", before, "clue: saves no round"),
+            ("One that saves rounds", left, "clue: saves rounds"),
+        )
+    ]
+    assert "\n".join(rows) in text
+
+    text = " ".join(text.split())
+    link = same["network_and_people"]
+    alone, both, equal = (
+        {key: two(value) for key, value in link[name].items()}
+        for name in ("one_version", "all_versions", "all_versions_same_rounds")
+    )
+    lead = {key: f"{100 * x:.1f}" for key, x in solved["difference of the two clues"].items()}
+    for phrase in (
+        f"rank correlation of {two(same['agreement_of_half_the_versions_with_the_rest'])}; so all",
+        f"correlation of {both['value']} (95% interval {both['low']} to {both['high']})",
+        f"gives only {alone['value']}.",
+        f"{equal['value']} is left ({equal['low']} to {equal['high']})",
+        f"agree there too ({two(same['the_same_at_equal_rounds'])})",
+        f"on the {same['measures']['puzzles']:,} puzzles that the engine can solve",
+        f"{clues['puzzles']} new puzzles with at least nine rounds",
+        f"by {lead['value']} points (95% interval {lead['low']} to {lead['high']})",
+    ):
+        assert phrase in text
+
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    naked, saves, none = (
+        f"{100 * share:.0f}%"
+        for share in (
+            first["naked single"],
+            solved["clue: saves rounds"]["value"],
+            solved["clue: saves no round"]["value"],
+        )
+    )
+    assert (
+        f"about {seconds['naked single']} seconds to find is one the network gets right" in readme
+    )
+    assert f"right at once, {naked} of the time" in readme
+    assert f"solves {saves} of long puzzles instead of {none}" in readme
 
 
 def test_version_numbers_match_the_report() -> None:

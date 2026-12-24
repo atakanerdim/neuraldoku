@@ -1,4 +1,38 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import type { Rating } from '../src/engine/difficulty';
+import { parseGrid } from '../src/engine/grid';
+import { solveUnique } from '../src/engine/solver';
+import { newRecord } from '../src/game/state';
+import { saveGames } from './helpers';
+
+/** Reads a hint to its end and places its digit. No screen of it may hide a cell it talks about. */
+async function readHint(page: Page) {
+  const panel = page.getByRole('region', { name: 'Hint', exact: true });
+  /** How far the marked cells reach over the top of the screen or under the panel, in pixels. */
+  const hidden = () =>
+    panel.evaluate((element) => {
+      const boxes = [...document.querySelectorAll('.cell.pattern, .cell.target')].map((cell) =>
+        cell.getBoundingClientRect(),
+      );
+      const cover = element.getBoundingClientRect();
+      return Math.max(
+        ...boxes.map((box) => -box.top),
+        ...boxes.map((box) => Math.min(box.bottom - cover.top, box.right - cover.left)),
+      );
+    });
+
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  const next = panel.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
+  const place = panel.getByRole('button', { name: /^Place/ });
+  while (!(await place.isVisible())) {
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+    expect(await hidden()).toBeLessThan(1);
+    await next.click();
+  }
+  expect(await hidden()).toBeLessThan(1);
+  await place.click();
+}
 
 for (const { game, viewport } of [
   { game: 'Medium', viewport: { width: 375, height: 568 } },
@@ -14,33 +48,34 @@ for (const { game, viewport } of [
     await page.goto('/');
     await page.getByRole('button', { name: new RegExp(`^${game}`) }).click();
     await expect(page.getByRole('grid')).toBeVisible();
+    for (let hint = 0; hint < 8; hint++) await readHint(page);
+  });
+}
 
-    const panel = page.getByRole('region', { name: 'Hint', exact: true });
-    /** How far the marked cells reach over the top of the screen or under the panel, in pixels. */
-    const hidden = () =>
-      panel.evaluate((element) => {
-        const boxes = [...document.querySelectorAll('.cell.pattern, .cell.target')].map((cell) =>
-          cell.getBoundingClientRect(),
-        );
-        const cover = element.getBoundingClientRect();
-        return Math.max(
-          ...boxes.map((box) => -box.top),
-          ...boxes.map((box) => Math.min(box.bottom - cover.top, box.right - cover.left)),
-        );
-      });
+/** The next step here is an X-wing between the first row and the last: many words, no room. */
+const TALL = parseGrid(
+  '..5.8.9..896....72.249.658168.4.3..7.4.7.1..8..78.9.344.....82997...8.....8.9.7..',
+);
 
-    for (let hint = 0; hint < 8; hint++) {
-      await page.getByRole('button', { name: 'Hint', exact: true }).click();
-      const next = panel.getByRole('button', { name: /^(Why\?|Next step|Show the digit)$/ });
-      const place = panel.getByRole('button', { name: /^Place/ });
-      while (!(await place.isVisible())) {
-        await expect(panel).toBeInViewport({ ratio: 0.99 });
-        expect(await hidden()).toBeLessThan(1);
-        await next.click();
-      }
-      expect(await hidden()).toBeLessThan(1);
-      await place.click();
-    }
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+]) {
+  test(`the tallest hint hides nothing at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.getByRole('main')).toBeVisible();
+    const rating: Rating = { level: 'hard', hardest: 'x-wing', advanced: 1, uses: [] };
+    const puzzle = { givens: TALL, solution: solveUnique(TALL)!, rating, seed: 0 };
+    const about = { id: 'tall', player: 'test', startedAt: new Date() };
+    await saveGames(page, [newRecord(puzzle, about)]);
+    await page.reload();
+    await page.getByRole('button', { name: 'Go on' }).click();
+    await expect(page.getByRole('grid')).toBeVisible();
+    await readHint(page);
   });
 }
 

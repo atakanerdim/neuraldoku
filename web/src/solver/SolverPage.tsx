@@ -94,7 +94,7 @@ export default function SolverPage({ finished }: Props) {
   const [mood, words] = ((): [Mood, string] => {
     if (phase === 'error')
       return ['sore', 'My network could not be opened. Check your connection and try again.'];
-    if (phase === 'loading') return ['hmm', 'One moment, I am getting my network ready.'];
+    if (phase === 'loading') return ['hmm', 'Getting my network ready.'];
     if (idle)
       return [
         'smug',
@@ -140,13 +140,8 @@ export default function SolverPage({ finished }: Props) {
             <p>{words}</p>
             {phase === 'loading' && <DownloadBar percent={state.percent} />}
           </Speaker>
-          {(idle || phase === 'loading') && (
-            <button
-              type="button"
-              className="primary big"
-              disabled={preparing || !idle}
-              onClick={think}
-            >
+          {idle && (
+            <button type="button" className="primary big" disabled={preparing} onClick={think}>
               Watch it think
             </button>
           )}
@@ -161,7 +156,8 @@ export default function SolverPage({ finished }: Props) {
         </div>
 
         <div className={styles.more}>
-          {!idle && phase !== 'loading' && (
+          {/* All of it stands there before the first answer, so that nothing jumps when it comes. */}
+          {!idle && (
             <Film
               givens={givens}
               thoughts={thoughts.slice(0, reached)}
@@ -178,7 +174,7 @@ export default function SolverPage({ finished }: Props) {
               }}
             />
           )}
-          {thought && (
+          {!idle && (
             <fieldset className="choices">
               <legend className="unseen">What the board shows</legend>
               {(['answer', 'notes'] as const).map((id) => (
@@ -194,11 +190,7 @@ export default function SolverPage({ finished }: Props) {
               ))}
             </fieldset>
           )}
-          {notes ? (
-            <AboutNotes right={notes.right} total={notes.total} />
-          ) : (
-            thought && <AnswerKey />
-          )}
+          {notes ? <AboutNotes right={notes.right} total={notes.total} /> : !idle && <AnswerKey />}
           {atEnd && phase === 'solved' && !notes && (
             <p>
               Too easy for it? <a href="#break">Take digits off a board</a> until it gets one wrong.

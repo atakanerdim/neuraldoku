@@ -122,6 +122,10 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
   gives more weight to those that predicted your moves well. On simulated players the vote predicts
   better than Elo alone when Elo's assumption is wrong. When it is right, the vote loses almost
   nothing, and there is a proven limit to how much it can lose.
+- **Real people, another subject.** Nobody's games have been collected yet, so the same models were tested
+  on 2,000 school pupils answering maths questions. The network predicts them best, once it has about
+  40 pupils to learn from. Without it, the vote comes first, just ahead of Elo. Maths is not sudoku, so
+  this is a hint and not proof.
 - **Solver.** After 25 minutes of training on an ordinary processor, the network solves 54% of 400
   puzzles it has never seen. Its first answer is right for 12.5% of them; the rest comes from
   going over its own answer. On Sudoku-Extreme, a public benchmark of hard puzzles, it solves 9 of
@@ -135,6 +139,10 @@ The prediction models exist twice, in TypeScript and in Python. A shared set of 
 - **The solver's limits.** Puzzles in which one digit has to wait for many others are hard for the
   network and slow for people. The network can tell when it has failed: its least certain cell separates
   a wrong board from a solved one 99% of the time. It is worse at pointing to the mistake.
+- **Hard for whom?** Long chains are the main trouble that the network and people share. The kind of
+  digit that takes people about 107 seconds to find is one the network gets right at once, 99% of the
+  time. A clue that shortens the chain helps the network more than one that does not: it then
+  solves 62% of long puzzles instead of 44%.
 - **Asking again.** When the network fails on a puzzle, thinking longer hardly helps, but the same puzzle
   with its digits renamed and its rows and columns reordered often does. Eight such versions solve 94
   of 100 Expert puzzles; one solves 26. The app shows it each puzzle once.
@@ -188,4 +196,5 @@ changing or distributing the code needs written permission. The full terms are i
 [LICENSE.md](LICENSE.md).
 
 The puzzles with human solving times in [`ml/data/cloud-sudoku`](ml/data/cloud-sudoku) come from
-another project and stay in the public domain (CC0).
+another project and stay in the public domain (CC0). The answers of school pupils (XES3G5M, MIT license)
+are not in this repository; [a script](ml/data/xes3g5m) fetches them.

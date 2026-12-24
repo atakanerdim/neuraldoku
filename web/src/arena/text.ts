@@ -10,9 +10,9 @@ export const NAMES: Record<Contestant, string> = {
 
 /** How each of them goes about it. */
 export const WAYS: Record<Contestant, string> = {
-  search: 'Tries digits one by one and takes them back at every dead end.',
-  techniques: 'Reasons step by step like a person and never guesses. It also writes your hints.',
-  network: 'A network that learned from solved examples. Nobody told it the rules.',
+  search: 'Tries digits one by one and takes them back when stuck.',
+  techniques: 'Reasons like a person and never guesses. It writes your hints, too.',
+  network: 'Nobody told it the rules. It learned from solved examples.',
 };
 
 /** “Extreme” is short for Sudoku-Extreme, a research benchmark; the page says so. */
