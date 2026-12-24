@@ -337,9 +337,10 @@ Elo's steps from shrinking below a smallest size:
 | Smallest step 0.12 | first | −44% | −36% | +0.0053 (+0.0048 to +0.0059) | no |
 
 The remedies that cut the error by a third are too restless about players who do not change. The smallest
-step of 0.02 comes close, and is the one to look at again. On new players it cut the error by 25% for
-better players and by 26% for rusty ones, and the bar of a third was a guess, not a measured need. How
-often and how much real players change is not known.
+step of 0.02 comes close: on new players it cut the error by 25% for better players and by 26% for rusty
+ones, and the bar of a third was a guess. But in the game's own loop (section 6) it does harm. For players
+who improve little by little, the picks in games 21 to 30 land 1.1 points further from the target; half
+a point was the most the rule allowed. How often and how much real players change is not known.
 
 [All sixteen remedies](technical-report-details.md#does-the-game-keep-learning-after-many-games)
 

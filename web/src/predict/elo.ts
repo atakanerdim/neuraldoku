@@ -51,7 +51,7 @@ export class EloTracker implements PlayerTracker {
     this.seen += 1;
   }
 
-  private stepSize(seen: number): number {
+  protected stepSize(seen: number): number {
     const { step, decay } = this.parameters;
     return step / (1 + decay * seen);
   }

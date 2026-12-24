@@ -34,6 +34,9 @@ It enters the game only if, on players of another seed,
    per answer, with the whole interval, if the remedy changes Elo;
 4. in the game's own loop (web/scripts/measure-loop.mjs), the picks for no kind of player are
    clearly further from the target than today's by more than half a point.
+
+No remedy passed. The closest one, a smallest step of 0.02, was also tried in the loop, and failed
+there too: the picks for players who improve little by little land further from the target.
 """
 
 import argparse
