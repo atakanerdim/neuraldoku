@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App';
 import { generate } from '../engine/generator';
@@ -225,6 +225,19 @@ test('once the season is over, the page shows its ranking and asks nobody to joi
   expect(screen.getByRole('button', { name: 'Season', pressed: true })).toBeInTheDocument();
   expect(screen.queryByText(/^New results appear/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Join the league' })).not.toBeInTheDocument();
+});
+
+test('inside another app the league says that signing in needs a browser', async () => {
+  const note = /^This page is open inside another app/;
+  await open();
+  await screen.findByRole('button', { name: 'Join the league' });
+  expect(screen.queryByText(note)).not.toBeInTheDocument();
+  cleanup();
+  const agent = vi.spyOn(navigator, 'userAgent', 'get');
+  agent.mockReturnValue('Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0.0.0 [LinkedInApp]/4.1');
+  await open();
+  expect(await screen.findByText(note)).toBeInTheDocument();
+  agent.mockRestore();
 });
 
 test('after the season, players can still sign in to their data until it is deleted', async () => {
