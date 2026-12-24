@@ -174,7 +174,7 @@ export function Playground({ attempts }: { attempts: readonly Attempt[] }) {
   const total = history.results.length;
   const finished = seen >= total;
   const active = playing && !finished;
-  useTicker(active, () => setSeen((n) => Math.min(n + 1, total)), TRIES_PER_SECOND);
+  useTicker(active, (ticks) => setSeen((n) => Math.min(n + ticks, total)), TRIES_PER_SECOND);
 
   const inGame = gameSettings(technique);
   const settings = { ...inGame, ...changes };

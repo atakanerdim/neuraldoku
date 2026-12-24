@@ -75,6 +75,13 @@ function pace({ run, twin, clock }: Stage): { examples: number; perSecond: numbe
   };
 }
 
+/** Goes on by so many ticks. */
+function advance(stage: Stage, ticks: number): Stage {
+  let next = stage;
+  for (let i = 0; i < ticks && !isOver(next); i++) next = forward(next, pace(next).examples);
+  return next;
+}
+
 /** A grade that is worth a flower. */
 const PASSED = 0.05;
 const points = (run: TrainingRun) => Math.round(100 * Math.max(0, grade(run)));
@@ -244,8 +251,7 @@ export function TrainingRoom({ moves }: { moves: readonly Move[] }) {
   const missing = shortage(moves, config.task);
   const over = isOver(stage);
   const active = playing && !over;
-  const { examples, perSecond } = pace(stage);
-  useTicker(active, () => setStage((now) => forward(now, examples)), perSecond);
+  useTicker(active, (ticks) => setStage((now) => advance(now, ticks)), pace(stage).perSecond);
 
   const steps = run.optimizerState.step;
   /** The exam moves are turned over as soon as it stops to be asked. */
