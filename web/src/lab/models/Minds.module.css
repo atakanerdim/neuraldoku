@@ -28,15 +28,15 @@
   --range: var(--face);
 }
 
-/* A little smaller than its place, so that what it wears fits in, too. */
 .face {
   display: grid;
-  padding: 13% 9% 0 3%;
 }
 
+/* A little smaller than its place, so that what it wears fits in, too. */
 .face svg {
   grid-area: 1 / 1;
-  width: 100%;
+  width: 88%;
+  margin: 13% 9% 0 3%;
 }
 
 .wears {

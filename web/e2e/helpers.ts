@@ -22,6 +22,17 @@ export const WHOLE = { ratio: 0.999 };
 export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** Drawings on the page that take up next to no room, by the text that they stand in. */
+export const squashed = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('svg')]
+      .filter((drawing) => {
+        const { width, height } = drawing.getBoundingClientRect();
+        return drawing.checkVisibility() && (width < 12 || height < 6);
+      })
+      .map((drawing) => drawing.closest('li, p, a, button, section, main')?.textContent),
+  );
+
 /** Puts games into the browser's storage. The app reads it when the page is loaded again. */
 export const saveGames = (page: Page, games: readonly GameRecord[]) =>
   page.evaluate(

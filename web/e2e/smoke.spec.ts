@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { LogExport } from '../src/game/events';
-import { errorsOf, fillByKeyboard, overflow, placeWithHint, WHOLE } from './helpers';
+import { errorsOf, fillByKeyboard, overflow, placeWithHint, squashed, WHOLE } from './helpers';
 
 let errors: string[];
 /** How many times a puzzle was prepared in a worker. */
@@ -75,12 +75,39 @@ test('the round on the slip is the one that is played, and its record says what 
   expect(games[0]!.choice).toMatchObject({ model: 'vote', target: 0.85 });
 });
 
-test('nothing overflows sideways on a narrow screen', async ({ page }) => {
+test('every page fits a narrow screen, with all its drawings', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  expect(await overflow(page)).toBe(0);
+  const fits = async (where: string) => {
+    expect(await overflow(page), `${where} is too wide`).toBe(0);
+    expect(await squashed(page), `drawings squashed on ${where}`).toEqual([]);
+  };
+  await fits('the start page');
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
   await expect(page.getByRole('grid')).toBeVisible();
-  expect(await overflow(page)).toBe(0);
+  await fits('the game');
+  const pages = {
+    daily: 'Today’s puzzle',
+    learn: 'Sudoku in a minute',
+    profile: 'Who are you?',
+    records: 'Your games',
+  };
+  const rooms = {
+    lab: 'Inside Doku’s head',
+    models: 'Four opinions about you',
+    training: 'Train your own rookie',
+    solver: 'Now it is Doku’s turn',
+    break: 'Can you break it?',
+    arena: 'The arena',
+  };
+  for (const [name, title] of Object.entries({ ...pages, ...rooms })) {
+    await page.goto(`/#${name}`);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
+    // The last part of every room. It comes with the room's games, after the title.
+    if (name in rooms)
+      await expect(main.getByRole('heading', { name: 'More to see in the lab' })).toBeVisible();
+    await fits(name);
+  }
 });
 
 for (const viewport of [
