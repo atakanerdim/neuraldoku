@@ -7,4 +7,8 @@ afterEach(cleanup);
 // jsdom has no layout and does not implement scrolling.
 Element.prototype.scrollIntoView = () => undefined;
 window.scrollTo = () => undefined;
-window.matchMedia = () => new EventTarget() as MediaQueryList;
+// Less motion, so that no test waits for an animation.
+window.matchMedia = (query) =>
+  Object.assign(new EventTarget(), {
+    matches: query.includes('prefers-reduced-motion'),
+  }) as MediaQueryList;

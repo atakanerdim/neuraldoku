@@ -3,7 +3,7 @@ import type { GameRecord } from '../game/events';
 import type { GameStore } from '../game/storage';
 import { MODELS, predictionsFor } from '../predict';
 import { attemptsOf } from '../predict/attempts';
-import { DECISION_MODEL, TARGETS } from '../predict/decision';
+import { DECISION_MODEL, TEMPERS } from '../predict/decision';
 import type { ModelId } from '../predict/types';
 import { biggestMiss, calibration, skillRows } from './analysis';
 import type { SkillRow } from './analysis';
@@ -76,7 +76,7 @@ export function ExamplePage() {
   }
   return (
     <PersonContext value={EXAMPLE}>
-      <Profile games={games} target={TARGETS.initial} />
+      <Profile games={games} target={TEMPERS[0].target} />
     </PersonContext>
   );
 }

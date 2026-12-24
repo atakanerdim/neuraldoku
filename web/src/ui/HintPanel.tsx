@@ -4,7 +4,9 @@ import type { Help } from '../game/session';
 import { digitText, whereText, whyText } from './hintText';
 import type { HintView } from './hintText';
 import type { Highlight } from './Board';
-import { TECHNIQUE_NAMES, TECHNIQUE_NOTES } from './labels';
+import styles from './HintPanel.module.css';
+import { TECHNIQUE_NAMES } from './labels';
+import { MOVES, properName } from './words';
 
 type Props = {
   help: Help;
@@ -40,22 +42,22 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
   }, [index]);
 
   const close = (
-    <button type="button" onClick={onClose}>
+    <button type="button" className="text" onClick={onClose}>
       Close
     </button>
   );
 
   if (help.kind !== 'steps' || !highlight) {
     return (
-      <section ref={panel} className="hint" aria-label="Hint">
+      <section ref={panel} className={`paper ${styles.hint}`} aria-label="Hint">
         <p>
           {help.kind === 'wrong'
             ? help.cells.length === 1
-              ? 'There is 1 wrong digit on the board; it is marked.'
-              : `There are ${help.cells.length} wrong digits on the board; they are marked.`
-            : 'The techniques I know give no further step on this board.'}
+              ? 'One digit on the board is wrong. It is marked now.'
+              : `${help.cells.length} digits on the board are wrong. They are marked now.`
+            : 'None of the moves I know leads further on this board.'}
         </p>
-        <div className="hint-actions">{close}</div>
+        <div className={styles.buttons}>{close}</div>
       </section>
     );
   }
@@ -64,7 +66,7 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
   const { step: number } = views[index]!;
   const { placement } = step;
   const text = {
-    where: () => `${TECHNIQUE_NOTES[step.technique]}. ${whereText(step)}`,
+    where: () => whereText(step),
     why: () =>
       whyText(step, candidates, number === 0) +
       (placement ? '' : ' The crossed-out candidates are eliminated.'),
@@ -73,20 +75,28 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
   const nextLabel = stage === 'where' ? 'Why?' : placement ? 'Show the digit' : 'Next step';
 
   return (
-    <section ref={panel} className="hint" aria-label="Hint">
-      <div className="hint-head">
-        <h2>{TECHNIQUE_NAMES[step.technique]}</h2>
-        {help.steps.length > 1 && (
-          <p>
-            Step {number + 1} / {help.steps.length}
-          </p>
-        )}
+    <section ref={panel} className={`paper ${styles.hint}`} aria-label="Hint">
+      <div className={styles.head}>
+        <h2>Look for {MOVES[step.technique].one}</h2>
+        <p className={styles.proper}>
+          {help.steps.length > 1 && `Step ${number + 1} of ${help.steps.length}. `}
+          Sudoku players call it {properName(TECHNIQUE_NAMES[step.technique])}.
+        </p>
       </div>
       <p>{text}</p>
-      <div className="hint-actions">
+      <div className={styles.buttons}>
+        <button
+          ref={next}
+          type="button"
+          className="primary"
+          onClick={() => (stage === 'digit' && placement ? onPlace(placement) : onIndex(index + 1))}
+        >
+          {stage === 'digit' && placement ? `Place ${placement.digit}` : nextLabel}
+        </button>
         {index > 0 && (
           <button
             type="button"
+            className="text"
             onClick={() => {
               // The first screen has no Back button to keep the focus.
               if (index === 1) next.current?.focus();
@@ -96,14 +106,6 @@ export function HintPanel({ help, views, index, highlight, onIndex, onPlace, onC
             Back
           </button>
         )}
-        <button
-          ref={next}
-          type="button"
-          className="primary"
-          onClick={() => (stage === 'digit' && placement ? onPlace(placement) : onIndex(index + 1))}
-        >
-          {stage === 'digit' && placement ? `Place ${placement.digit}` : nextLabel}
-        </button>
         {close}
       </div>
     </section>

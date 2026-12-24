@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { conflictsIn, digitsIn, has, PEERS, ROWS, sees, UNITS } from '../engine/grid';
 import type { Step } from '../engine/techniques';
 import type { HintStage } from '../game/events';
@@ -25,9 +26,11 @@ type Props = {
   onSelect: (cell: number) => void;
   wrong: readonly number[];
   highlight: Highlight | null;
+  /** The last digit was right: the tiles turn over. */
+  solved?: boolean;
 };
 
-export function Board({ state, selected, onSelect, wrong, highlight }: Props) {
+export function Board({ state, selected, onSelect, wrong, highlight, solved }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const { values, givens, notes } = state;
   const conflicts = conflictsIn(values);
@@ -55,6 +58,7 @@ export function Board({ state, selected, onSelect, wrong, highlight }: Props) {
 
     const flags = {
       given: givens[cell] !== 0,
+      filled: digit !== 0 && givens[cell] === 0,
       selected: cell === selected,
       related: area ? area.has(cell) : sees(cell, selected),
       same: !highlight && activeDigit !== 0 && digit === activeDigit,
@@ -117,9 +121,14 @@ export function Board({ state, selected, onSelect, wrong, highlight }: Props) {
   };
 
   return (
-    <div className="board" role="grid" aria-label="Sudoku board" ref={grid}>
+    <div
+      className={solved ? 'board solved' : 'board'}
+      role="grid"
+      aria-label="Sudoku board"
+      ref={grid}
+    >
       {ROWS.map((cells, row) => (
-        <div className="board-row" role="row" key={row}>
+        <div className="board-row" role="row" key={row} style={{ '--row': row } as CSSProperties}>
           {cells.map(cellView)}
         </div>
       ))}

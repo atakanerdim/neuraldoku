@@ -1,0 +1,220 @@
+/* The board: nine boxes of nine tiles, like Doku. The color of a tile says what it is about; the
+   sizes follow the width of the board. */
+.board {
+  --between-tiles: max(1px, 0.26cqi);
+  --around-boxes: max(2.5px, 0.8cqi);
+
+  display: grid;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  color: var(--ink);
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: 6.4cqi;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.cell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--between-tiles);
+  border-radius: max(5px, 1.3cqi);
+  background: var(--tile);
+}
+
+.cell:nth-child(3n + 1)::before {
+  left: var(--around-boxes);
+}
+
+.cell:nth-child(3n)::before {
+  right: var(--around-boxes);
+}
+
+.board-row:nth-child(3n + 1) .cell::before {
+  top: var(--around-boxes);
+}
+
+.board-row:nth-child(3n) .cell::before {
+  bottom: var(--around-boxes);
+}
+
+/* Order matters: a later state covers an earlier one. */
+.cell.filled {
+  color: var(--digit);
+  font-weight: 800;
+}
+
+.cell.filled::before {
+  animation: tile-turn 0.26s ease-out;
+}
+
+.cell.related::before {
+  background: var(--tile-near);
+}
+
+.cell.same {
+  color: var(--dark);
+}
+
+.cell.same::before {
+  background: var(--apricot);
+}
+
+.cell.pattern {
+  color: var(--dark);
+}
+
+.cell.pattern::before {
+  background: var(--mint);
+}
+
+.cell:is(.pattern, .target):not(.selected)::before {
+  box-shadow: 0 0 0 max(2px, 0.5cqi) light-dark(var(--teal), #ffffff);
+}
+
+.cell.selected::before {
+  box-shadow: 0 0 0 max(2.5px, 0.6cqi) var(--ink);
+}
+
+.cell.selected:not(.pattern) {
+  color: var(--dark);
+}
+
+.cell.selected:not(.pattern)::before,
+.cell.target::before {
+  background: var(--butter);
+}
+
+.cell.conflict {
+  color: var(--on-error);
+  text-decoration: underline wavy 2px;
+  text-underline-offset: 0.12em;
+}
+
+.cell.conflict::before {
+  background: var(--error);
+}
+
+.cell.conflict.filled::before {
+  animation: tile-shake 0.3s linear;
+}
+
+.cell:focus-visible {
+  outline: 0;
+}
+
+.cell:focus-visible::before {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.target-digit {
+  color: var(--teal);
+  font-weight: 800;
+}
+
+.marks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  width: 86%;
+  height: 86%;
+  color: var(--ink-soft);
+  font-size: 2.75cqi;
+}
+
+.cell:is(.selected, .pattern, .same) .marks {
+  color: #4a2136;
+}
+
+.marks .key {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.cell.pattern .marks .key {
+  color: var(--dark);
+}
+
+.marks .eliminated {
+  color: var(--error-text);
+  font-weight: 700;
+  text-decoration: line-through 2px;
+}
+
+/* The last digit is in: every tile turns over, row after row. */
+.board.solved .cell {
+  color: var(--dark);
+}
+
+.board.solved .cell::before {
+  background: var(--apricot);
+  box-shadow: none;
+  animation: tile-wave 0.5s calc(var(--row) * 0.05s) ease-in-out both;
+}
+
+@keyframes tile-turn {
+  from {
+    transform: perspective(200px) rotateY(88deg);
+  }
+}
+
+@keyframes tile-shake {
+  20%,
+  60% {
+    transform: translateX(-6%) rotate(-3deg);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6%) rotate(3deg);
+  }
+}
+
+@keyframes tile-wave {
+  50% {
+    transform: perspective(200px) rotateY(90deg);
+  }
+}
+
+/* High contrast mode drops backgrounds and shadows, which are the only signs of these states. */
+@media (forced-colors: active) {
+  .cell::before {
+    border: 1px solid GrayText;
+  }
+
+  .cell:is(.selected, .pattern, .target)::before {
+    border: 3px solid Highlight;
+  }
+
+  .cell.pattern::before {
+    border: 3px dashed CanvasText;
+  }
+
+  .cell.target::before {
+    border: 5px double CanvasText;
+  }
+}

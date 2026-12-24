@@ -143,6 +143,24 @@ class PaceMeter {
 /** Judged by the whole board, not by the cell the player fills: so were the measured times. */
 const easiestMoveOf = (state: GameState) => easiestMove(candidatesOf(correctPart(state)));
 
+/** How the last digit compared with the player's usual pace; never whether it was right. */
+export type Tempo = 'quick' | 'usual' | 'slow';
+
+/** Null if the last digit was the first one, or if help came in between. */
+export function lastTempo(record: GameRecord, pace: Pace): Tempo | null {
+  const last = lastPlace(record.events);
+  const before = record.events.slice(0, last);
+  const from = before.findLast(
+    ({ type }) => type === 'place' || type === 'hint' || type === 'check',
+  );
+  if (from?.type !== 'place') return null;
+  const kind = easiestMoveOf(replay({ ...record, events: before }));
+  const seconds = (record.events[last]!.t - from.t) / 1000;
+  const ratio = seconds / (MOVE_SECONDS[kind] * pace.slowness);
+  if (ratio < 0.6) return 'quick';
+  return ratio > 1.7 ? 'slow' : 'usual';
+}
+
 /** Learns the player's pace from their games, given oldest first. `start`: what was known before. */
 export function learnPace(games: readonly GameRecord[], start: Pace = NEW_PLAYER): Pace {
   return games.reduce((pace, game) => {

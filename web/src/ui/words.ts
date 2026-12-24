@@ -1,0 +1,92 @@
+/**
+ * Plain words for what the models say. The proper names of the techniques are in labels.ts; here
+ * each has a name that says what it looks like, for people who have never read about sudoku.
+ */
+import type { Technique } from '../engine/techniques';
+
+type Move = {
+  name: string;
+  /** With its article, inside a sentence. */
+  one: string;
+  what: string;
+};
+
+export const MOVES: Record<Technique, Move> = {
+  'hidden-single': {
+    name: 'Only spot',
+    one: 'an only spot',
+    what: 'A digit has just one spot left in a box, a row or a column.',
+  },
+  'naked-single': {
+    name: 'Only digit',
+    one: 'an only digit',
+    what: 'Everything around a cell rules out eight digits. One is left.',
+  },
+  'locked-candidates': {
+    name: 'Box meets line',
+    one: 'a box-meets-line move',
+    what: 'In one box, a digit can only sit on one line. So the rest of that line cannot have it.',
+  },
+  'naked-pair': {
+    name: 'Twin cells',
+    one: 'a twin-cells move',
+    what: 'Two cells share the same two digits. No other cell nearby can use them.',
+  },
+  'hidden-pair': {
+    name: 'Twin digits',
+    one: 'a twin-digits move',
+    what: 'Two digits fit in only two cells. Nothing else can go there.',
+  },
+  'naked-triple': {
+    name: 'Three cells',
+    one: 'a three-cells move',
+    what: 'Three cells share three digits. No other cell nearby can use them.',
+  },
+  'hidden-triple': {
+    name: 'Three digits',
+    one: 'a three-digits move',
+    what: 'Three digits fit in only three cells. Nothing else can go there.',
+  },
+  'x-wing': {
+    name: 'Rectangle',
+    one: 'a rectangle',
+    what: 'A digit makes a rectangle across two rows and two columns.',
+  },
+  'xy-wing': {
+    name: 'Hinge',
+    one: 'a hinge',
+    what: 'One cell links two others. Whichever way it goes, a digit falls away.',
+  },
+  swordfish: {
+    name: 'Triple rectangle',
+    one: 'a triple rectangle',
+    what: 'The rectangle idea, stretched over three rows and three columns.',
+  },
+};
+
+/** The proper name of a technique inside a sentence: "a hidden single", "an X-wing". */
+export function properName(name: string): string {
+  const inside = /^X/.test(name) ? name : name.toLowerCase();
+  if (inside.endsWith('candidates')) return inside;
+  return `${/^X/.test(name) ? 'an' : 'a'} ${inside}`;
+}
+
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** "7 in 10", or "19 in 20" where tens would round a small difference away. */
+export function inTen(chance: number): string {
+  if (chance >= 0.985) return '99 in 100';
+  if (chance >= 0.925) return `${Math.min(19, Math.round(chance * 20))} in 20`;
+  if (chance <= 0.075) return '1 in 20';
+  return `${Math.round(chance * 10)} in 10`;
+}
+
+/** The same as a frequency: "about 7 times in 10". */
+export function timesInTen(chance: number): string {
+  if (chance >= 0.985) return 'almost every time';
+  if (chance >= 0.925) return `about ${Math.min(19, Math.round(chance * 20))} times in 20`;
+  const times = Math.max(1, Math.round(chance * 10));
+  if (times === 5) return 'about half the time';
+  return times === 1 ? 'about once in 10 times' : `about ${times} times in 10`;
+}
