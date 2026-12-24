@@ -2,41 +2,10 @@
 import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import styles from './Doku.module.css';
+import { at, FACES, mid, TILE } from './face';
+import type { Mood } from './face';
 
-export type Mood = 'calm' | 'smug' | 'glad' | 'wow' | 'hmm' | 'sleep' | 'sore';
-
-type Face = {
-  /** How far the lids are down, from 0 to 1, and how much they slant towards the nose. */
-  lid: number;
-  slant?: number;
-  /** Sizes of the eyes and the pupils; 1 is normal. */
-  eye?: number;
-  pupil?: number;
-  /** A path across the three tiles at the bottom: a line, or a shape if the mouth is open. */
-  mouth: string;
-  open?: boolean;
-};
-
-const FACES: Record<Mood, Face> = {
-  calm: { lid: 0.1, mouth: 'M66 240Q150 286 234 240' },
-  smug: { lid: 0.44, mouth: 'M84 258Q176 282 236 222' },
-  glad: {
-    lid: 0,
-    eye: 1.04,
-    pupil: 1.16,
-    mouth: 'M58 224H242Q236 286 150 286T58 224Z',
-    open: true,
-  },
-  wow: { lid: 0, eye: 1.16, pupil: 0.62, mouth: 'M150 218a27 31 0 1 1-.1 0Z', open: true },
-  hmm: { lid: 0.26, mouth: 'M96 252Q122 236 150 252T206 250' },
-  sleep: { lid: 1, mouth: 'M136 252Q150 262 164 252' },
-  sore: { lid: 0.3, slant: 15, pupil: 0.94, mouth: 'M74 268Q150 220 226 268' },
-};
-
-const TILE = 94;
-const at = (i: number) => 3 + i * 100;
-/** Center of a tile, along either axis. */
-const mid = (i: number) => at(i) + TILE / 2;
+export type { Mood };
 
 type Props = {
   mood?: Mood;

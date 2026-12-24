@@ -40,6 +40,8 @@ class Recipe:
     test_puzzles: int = 2_000
     test_every: int = 2_000
     seed: int = 0
+    thinking_steps: int = MAX_STEPS
+    """Steps after which a puzzle leaves the table, solved or not."""
 
 
 def learning_rate(recipe: Recipe, step: int) -> float:
@@ -104,7 +106,7 @@ class Trainer:
         puzzles, solutions = generate(recipe.puzzles, recipe.seed)
         self.puzzles = torch.from_numpy(puzzles).to(device)
         self.solutions = torch.from_numpy(solutions).to(device)
-        # Puzzles on the table: a row stays until it is solved or has used its 16 steps.
+        # Puzzles on the table: a row stays until it is solved or has used its steps.
         self.y, self.z = (state.clone() for state in self.model.start(recipe.batch))
         self.puzzle = torch.zeros(recipe.batch, 81, dtype=torch.long, device=device)
         self.solution = torch.zeros_like(self.puzzle)
@@ -143,7 +145,7 @@ class Trainer:
         self.y, self.z = y.detach().float(), z.detach().float()
         self.age += 1
         right = (logits.argmax(-1) + 1 == self.solution).all(1)
-        self.finished = right | (self.age >= MAX_STEPS)
+        self.finished = right | (self.age >= self.recipe.thinking_steps)
         self.step += 1
         return loss.detach()
 
@@ -183,15 +185,17 @@ class Trainer:
         self.history = state["log"]["history"]
         torch.manual_seed(self.recipe.seed + self.step)
 
-    def run(self, folder: Path, hours: float) -> None:
+    def run(self, folder: Path, hours: float, updates: int | None = None) -> None:
+        """Trains to the end of the recipe, or stops earlier: after `hours`, or at `updates`."""
+        end = self.recipe.steps if updates is None else min(updates, self.recipe.steps)
         test, _ = generate(self.recipe.test_puzzles, TEST_SEED)
         began, before = time.monotonic(), self.hours
         losses: list[Tensor] = []
         out_of_time = False
-        while self.step < self.recipe.steps and not out_of_time:
+        while self.step < end and not out_of_time:
             losses.append(self.train_step())
             out_of_time = (time.monotonic() - began) / 3600 >= hours
-            last = out_of_time or self.step == self.recipe.steps
+            last = out_of_time or self.step == end
             if last or self.step % self.recipe.test_every == 0:
                 self.hours = before + (time.monotonic() - began) / 3600
                 loss = round(float(torch.stack(losses).mean()), 4)

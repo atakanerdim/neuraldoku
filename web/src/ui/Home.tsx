@@ -1,6 +1,7 @@
 import { cloneElement, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { dailyLevel } from '../daily/daily';
+import { Leaf } from '../daily/Leaf';
 import { Doku } from '../doku/Doku';
 import { LEVELS } from '../engine/difficulty';
 import type { Level } from '../engine/difficulty';
@@ -85,7 +86,6 @@ export function Home(props: Props) {
     else if (session?.record.daily === daily.day) onContinue();
     else choose('daily');
   };
-  const [day, month] = dayAndMonth(daily.day);
 
   const howItGoes = <HowItGoes key="how" />;
   const ways = (
@@ -95,10 +95,7 @@ export function Home(props: Props) {
         <li>
           <button type="button" className={styles.way} disabled={starting} onClick={chooseDaily}>
             <span className={styles.picture} aria-hidden="true">
-              <span className={styles.leaf}>
-                <small>{month}</small>
-                <b>{day}</b>
-              </span>
+              <Leaf day={daily.day} />
             </span>
             <span>
               <strong>Daily puzzle</strong>
@@ -233,13 +230,6 @@ export function Home(props: Props) {
     </main>
   );
 }
-
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
-/** Of a date as YYYY-MM-DD. */
-const dayAndMonth = (day: string) => [
-  Number(day.slice(8)),
-  MONTH.format(new Date(`${day}T00:00Z`)),
-];
 
 type WaitingProps = {
   session: GameSession;

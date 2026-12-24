@@ -1,0 +1,43 @@
+import type { GameStore } from '../game/storage';
+import { attemptsOf } from '../predict/attempts';
+import { EXAMPLE, PersonContext, YOU } from '../profile/text';
+import styles from './Lab.module.css';
+import { Opinions } from './models/Opinions';
+import { Playground } from './models/Playground';
+import { OtherRooms, Rooms } from './Rooms';
+import { useGames } from './useGames';
+
+/** The second room: the four models that judge the same moves, and what makes them differ. */
+export default function ModelsPage({ store }: { store: GameStore }) {
+  const { games, example, failed } = useGames(store);
+  return (
+    <main className={`page ${styles.lab}`}>
+      <Rooms current="#models" />
+      {failed && (
+        <p role="alert" className="notice">
+          Your games could not be read, so this is about a made-up player.
+        </p>
+      )}
+      {example && !failed && (
+        <p className="notice">
+          You have not made a move yet, so this is about a made-up player.{' '}
+          <a href="#">Play a round</a>, and it will be about you.
+        </p>
+      )}
+      <header className={styles.lead}>
+        <h1>Four opinions about you</h1>
+        <p>
+          Doku is not the only way to size up a player. Four models watch the same moves, and each
+          comes to a conclusion of its own.
+        </p>
+      </header>
+      {games && (
+        <PersonContext value={example ? EXAMPLE : YOU}>
+          <Opinions games={games} />
+          <Playground attempts={attemptsOf(games)} />
+        </PersonContext>
+      )}
+      <OtherRooms current="#models" />
+    </main>
+  );
+}

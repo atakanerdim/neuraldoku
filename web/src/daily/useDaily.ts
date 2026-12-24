@@ -10,7 +10,8 @@ const subscribe = (listener: () => void) => {
 };
 const today = () => dateKey(new Date());
 
-const solvedOn = (day: string, games: readonly GameRecord[]) =>
+/** The first time the puzzle of that day was solved. */
+export const solvedOn = (day: string, games: readonly GameRecord[]) =>
   games.find(
     (g): g is DailyGame => g.daily === day && g.events.some((e) => e.type === 'complete'),
   ) ?? null;

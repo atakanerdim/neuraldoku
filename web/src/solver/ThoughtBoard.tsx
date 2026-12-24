@@ -1,7 +1,8 @@
+import type { CSSProperties } from 'react';
 import { DIGITS, ROWS } from '../engine/grid';
 import type { Grid } from '../engine/grid';
 import { cellName } from '../ui/labels';
-import styles from './Solver.module.css';
+import styles from './Boards.module.css';
 import { brokenCells } from './thought';
 import type { Thought } from './thought';
 
@@ -23,7 +24,8 @@ export function ThoughtBoard({ givens, thought, before }: Props) {
     const unsure = !solved && given === 0 && !!thought && (odds[digit - 1] ?? 0) < SURE;
     const likely = unsure ? DIGITS.filter((d) => (odds[d - 1] ?? 0) >= WORTH_SHOWING) : [];
     const options = likely.length > 1 ? likely : [];
-    const changed = !!before && before.digits[cell] !== digit;
+    // Its first guess turns every tile over, a later one only those it has changed.
+    const changed = given === 0 && !!thought && before?.digits[cell] !== digit;
     const label = [
       cellName(cell),
       digit === 0 ? 'empty' : String(digit),
@@ -33,24 +35,25 @@ export function ThoughtBoard({ givens, thought, before }: Props) {
     ];
     return (
       <div
-        key={cell}
+        // A new key starts the turn again.
+        key={changed ? `${cell} ${digit}` : cell}
         role="gridcell"
         aria-label={label.filter(Boolean).join(', ')}
         className={[
           'cell',
-          given !== 0 ? 'given' : styles.answer,
-          broken.has(cell) && 'conflict',
+          given === 0 && !!thought && styles.answer,
+          broken.has(cell) && (given === 0 ? 'conflict' : styles.against),
           changed && styles.changed,
-          options.length > 0 && styles.unsure,
         ]
           .filter(Boolean)
           .join(' ')}
+        style={{ '--turn': (cell * 37) % 81 } as CSSProperties}
       >
         {options.length > 0 ? (
-          <span className="marks">
-            {DIGITS.map((d) => (
-              <span key={d} className={d === digit ? 'key' : undefined}>
-                {options.includes(d) ? d : ''}
+          <span className={styles.options}>
+            {options.map((d) => (
+              <span key={d} style={{ '--odds': odds[d - 1] } as CSSProperties}>
+                {d}
               </span>
             ))}
           </span>
@@ -62,9 +65,13 @@ export function ThoughtBoard({ givens, thought, before }: Props) {
   };
 
   return (
-    <div className="board" role="grid" aria-label="The network's draft answer">
+    <div
+      className={solved ? 'board solved' : 'board'}
+      role="grid"
+      aria-label="The network’s answer so far"
+    >
       {ROWS.map((cells, row) => (
-        <div className="board-row" role="row" key={row}>
+        <div className="board-row" role="row" key={row} style={{ '--row': row } as CSSProperties}>
           {cells.map(cellView)}
         </div>
       ))}

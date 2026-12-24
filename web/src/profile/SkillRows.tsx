@@ -6,15 +6,26 @@ import type { SkillRow, Verdict } from './analysis';
 import styles from './SkillRows.module.css';
 import { usePerson } from './text';
 
-const VERDICTS: Record<Verdict, string> = {
-  match: 'As I expected',
-  overrated: 'I expected too much',
-  underrated: 'I expected too little',
-  few: 'Too early to say',
+/** Who speaks: Doku about itself, or the page about a model. */
+type Voice = 'I' | 'it';
+
+const VERDICTS: Record<Voice, Record<Verdict, string>> = {
+  I: {
+    match: 'As I expected',
+    overrated: 'I expected too much',
+    underrated: 'I expected too little',
+    few: 'Too early to say',
+  },
+  it: {
+    match: 'As it expected',
+    overrated: 'It expected too much',
+    underrated: 'It expected too little',
+    few: 'Too early to say',
+  },
 };
 
 /** For every kind of move: where the player's score should land if the model is right, and where it did. */
-export function SkillRows({ rows }: { rows: readonly SkillRow[] }) {
+export function SkillRows({ rows, voice = 'I' }: { rows: readonly SkillRow[]; voice?: Voice }) {
   const { they } = usePerson();
   return (
     <ul className={styles.rows}>
@@ -30,7 +41,7 @@ export function SkillRows({ rows }: { rows: readonly SkillRow[] }) {
           <span
             className={verdict === 'overrated' || verdict === 'underrated' ? styles.wrong : 'soft'}
           >
-            {VERDICTS[verdict]}
+            {VERDICTS[voice][verdict]}
           </span>
           <Track
             low={low}
@@ -41,7 +52,8 @@ export function SkillRows({ rows }: { rows: readonly SkillRow[] }) {
           />
           <span className={styles.numbers}>
             <span>
-              I expected {Math.round(low * 100)} to {formatPercent(high)},
+              {voice === 'I' ? 'I' : 'It'} expected {Math.round(low * 100)} to {formatPercent(high)}
+              ,
             </span>{' '}
             <span>
               {they} got {formatPercent(actual)} of {plural(attempts, 'move')}

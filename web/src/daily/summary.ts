@@ -3,9 +3,11 @@ import type { GameRecord } from '../game/events';
 import { replay } from '../game/state';
 import { attemptsInGame } from '../predict/attempts';
 import { chancesFor } from '../predict/decision';
-import { compare } from '../profile/analysis';
-import type { Comparison } from '../profile/analysis';
-import { formatTime, LEVEL_NAMES } from '../ui/labels';
+import type { Forecast } from '../predict/forecast';
+import { endingOf } from '../predict/rounds';
+import type { Ending } from '../predict/rounds';
+import { formatGap, formatMinutes, formatTime, LEVEL_NAMES } from '../ui/labels';
+import { plural } from '../ui/words';
 import { formatDay } from './daily';
 
 /** How a cell was filled; the first digit or hint decides, as in predict/attempts.ts. */
@@ -16,14 +18,17 @@ export type DailyGame = GameRecord & { daily: string };
 export type Summary = {
   day: string;
   level: string;
-  time: string;
+  /** ms */
+  time: number;
   hints: number;
   mistakes: number;
   /** 1 unless the player had already started this puzzle and left it. */
   attempt: number;
   outcomes: Outcome[];
-  /** The player's unaided moves next to what the model expected before the game. */
-  model: Comparison | null;
+  /** The time that Doku had guessed before the game, and who won; null if it had guessed none. */
+  round: (Ending & { forecast: Forecast }) | null;
+  /** The moves right at once, and how many of them Doku had expected before the game. */
+  moves: { right: number; of: number; expected: number };
 };
 
 export function outcomesOf({ puzzle, events }: GameRecord): Outcome[] {
@@ -41,39 +46,51 @@ export function summarize(record: DailyGame, games: readonly GameRecord[]): Summ
   const { elapsed, hints, mistakes } = replay(record);
   const earlier = games.filter((g) => g.startedAt < record.startedAt);
   const chances = chancesFor(earlier);
-  const predictions = attemptsInGame(record).map((attempt) => ({
-    attempt,
-    chance: chances[attempt.technique],
-  }));
+  const attempts = attemptsInGame(record);
+  const ending = endingOf(record);
+  const { forecast } = record;
   return {
     day: formatDay(record.daily),
     level: LEVEL_NAMES[record.puzzle.level],
-    time: formatTime(elapsed),
+    time: elapsed,
     hints,
     mistakes,
     attempt: earlier.filter((g) => g.daily === record.daily).length + 1,
     outcomes: outcomesOf(record),
-    model: predictions.length > 0 ? compare(predictions) : null,
+    round: ending && forecast ? { ...ending, forecast } : null,
+    moves: {
+      right: attempts.filter(({ success }) => success).length,
+      of: attempts.length,
+      expected: Math.round(attempts.reduce((sum, { technique }) => sum + chances[technique], 0)),
+    },
   };
 }
 
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+/** How the round went, in the player's own words and in two lines. */
+export function headline({ round, time }: Summary): [string, string] {
+  if (!round) return ['Solved in', formatTime(time)];
+  const gap = `by ${formatGap(Math.abs(round.lead))}`;
+  switch (round.verdict) {
+    case 'won':
+      return ['I beat Doku', gap];
+    case 'lost':
+      return ['Doku beat me', gap];
+    case 'known':
+      return ['Doku knew', 'my time'];
+    case 'even':
+      return ['Doku and I', 'finished together'];
+  }
+}
 
-export const resultLine = ({ time, hints, mistakes, attempt }: Summary) =>
+const resultLine = ({ time, hints, mistakes, attempt }: Summary) =>
   [
-    time,
+    formatTime(time),
     plural(hints, 'hint'),
     plural(mistakes, 'mistake'),
     ...(attempt > 1 ? [`attempt ${attempt}`] : []),
   ].join(', ');
 
-export const playerLine = ({ attempts, actual }: Comparison) =>
-  `I got ${Math.round(actual * attempts)} of ${attempts} moves right unaided.`;
-
-export const modelLine = ({ attempts, expected }: Comparison) =>
-  `The model expected ${Math.round(expected * attempts)}.`;
-
-const SQUARES: Record<Outcome, string> = { given: '⬜', unaided: '🟦', hint: '🟨', mistake: '🟥' };
+const SQUARES: Record<Outcome, string> = { given: '⬜', unaided: '🟩', hint: '🟨', mistake: '🟥' };
 /** The worst thing that happened in a box gives the box its color. */
 const WORST_FIRST: readonly Outcome[] = ['mistake', 'hint', 'unaided', 'given'];
 
@@ -88,10 +105,23 @@ function boxSquares(outcomes: readonly Outcome[]): string {
   return [0, 3, 6].map((row) => [0, 1, 2].map((i) => square(row + i)).join('')).join('\n');
 }
 
-export const shareText = (summary: Summary): string =>
-  [
-    `Neuraldoku, daily puzzle, ${summary.day}`,
-    `${summary.level}: ${resultLine(summary)}`,
-    boxSquares(summary.outcomes),
-    ...(summary.model ? [`${playerLine(summary.model)} ${modelLine(summary.model)}`] : []),
+/** `link`: where a friend can play it too. */
+export function shareText(summary: Summary, link?: string): string {
+  const { day, level, outcomes, round, moves } = summary;
+  const guesses = [
+    ...(round ? [`${formatMinutes(round.forecast.expected)} for me`] : []),
+    ...(moves.of > 0 ? [`${moves.expected} of ${moves.of} moves right at once`] : []),
+  ];
+  return [
+    `Neuraldoku, daily puzzle, ${day}, ${level.toLowerCase()}`,
+    `${round ? `${headline(summary).join(' ')}.` : 'Solved in'} ${resultLine(summary)}.`,
+    boxSquares(outcomes),
+    ...(guesses.length > 0
+      ? [
+          `Doku is an AI that studies how I play. It guessed ${guesses.join(' and ')}.` +
+            (moves.of > 0 ? ` I got ${moves.right}.` : ''),
+        ]
+      : []),
+    ...(link ? [link] : []),
   ].join('\n');
+}

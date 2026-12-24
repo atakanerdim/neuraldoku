@@ -43,3 +43,23 @@ export const roundsOf = (games: readonly GameRecord[]): Round[] =>
     const [time, rival] = [finishTime(game.events), rivalTime(game)];
     return time === null || rival === null ? [] : [{ game, time, rival, won: time < rival }];
   });
+
+/** A guess this close to the player's time counts as a hit. */
+const CLOSE = 0.06;
+
+export type Ending = {
+  /** From the player's side. `known`: Doku had guessed the time almost exactly. */
+  verdict: 'won' | 'lost' | 'known' | 'even';
+  /** By how much the player was faster (ms). */
+  lead: number;
+};
+
+/** How a finished game went; null without a time to beat. */
+export function endingOf(game: GameRecord): Ending | null {
+  const [round] = roundsOf([game]);
+  if (!round) return null;
+  const lead = round.rival - round.time;
+  if (!game.race && Math.abs(lead) < CLOSE * round.rival) return { verdict: 'known', lead };
+  if (Math.abs(lead) < 1000) return { verdict: 'even', lead };
+  return { verdict: lead > 0 ? 'won' : 'lost', lead };
+}

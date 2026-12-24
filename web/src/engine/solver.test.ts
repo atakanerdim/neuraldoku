@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { candidatesOf, CELLS, formatGrid, parseGrid } from './grid';
-import { findSolutions, solveUnique, staysUnique } from './solver';
+import { candidatesOf, CELLS, conflictsIn, formatGrid, parseGrid } from './grid';
+import { findSolutions, otherSolution, solveUnique } from './solver';
 import { generate } from './generator';
 import { rate } from './difficulty';
 
@@ -44,14 +44,22 @@ test('rejects malformed text', () => {
   expect(() => parseGrid('123')).toThrow();
 });
 
-test('the quick check for one solution agrees with solving the whole puzzle', () => {
+test('the quick search for another solution agrees with solving the whole puzzle', () => {
   const answers = [1, 2, 3].flatMap((seed) => {
     const { givens, solution } = generate('easy', seed);
     return CELLS.filter((cell) => givens[cell] !== 0).map((cell) => {
       const cells = [cell, 80 - cell, (cell * 7) % 81, (cell * 5 + 3) % 81];
       const cleared = givens.map((d, c) => (cells.includes(c) ? 0 : d));
       const unique = findSolutions(cleared, 2).length === 1;
-      expect(staysUnique(cleared, solution, cells)).toBe(unique);
+      const other = otherSolution(cleared, solution, cells);
+      if (unique) expect(other).toBeNull();
+      else {
+        const found = [...other!];
+        expect(found).not.toEqual(solution);
+        expect(found.includes(0)).toBe(false);
+        expect(conflictsIn(found).size).toBe(0);
+        expect(cleared.every((d, c) => d === 0 || d === found[c])).toBe(true);
+      }
       return unique;
     });
   });

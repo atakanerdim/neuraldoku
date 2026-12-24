@@ -50,7 +50,7 @@ function opening({ race, forecast, choice, broke, daily }: GameRecord): [string,
       : 'Go on, I am watching.';
   if (choice?.trying)
     return [says, `New to you in here: ${choice.trying.map((id) => MOVES[id].one).join(', ')}.`];
-  if (broke) return [says, 'The solver network failed on this one.'];
+  if (broke) return [says, 'My own network got this one wrong.'];
   if (daily) return [says, 'Everyone gets this one today.'];
   if (race || !forecast) return [says, 'I guess your moves, too.'];
   return [says, `Likely ${formatRange(forecast.low, forecast.high)}. I guess your moves, too.`];

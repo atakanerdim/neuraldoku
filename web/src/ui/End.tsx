@@ -10,7 +10,8 @@ import { LeagueResult } from '../league/LeagueResult';
 import { lessonOf, notesOf, shiftOf } from '../predict/lesson';
 import type { Call, Change, Lesson } from '../predict/lesson';
 import { outcomeOf } from '../predict/forecast';
-import { roundsOf } from '../predict/rounds';
+import { endingOf } from '../predict/rounds';
+import type { Ending } from '../predict/rounds';
 import { learnPace } from '../predict/stuck';
 import { Cards, useTurning } from './Cards';
 import styles from './End.module.css';
@@ -20,20 +21,20 @@ import { Pips } from './Pips';
 import { RoundChart } from './RoundChart';
 import { inTen, MOVES } from './words';
 
-/** A guess this close to the player's time counts as a hit. */
-const CLOSE = 0.06;
-
-/** How the round went: for whom, and in one line. */
-function outcome(record: GameRecord): { title: string; won: boolean } {
-  const [round] = roundsOf([record]);
-  if (!round) return { title: 'Solved', won: true };
-  const lead = round.rival - round.time;
-  if (!record.race && Math.abs(lead) < CLOSE * round.rival)
-    return { title: 'Doku knew your time', won: false };
-  if (Math.abs(lead) < 1000) return { title: 'You finished together', won: false };
-  return lead > 0
-    ? { title: `You beat Doku by ${formatGap(lead)}`, won: true }
-    : { title: `Doku beat you by ${formatGap(-lead)}`, won: false };
+/** How the round went, in one line. */
+function titleOf(ending: Ending | null): string {
+  if (!ending) return 'Solved';
+  const gap = formatGap(Math.abs(ending.lead));
+  switch (ending.verdict) {
+    case 'won':
+      return `You beat Doku by ${gap}`;
+    case 'lost':
+      return `Doku beat you by ${gap}`;
+    case 'known':
+      return 'Doku knew your time';
+    case 'even':
+      return 'You finished together';
+  }
 }
 
 /** Its words before the cards turn over. */
@@ -92,7 +93,8 @@ export function End({ record, state, past, store, children }: Props) {
   const notes = notesOf(lesson).slice(0, 3);
   const turning = useTurning(lesson.calls);
   const [asked, setAsked] = useState<Call | null>(null);
-  const { title, won } = outcome(record);
+  const ending = useMemo(() => endingOf(record), [record]);
+  const won = !ending || ending.verdict === 'won';
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -126,7 +128,7 @@ export function End({ record, state, past, store, children }: Props) {
     <main className={`page ${styles.end}`}>
       <div>
         <h1 ref={heading} tabIndex={-1}>
-          {title}
+          {titleOf(ending)}
         </h1>
         <dl className={styles.facts}>
           {/* In the league the server's time counts. */}
