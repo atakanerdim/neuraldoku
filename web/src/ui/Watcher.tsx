@@ -104,6 +104,7 @@ export function Watcher({ session, pace, rival, filled, selected, about, offer }
     <>
       <span className={styles.watcher}>
         <Doku
+          lead
           mood={offer ? 'hmm' : mood}
           look={{ x: (colOf(selected) - 4) / 5, y: 0.35 + rowOf(selected) / 14 }}
           jumps={offer ? 1 : 0}

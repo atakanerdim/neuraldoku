@@ -11,7 +11,7 @@ import { type LabGames, useGames } from './useGames';
 export default function TrainingPage({ store }: { store: GameStore }) {
   const lab = useGames(store);
   return (
-    <main className={`page ${styles.lab}`}>
+    <main className={`page ${styles.lab}`} aria-busy={!lab?.games}>
       <Rooms current="#training" />
       {lab && <Room {...lab} />}
     </main>

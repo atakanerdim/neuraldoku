@@ -1,0 +1,96 @@
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { lazyPage } from './lazyPage';
+import { PATIENCE } from './swap';
+import { useRoute } from './useRoute';
+
+beforeEach(() => void (window.location.hash = ''));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+/** Pages whose code comes when the test says so. */
+function open() {
+  const arrive: Record<string, () => void> = {};
+  const page = (hash: string) => ({
+    download: () => new Promise<void>((resolve) => (arrive[hash] = resolve)),
+  });
+  const pages = { '#lab': page('#lab'), '#arena': page('#arena') };
+  const { result } = renderHook(() => useRoute(pages));
+  return {
+    arrive: (hash: string) => act(async () => arrive[hash]!()),
+    route: () => result.current[0],
+    go: (...to: Parameters<(typeof result.current)[1]>) => act(() => result.current[1](...to)),
+  };
+}
+
+/** What a link does. */
+const press = (hash: string) =>
+  act(async () => {
+    const changed = new Promise((resolve) =>
+      window.addEventListener('hashchange', resolve, { once: true }),
+    );
+    window.location.hash = hash;
+    await changed;
+  });
+
+test('the old page stays until the code of the new one is there', async () => {
+  const { arrive, route } = open();
+  await press('#lab');
+  expect(route()).toBe('');
+  await arrive('#lab');
+  expect(route()).toBe('#lab');
+});
+
+test('a slow download does not hold the old page for long', async () => {
+  const { route } = open();
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  await press('#lab');
+  await act(() => vi.advanceTimersByTimeAsync(PATIENCE - 1));
+  expect(route()).toBe('');
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(route()).toBe('#lab');
+});
+
+test('of two pages opened one after the other, only the second one is shown', async () => {
+  const { arrive, route } = open();
+  await press('#lab');
+  await press('#arena');
+  await arrive('#lab');
+  expect(route()).toBe('');
+  await arrive('#arena');
+  expect(route()).toBe('#arena');
+});
+
+test('the Back button does not wait', async () => {
+  const { route } = open();
+  vi.spyOn(window.history, 'state', 'get').mockReturnValue({ seen: true });
+  await press('#lab');
+  expect(route()).toBe('#lab');
+});
+
+test('what belongs to a page changes together with it', async () => {
+  const { go, route } = open();
+  const change = vi.fn();
+  go('#game', change);
+  expect(route()).toBe('#game');
+  expect(window.location.hash).toBe('#game');
+  expect(change).toHaveBeenCalledOnce();
+});
+
+test('a page opens at once when its code is there', async () => {
+  const Page = lazyPage(async () => ({ default: ({ who }: { who: string }) => <p>{who}</p> }));
+  await Page.download();
+  // Without waiting for anything after the first drawing.
+  render(<Page who="Doku" />);
+  expect(screen.getByText('Doku')).toBeInTheDocument();
+});
+
+test('a page whose code does not come says what to do', async () => {
+  vi.spyOn(console, 'warn').mockReturnValue();
+  const Page = lazyPage(() => Promise.reject(new Error('offline')));
+  await act(async () => render(<Page />));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Check your connection'));
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+});

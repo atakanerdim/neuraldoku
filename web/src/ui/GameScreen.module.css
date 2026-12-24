@@ -165,6 +165,7 @@
 /* The board, and the digits under it */
 
 .board {
+  view-transition-name: board;
   justify-self: center;
   width: var(--board);
   padding: 0.375rem;

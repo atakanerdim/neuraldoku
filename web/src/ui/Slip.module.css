@@ -45,6 +45,11 @@
   white-space: nowrap;
 }
 
+/* The board of the round grows out of it. */
+.holding .slip {
+  view-transition-name: board;
+}
+
 /* Its hands hold the paper. */
 .hand {
   position: absolute;

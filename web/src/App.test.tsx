@@ -23,7 +23,7 @@ beforeEach(() => {
 
 afterEach(() => void vi.useRealTimers());
 
-const open = async () => render(<App store={store} games={await store.all()} />);
+const open = () => act(async () => render(<App store={store} games={await store.all()} />));
 const key = (code: string, init = {}) =>
   fireEvent.keyDown(window, { code, key: code.replace('Digit', ''), ...init });
 const cells = () => screen.getAllByRole('gridcell');

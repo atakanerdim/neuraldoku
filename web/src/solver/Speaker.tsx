@@ -17,7 +17,7 @@ type Props = {
 export function Speaker({ mood, jumps, quiet = false, children }: Props) {
   return (
     <div className={styles.speaker}>
-      <Doku mood={mood} look={{ x: -0.5, y: 0.6 }} {...(jumps && { jumps })} />
+      <Doku lead mood={mood} look={{ x: -0.5, y: 0.6 }} {...(jumps && { jumps })} />
       <div role="status" aria-live={quiet ? 'off' : 'polite'} className={`paper ${styles.speech}`}>
         {children}
       </div>

@@ -13,7 +13,7 @@ import { type LabGames, useGames } from './useGames';
 export default function LabPage({ store }: { store: GameStore }) {
   const lab = useGames(store);
   return (
-    <main className={`page ${styles.lab}`}>
+    <main className={`page ${styles.lab}`} aria-busy={!lab?.games}>
       <Rooms current="#lab" />
       {lab && <Room {...lab} />}
     </main>

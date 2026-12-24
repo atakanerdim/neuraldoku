@@ -235,7 +235,7 @@ export function Journey({ games, example, title, children }: Props) {
     <div className={styles.journey}>
       {title}
       <div className={styles.head} ref={head}>
-        <Doku mood={startled ? 'wow' : 'calm'} look={gaze} brow className={styles.brow} />
+        <Doku lead brow mood={startled ? 'wow' : 'calm'} look={gaze} className={styles.brow} />
         <div className={styles.frame}>
           <LandMap
             ref={map}

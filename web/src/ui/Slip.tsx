@@ -53,7 +53,7 @@ export function Holding({
         aria-label="Poke Doku"
         onClick={() => setJumps(jumps + 1)}
       >
-        <Doku mood={mood} jumps={jumps} />
+        <Doku lead mood={mood} jumps={jumps} />
       </button>
       {children}
     </div>

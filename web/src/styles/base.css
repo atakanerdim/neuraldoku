@@ -157,6 +157,69 @@ h1[tabindex='-1'] {
   white-space: nowrap;
 }
 
+/* From page to page (shell/swap.ts). What has a `view-transition-name` moves to its new place. */
+
+::view-transition {
+  /* Whoever is in a hurry does not have to wait for it. */
+  pointer-events: none;
+  background: var(--table);
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+::view-transition-group(doku) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.34, 1.25, 0.5, 1);
+}
+
+/* The bar stays above what passes under it. */
+::view-transition-group(tabs),
+::view-transition-group(tab) {
+  z-index: 1;
+}
+
+/* On its way it already looks as it will, and what it was fades on top of that. */
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(*) {
+  z-index: 1;
+  animation: 0.12s ease-out both leave;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(doku) {
+  animation-duration: 0.18s;
+}
+
+/* The rest of the old page goes first, so that its words do not mix with those of the new one. */
+::view-transition-old(root),
+::view-transition-old(*):only-child {
+  animation: 0.13s ease-out both leave;
+}
+
+::view-transition-new(root),
+::view-transition-new(*):only-child {
+  animation: 0.26s 0.1s ease-out both arrive;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Surfaces */
 
 .paper {

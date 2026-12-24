@@ -20,6 +20,7 @@
 }
 
 .sheet {
+  view-transition-name: board;
   width: var(--board);
   padding: 0.625rem;
 }

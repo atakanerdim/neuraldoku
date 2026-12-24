@@ -92,7 +92,7 @@ export default function LearnPage({ waiting, starting, onPlay }: Props) {
           </svg>
         </a>
         <div className={game.watcher}>
-          <Doku mood={mood} look={{ x: -0.7, y: 0.6 }} jumps={solved ? step + 1 : 0} />
+          <Doku lead mood={mood} look={{ x: -0.7, y: 0.6 }} jumps={solved ? step + 1 : 0} />
         </div>
         <p className={`paper ${game.bubble} ${styles.says}`} role="status" key={tries}>
           {says}

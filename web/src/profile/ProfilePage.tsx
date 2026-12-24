@@ -71,7 +71,7 @@ export function ExamplePage() {
   if (!games) {
     return (
       <main className={`page ${styles.head}`}>
-        <Doku mood={failed ? 'sleep' : 'hmm'} />
+        <Doku lead mood={failed ? 'sleep' : 'hmm'} />
         <h1 className={styles.title}>Example player</h1>
         <div className={styles.words}>
           {failed ? (
@@ -106,7 +106,7 @@ function Profile({ games, target, round }: ProfileProps) {
   return (
     <main className="page">
       <header className={styles.head}>
-        <Doku mood={known ? 'smug' : 'hmm'} />
+        <Doku lead mood={known ? 'smug' : 'hmm'} />
         <div className={styles.title}>
           {example && <p className={styles.label}>Made-up player</p>}
           <h1>{known ? `What I know about ${name}` : 'Who are you?'}</h1>

@@ -1,5 +1,6 @@
 /* Two tabs over the rooms of one half. The face between them belongs to both. */
 .halves {
+  view-transition-name: rooms;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 1.375rem;
@@ -79,6 +80,7 @@
 }
 
 .half li a[aria-current] {
+  view-transition-name: room;
   background: var(--butter);
   color: var(--dark);
 }

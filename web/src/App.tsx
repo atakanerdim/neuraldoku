@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useEffect,
   useLayoutEffect,
@@ -27,7 +26,10 @@ import type { Forecast } from './predict/forecast';
 import { withGhost } from './predict/ghost';
 import { learnPace } from './predict/stuck';
 import { ExamplePage, ProfilePage } from './profile/ProfilePage';
+import { lazyPage } from './shell/lazyPage';
 import { Shell } from './shell/Shell';
+import { swap } from './shell/swap';
+import { useRoute } from './shell/useRoute';
 import { End } from './ui/End';
 import { GameScreen } from './ui/GameScreen';
 import { Home } from './ui/Home';
@@ -36,13 +38,23 @@ import { NextSlip } from './ui/Slip';
 import { pickRound, useNextRound } from './ui/useNextRound';
 
 // Separate chunks: the code of these pages is downloaded only when one of them is opened.
-const LabPage = lazy(() => import('./lab/LabPage'));
-const ModelsPage = lazy(() => import('./lab/ModelsPage'));
-const TrainingPage = lazy(() => import('./lab/TrainingPage'));
-const SolverPage = lazy(() => import('./solver/SolverPage'));
-const ArenaPage = lazy(() => import('./arena/ArenaPage'));
-const BreakPage = lazy(() => import('./break/BreakPage'));
-const LearnPage = lazy(() => import('./learn/LearnPage'));
+const LabPage = lazyPage(() => import('./lab/LabPage'));
+const ModelsPage = lazyPage(() => import('./lab/ModelsPage'));
+const TrainingPage = lazyPage(() => import('./lab/TrainingPage'));
+const SolverPage = lazyPage(() => import('./solver/SolverPage'));
+const ArenaPage = lazyPage(() => import('./arena/ArenaPage'));
+const BreakPage = lazyPage(() => import('./break/BreakPage'));
+const LearnPage = lazyPage(() => import('./learn/LearnPage'));
+
+const LAZY = {
+  '#lab': LabPage,
+  '#models': ModelsPage,
+  '#training': TrainingPage,
+  '#solver': SolverPage,
+  '#arena': ArenaPage,
+  '#break': BreakPage,
+  '#learn': LearnPage,
+};
 
 const TITLES: Record<string, string> = {
   '#game': 'Game',
@@ -59,11 +71,6 @@ const TITLES: Record<string, string> = {
   '#arena': 'Arena',
 };
 
-const subscribeHash = (listener: () => void) => {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-};
-
 /** Filled in when the app is built (vite.config.ts). */
 declare const APP_VERSION: string;
 
@@ -78,7 +85,7 @@ type Deal = { puzzle: Puzzle; choice?: GameRecord['choice']; forecast?: Forecast
 const never = () => () => undefined;
 
 export function App({ store, games }: Props) {
-  const route = useSyncExternalStore(subscribeHash, () => window.location.hash);
+  const [route, go] = useRoute(LAZY);
   const player = useRef(games.at(-1)?.player);
   const [saveFailed, setSaveFailed] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -134,7 +141,6 @@ export function App({ store, games }: Props) {
     setStarting(true);
     const records = await store.all().catch(() => past);
     const { puzzle, choice, forecast } = await deal(wanted, records);
-    active?.abandon();
     player.current ??= crypto.randomUUID();
     const givens = formatGrid(puzzle.givens);
     const record = newRecord(puzzle, {
@@ -153,11 +159,12 @@ export function App({ store, games }: Props) {
       wanted === 'race'
         ? withGhost(record, { pace: newPace, chances: chancesFor(records) }, randomSeed())
         : record;
-    // The address first, so that the new game is not paused for being off the game screen.
-    window.location.hash = '#game';
-    setPace(newPace);
-    setSession(new GameSession(game, save));
-    setStarting(false);
+    go('#game', () => {
+      active?.abandon();
+      setPace(newPace);
+      setSession(new GameSession(game, save));
+      setStarting(false);
+    });
   };
 
   useEffect(fillStock, []);
@@ -198,7 +205,7 @@ export function App({ store, games }: Props) {
           key={session.record.id}
           session={session}
           pace={pace}
-          onDone={() => setEnded(session.record.id)}
+          onDone={() => swap(() => setEnded(session.record.id))}
         />
       </>
     );
@@ -206,7 +213,7 @@ export function App({ store, games }: Props) {
 
   const goOn = () => {
     active?.resume();
-    window.location.hash = '#game';
+    go('#game');
   };
 
   if (route === '#learn') {

@@ -176,7 +176,7 @@ export function End({ record, state, past, store, children }: Props) {
       </div>
 
       <div className={styles.verdict}>
-        <Doku mood={mood} look={{ x: -0.3, y: 0.55 }} />
+        <Doku lead mood={mood} look={{ x: -0.3, y: 0.55 }} />
         <div className={`paper ${styles.bubble}`}>
           <p role="status">{line}</p>
           {topic ? (
