@@ -85,8 +85,7 @@ learned with expectation maximization (Baum–Welch).
 P(\text{success}) = \sigma(\text{ability} + \text{skill}_t - \text{difficulty}_t)
 ```
 
-Each rating moves by step × (outcome − predicted chance), and the step shrinks as attempts add up. In
-the game a player's steps start at 0.4 and stop shrinking at 0.02 (section 4).
+Each rating moves by step × (outcome − predicted chance), and the step shrinks as attempts add up.
 The overall ability is shared by all techniques, so success with one raises the expectation for the
 others. BKT and the Markov chain treat every technique on its own.
 
@@ -326,10 +325,9 @@ people have such spells in sudoku is not known.
 
 ### Does the game keep learning after many games?
 
-**It follows a sudden change sooner than it did, at the expense of players who improve slowly.** Simulated
-players changed at once after about 40 games. When a player got better, the vote was 11.5 points off on
-advanced moves in the next 1,000 moves, up from 7.4 before. With a smallest step for Elo, which the game
-now has, it is 8.6 points off.
+**Slowly, and no remedy passed the rule for adopting one.** Simulated players changed at once after
+about 40 games. When a player gets better, the vote is 11.5 points off on advanced moves in the next
+1,000 moves, up from 7.4 before.
 
 Sixteen remedies were tried in two rounds, the second planned after seeing the first. By the rule,
 written down before the first round, a remedy may cost no kind of player without a sudden change 0.001 per
@@ -342,14 +340,12 @@ Elo's steps from shrinking below a smallest size:
 | Smallest step 0.03 | first | −30% | −30% | +0.0010 (+0.0008 to +0.0011) | no |
 | Smallest step 0.12 | first | −44% | −36% | +0.0053 (+0.0048 to +0.0059) | no |
 
-**No remedy passed the rule.** Those that cut the error by a third are too restless about players who do
-not change. The smallest step of 0.02 came closest: on new players it cut the error by 25% for better
-players and by 26% for rusty ones. But in the game's own loop (section 6) it does harm. For players who
-improve little by little, the picks in games 21 to 30 land 1.1 points further from the target; half a
-point was the most the rule allowed.
-
-The game uses it all the same. That is a choice made with both results known, in favor of noticing a
-sudden change, and not a passed test. How often and how much real players change is not known.
+The remedies that cut the error by a third are too restless about players who do not change. The smallest
+step of 0.02 comes close: on new players it cut the error by 25% for better players and by 26% for rusty
+ones, and the bar of a third was a guess. But in the game's own loop (section 6) it does harm. For players
+who improve little by little, the picks in games 21 to 30 land 1.1 points further from the target; half
+a point was the most the rule allowed. They end up 10.0 points off, more than the 9.5 without any model. So
+the game stays as it is. How often and how much real players change is not known.
 
 [All sixteen remedies](technical-report-details.md#does-the-game-keep-learning-after-many-games)
 
@@ -431,7 +427,7 @@ met yet.
 | 2 | 6.3 (6.0 to 6.7) | 13.3 | 2.0 |
 | 5 | 4.4 (4.2 to 4.7) | 12.8 | 2.3 |
 | 10 | 3.6 (3.4 to 3.8) | 12.6 | 2.5 |
-| 30 | 2.6 (2.5 to 2.8) | 12.3 | 2.7 |
+| 30 | 2.2 (2.0 to 2.3) | 12.4 | 2.7 |
 
 One game removes almost half of the error: it already holds about 50 moves. After ten games the
 model is within 4 points on average. The other column hardly moves after the first game: about what
@@ -444,7 +440,7 @@ the target and the player's true chance with their weakest technique in the puzz
 | What the picker knows | All | Weakest third | Middle third | Strongest third |
 |---|---|---|---|---|
 | Nothing: everyone is average | 12.4 | 23.4 | 5.6 | 7.8 |
-| What the game's model reads from the log | 8.0 | 13.7 | 4.3 | 5.9 |
+| What the game's model reads from the log | 8.0 | 13.6 | 4.3 | 6.0 |
 | The same log, and how players are spread | 7.8 | 13.5 | 4.5 | 5.1 |
 | The player's true chances | 6.7 | 13.5 | 3.5 | 2.9 |
 
@@ -453,8 +449,8 @@ the target and the player's true chance with their weakest technique in the puzz
 - **A better model would gain little.** A picker that is also told how the simulated players are
   spread, which no real game can know, comes only 0.2 points closer.
 - **It rarely tries anything new.** By game 30 the average player has met 2.7 of the ten techniques,
-  and 4% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
-  85%, and 56% of their puzzles are of an easier level than the best pick. A Medium puzzle
+  and 3% ever get a Hard or Expert puzzle. The strongest third succeed 89% of the time instead of
+  85%, and 58% of their puzzles are of an easier level than the best pick. A Medium puzzle
   comes close enough to the target, so the model often does not find out that they can do more.
 
 The turns for new techniques are the answer to the last point. The same players with and without
@@ -462,22 +458,21 @@ them:
 
 | Rule | Techniques met before game 30 | Ever get Hard or Expert | Success, all games | Points off target, games 21 to 30 |
 |---|---|---|---|---|
-| Always the closest | 2.7 | 4.1% | 81.9% | 8.0 |
-| With the turns | 5.0 | 53.8% | 79.9% | 8.2 |
+| Always the closest | 2.7 | 3.4% | 82.0% | 8.0 |
+| With the turns | 5.0 | 52.0% | 80.0% | 8.1 |
 
 About 2.6 of the six turns in 30 games find a puzzle that is not too hard. In those games the player
 is right 65% of the time with their weakest technique. That is the price for meeting more
 techniques; later picks do not get closer to the target.
 
-What the list of rare techniques adds was measured before Elo had a smallest step (section 4). It is little
-for the average player: they met 5.0 techniques instead of 4.8 without it. For the strongest third it was
-6.8 instead of 6.2, and for players who improve with every move, 7.6 instead of 6.8. The latter also paid
-for it: their picks in games 21 to 30 landed 12.2 points off instead of 9.9.
+The list of rare techniques adds little for the average player: they meet 5.0 techniques instead of 4.8
+without it. For the strongest third it is 6.8 instead of 6.2, and for players who improve with every
+move, 7.6 instead of 6.8. The latter also pay for it: their picks in games 21 to 30 land 12.2 points
+off instead of 9.9.
 
 Two other kinds of players show where all this ends. If players improve with every move, the closest
-picks are 10.0 points off in games 21 to 30, 14.1 with the turns for new techniques, and 9.5 without a
-model. So for them the model does more harm than good there. Before Elo had a smallest step, the closest
-picks were 8.9 points off (section 4). If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
+picks are 8.9 points off in games 21 to 30, 12.2 with the turns for new techniques, and 9.5 without a
+model. If a player either knows a technique or does not, no puzzle fits an 85% target, and the model
 does not help the picks at all: 10.1, 10.9 and 10.1. All of this is about simulated players; how
 real ones are spread is not known.
 
@@ -486,14 +481,14 @@ and with the vote. The table covers all 30 games, in points. Negative difference
 
 | Players | Error, named technique: Elo | Vote | Difference (95% interval) | Off target: Elo | Vote | Difference (95% interval) |
 |---|---|---|---|---|---|---|
-| Steady | 3.8 | 3.7 | −0.07 (−0.13 to −0.02) | 8.3 | 8.4 | +0.06 (+0.02 to +0.11) |
-| Learning | 8.6 | 8.6 | +0.05 (−0.03 to +0.13) | 10.5 | 10.6 | +0.07 (−0.01 to +0.16) |
-| Know it or not | 8.5 | 4.7 | −3.87 (−4.00 to −3.73) | 11.9 | 11.2 | −0.72 (−0.80 to −0.63) |
+| Steady | 3.6 | 3.5 | −0.05 (−0.11 to +0.01) | 8.3 | 8.4 | +0.08 (+0.04 to +0.12) |
+| Learning | 7.9 | 7.9 | +0.07 (−0.01 to +0.14) | 9.8 | 10.0 | +0.13 (+0.05 to +0.22) |
+| Know it or not | 8.3 | 4.6 | −3.65 (−3.78 to −3.53) | 11.7 | 11.1 | −0.61 (−0.69 to −0.53) |
 
 If a player either knows a technique or does not, the vote is wrong by little more than half as much,
-and the picks land 0.7 points closer to the target. The other two kinds are built the way Elo sees
-players. There the vote can hardly win, and the picks land about 0.1 points further off: small, and for steady
-players more than chance. Which kind real players resemble decides whether the vote is worth it, and that is not
+and the picks land 0.6 points closer to the target. The other two kinds are built the way Elo sees
+players. There the vote can only lose, and the picks land about 0.1 points further off: small, but more
+than chance. Which kind real players resemble decides whether the vote is worth it, and that is not
 known yet.
 
 **Offering a hint.** A second hidden Markov model with two states, making progress and stuck, runs
@@ -766,8 +761,8 @@ percentage points, Elo's by less than 15 and BKT's by less than one.
   will differ less clearly from one model to the next, and then more of them are needed.
 - The vote's starting weights were chosen by hand. On other simulated players, starting weights closer
   to equal gained a little more where Elo is wrong and lost a little more where it is right.
-- The game is slow to follow a player who changes after many games (section 4). The smallest step that
-  now helps failed the rule set before the measurement, and makes the picks for players who improve slowly worse.
+- The game is slow to follow a player who changes after many games (section 4). No remedy tried so far
+  passed the rule for adopting one.
 - “The hardest technique the cell requires” is the engine's view. A player may have found another way.
 - A player who gives up without asking for a hint leaves no trace of the cell that stopped them, so
   the models may think too well of them.
