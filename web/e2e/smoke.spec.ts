@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Page, Worker } from '@playwright/test';
 import { completeAt } from '../src/engine/grid';
 import { solveUnique } from '../src/engine/solver';
 import type { LogExport } from '../src/game/events';
@@ -16,16 +16,30 @@ import {
 } from './helpers';
 
 let errors: string[];
-/** How many times a puzzle was prepared in a worker. */
-let prepared: number;
+/** The workers that make puzzles. */
+let makers: Worker[];
 
 test.beforeEach(async ({ page }) => {
   errors = errorsOf(page);
-  prepared = 0;
-  page.on('worker', (worker) => worker.url().includes('generator') && prepared++);
+  makers = [];
+  page.on('worker', (worker) => worker.url().includes('generator') && makers.push(worker));
   await page.goto('/');
 });
 test.afterEach(() => expect(errors).toEqual([]));
+
+/** How many puzzles are made in the workers there are, from now on. */
+async function countMade() {
+  type Counting = typeof self & { made: number };
+  for (const maker of makers)
+    await maker.evaluate(() => {
+      Object.assign(self, { made: 0 });
+      self.addEventListener('message', () => void (self as Counting).made++);
+    });
+  return async () => {
+    const made = makers.map((maker) => maker.evaluate(() => (self as Counting).made));
+    return (await Promise.all(made)).reduce((sum, each) => sum + each, 0);
+  };
+}
 
 async function exportLog(page: Page): Promise<LogExport> {
   await page.getByRole('link', { name: 'You', exact: true }).click();
@@ -67,13 +81,14 @@ test('a game survives a reload, is finished with keys and hints, and its record 
   expect(games[0]!.events.at(-1)!.type).toBe('complete');
 });
 
-test('a puzzle of a level is prepared in a worker', async ({ page }) => {
+test('one worker makes the round on the slip and the puzzle of a level', async ({ page }) => {
   const slip = page.getByRole('region', { name: 'Round 1' });
   await expect(slip).toContainText('is my guess for', { timeout: 20_000 });
-  const before = prepared;
+  const made = await countMade();
   await page.getByRole('button', { name: /^Hard/ }).click();
   await expect(page.getByRole('grid')).toBeVisible({ timeout: 20_000 });
-  expect(prepared).toBe(before + 1);
+  expect(await made()).toBe(1);
+  expect(makers).toHaveLength(1);
 });
 
 test('the round on the slip is the one that is played, and its record says what it rests on', async ({
@@ -82,11 +97,11 @@ test('the round on the slip is the one that is played, and its record says what 
   const slip = page.getByRole('region', { name: 'Round 1' });
   await expect(slip).toContainText('is my guess for', { timeout: 20_000 });
   const guess = await slip.getByText(/^\d+ min$/).textContent();
-  const before = prepared;
+  const made = await countMade();
   await slip.getByRole('button', { name: 'Play round 1' }).click();
   await expect(page.getByText(`I say ${guess}.`)).toBeVisible();
   // It was ready before anybody asked for it.
-  expect(prepared).toBe(before);
+  expect(await made()).toBe(0);
 
   await page.getByRole('link', { name: 'Back to the start page' }).click();
   const { games } = await exportLog(page);

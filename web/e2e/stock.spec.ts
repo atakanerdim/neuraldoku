@@ -8,7 +8,11 @@ test('the browser makes puzzles in the background, and the player gets one of th
     page.evaluate(
       () => JSON.parse(localStorage.getItem('neuraldoku-stock') ?? '[]') as FreshPuzzle[],
     );
+  await page.clock.install();
   await page.goto('/');
+  await expect(page.getByRole('main')).toBeVisible();
+  // The search waits until the page has come to rest.
+  await page.clock.fastForward(10_000);
   await expect.poll(async () => (await stock()).length, { timeout: 25_000 }).toBeGreaterThan(0);
   const made = (await stock()).find((puzzle) => puzzle.level === 'medium')!;
 

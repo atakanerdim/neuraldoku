@@ -1,15 +1,25 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { PATIENCE, swap } from './swap';
+import { HASTE, PATIENCE, swap } from './swap';
 
 type Moving = Partial<Pick<Document, 'startViewTransition'>>;
 
-/** A browser that can move from page to page, and a player who likes motion. */
-function motion() {
+/**
+ * A browser that can move from page to page, and a player who likes motion. It asks for the new
+ * page after its picture of the old one, which takes `ms`, or at once if it is not to move.
+ */
+function motion(ms = 0) {
   let changed: Promise<void> | undefined;
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   (document as Moving).startViewTransition = (change) => {
-    changed = Promise.resolve((change as () => Promise<void>)());
-    return { ready: Promise.reject(new Error('hidden')) } as unknown as ViewTransition;
+    let skipTransition = () => undefined as void;
+    const asked = new Promise<void>((resolve) => {
+      skipTransition = resolve;
+      if (ms) setTimeout(resolve, ms);
+      else resolve();
+    });
+    changed = asked.then(change as () => Promise<void>);
+    const ready = Promise.reject(new Error('hidden'));
+    return { ready, skipTransition } as unknown as ViewTransition;
   };
   return () => changed;
 }
@@ -50,4 +60,17 @@ test('the old page stays until the new one has read the games, but not for long'
   expect(given).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(40);
   expect(given).toHaveBeenCalledOnce();
+});
+
+test('a device that is busy gets the new page without the motion', async () => {
+  vi.useFakeTimers();
+  motion(5000);
+  const change = vi.fn();
+  swap(change);
+  await vi.advanceTimersByTimeAsync(HASTE - 10);
+  expect(change).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(20);
+  expect(change).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(change).toHaveBeenCalledOnce();
 });

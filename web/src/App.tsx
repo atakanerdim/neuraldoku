@@ -10,7 +10,7 @@ import type { GameRecord } from './game/events';
 import { freshPuzzle, takeFromStock } from './game/newPuzzle';
 import { GameSession, isFinished } from './game/session';
 import { newRecord } from './game/state';
-import { fillStock } from './game/stock';
+import { fillStockSoon } from './game/stock';
 import type { GameStore } from './game/storage';
 import { chancesFor, loadTarget, saveTarget } from './predict/decision';
 import type { GameChoice } from './predict/decision';
@@ -164,7 +164,7 @@ export function App({ store, games }: Props) {
     });
   };
 
-  useEffect(fillStock, []);
+  useEffect(fillStockSoon, []);
 
   // The end of a game takes the place of its board, at the same address.
   usePlace(atEnd ? `#end-${ended}` : route);

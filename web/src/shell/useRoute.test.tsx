@@ -84,7 +84,7 @@ test('Back is not overtaken by the page that was about to open', async () => {
   Object.assign(document, {
     startViewTransition: (update: () => unknown) => {
       change = update;
-      return { ready: Promise.resolve() };
+      return { ready: Promise.resolve(), skipTransition: () => undefined };
     },
   });
   await press('#lab');

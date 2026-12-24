@@ -27,6 +27,9 @@ async function open() {
   return page;
 }
 
+/** The page of the app since it was last opened. */
+let page;
+
 /** The app or system window that is in front. */
 const inFront = () => shell('dumpsys activity activities | grep -m1 ResumedActivity');
 
@@ -35,14 +38,16 @@ async function run() {
   const asked = await shell(`dumpsys package ${PACKAGE} | grep android.permission || true`);
   assert.equal(asked.trim(), '', 'the app asks for no Android permission');
 
-  let page = await open();
+  page = await open();
   console.log(await page.evaluate(() => navigator.userAgent));
   await picture('home');
 
+  // An emulator that has just started is still busy with itself.
+  const tapped = Date.now();
   await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
-  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await expect(page.getByRole('gridcell')).toHaveCount(81, { timeout: 30_000 });
+  console.log(`ok: a game starts, ${Date.now() - tapped} ms after the tap`);
   await picture('game');
-  console.log('ok: a game starts');
 
   await back();
   await expect(page.getByRole('button', { name: /^Expert/ })).toBeVisible();
@@ -93,6 +98,7 @@ try {
 } catch (error) {
   await picture('failure');
   console.error(await shell('logcat -d -t 200 *:W'));
+  console.error('On the page:', await page?.locator('body').innerText());
   throw error;
 } finally {
   await device.close();
