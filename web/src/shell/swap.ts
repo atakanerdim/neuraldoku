@@ -7,6 +7,9 @@ export const PATIENCE = 400;
 /** So long (ms) the browser may take to get the motion ready, which starts with the old page. */
 export const HASTE = 200;
 
+/** So long (ms) the new page may wait for its motion. A very slow phone needs half of this. */
+export const STUCK = 1000;
+
 /** Whether the page on the screen has all it needs, such as the games. */
 export const arrived = () => !!document.querySelector('main:not([aria-busy="true"])');
 
@@ -31,8 +34,12 @@ export function swap(update: () => void) {
     clearTimeout(late);
     flushSync(update);
     await arrival();
+    // A window that changes its size right now can leave Chrome standing still for seconds.
+    const stuck = setTimeout(skip, STUCK);
+    void begun.then(() => clearTimeout(stuck));
   });
-  const late = setTimeout(() => motion.skipTransition(), HASTE);
+  const skip = () => motion.skipTransition();
+  const late = setTimeout(skip, HASTE);
   // The page has changed all the same if there is no motion, such as in a hidden tab.
-  motion.ready.catch(() => undefined);
+  const begun = motion.ready.catch(() => undefined);
 }
