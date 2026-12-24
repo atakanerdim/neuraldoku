@@ -5,6 +5,7 @@ import type { HintStage } from '../game/events';
 import { cellName } from './labels';
 import { missingFrom, unitOf } from './reasons';
 import type { Reasons } from './reasons';
+import { list } from './words';
 
 export type HintView = { step: number; stage: HintStage };
 
@@ -17,9 +18,6 @@ export const hintViews = (steps: readonly Step[]): HintView[] =>
   );
 
 const NUMBERS = ['zero', 'one', 'two', 'three'];
-
-const list = (items: readonly (string | number)[]) =>
-  items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
 /** What else a cell of such a unit lies in. */
 const CROSSING = { box: 'row or column', row: 'column or box', column: 'row or box' };

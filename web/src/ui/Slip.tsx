@@ -11,7 +11,7 @@ import { Glyph } from './Glyph';
 import { formatMinutes, formatRange, LEVEL_NAMES } from './labels';
 import styles from './Slip.module.css';
 import type { NextRound } from './useNextRound';
-import { MOVES, timesInTen } from './words';
+import { list, MOVES, timesInTen } from './words';
 
 type SlipProps = { title: string; level?: string; held?: boolean; children: ReactNode };
 
@@ -94,9 +94,6 @@ const MOODS: Record<(typeof TEMPERS)[number]['name'], Mood> = {
   Mean: 'sore',
 };
 const OFTEN = { Kind: '9 in 10 right', Fair: '7 in 10 right', Mean: 'half right' };
-
-const list = (items: readonly string[]) =>
-  items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
 /** Why the model picked this puzzle. `met`: the player has tried its trickiest technique before. */
 function reasonFor(

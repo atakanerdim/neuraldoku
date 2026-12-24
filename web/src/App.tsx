@@ -259,7 +259,7 @@ export function App({ store, games }: Props) {
           />
         );
       case '#profile':
-        return <ProfilePage store={store} target={target} />;
+        return <ProfilePage store={store} target={target} round={next.round} />;
       case '#example':
         return <ExamplePage />;
       case '#records':

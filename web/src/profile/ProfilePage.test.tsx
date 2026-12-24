@@ -122,6 +122,21 @@ test('the next round is about the move whose chance is closest to the target', a
   );
 });
 
+test('it names the round that already waits on the start page', async () => {
+  const store = memoryStore();
+  await store.save(game('a', '2026-01-01', moves('hidden-single', [true])));
+  const choice = { model: 'vote', target: 0.85, technique: 'hidden-pair', chance: 0.77 } as const;
+  const next = async (more?: { trying: Technique[] }) => {
+    const round = { puzzle, choice: { ...choice, ...more }, forecast: null };
+    const { unmount } = render(<ProfilePage store={store} target={0.85} round={round} />);
+    const text = (await screen.findByRole('region', { name: 'So your next round' })).textContent;
+    unmount();
+    return text;
+  };
+  expect(await next()).toContain('turns on a twin-digit move: I give you 77%.');
+  expect(await next({ trying: ['x-wing'] })).toContain('see you try something new: a rectangle.');
+});
+
 test('the stuck curve is drawn from the last finished game', () => {
   const finish = (events: GameEvent[]): GameEvent[] => [
     ...events,

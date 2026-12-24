@@ -82,6 +82,10 @@ export function properName(name: string): string {
   return `${/^X/.test(name) ? 'an' : 'a'} ${inside}`;
 }
 
+/** "a, b and c". */
+export const list = (items: readonly (string | number)[]): string =>
+  items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 

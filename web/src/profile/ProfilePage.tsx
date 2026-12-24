@@ -10,7 +10,8 @@ import { skillsOf } from '../predict/lesson';
 import { roundsOf } from '../predict/rounds';
 import { formatPercent } from '../ui/labels';
 import { ScoreTiles } from '../ui/Score';
-import { MOVES, plural, timesInTen } from '../ui/words';
+import type { NextRound } from '../ui/useNextRound';
+import { list, MOVES, plural, timesInTen } from '../ui/words';
 import { biggestMiss, skillRows } from './analysis';
 import type { SkillRow } from './analysis';
 import { Deck } from './Deck';
@@ -37,9 +38,11 @@ type Props = {
   store: GameStore;
   /** How often the player should get the trickiest move of a puzzle right. */
   target: number;
+  /** The round that waits on the start page; null while there is none. */
+  round?: NextRound | null;
 };
 
-export function ProfilePage({ store, target }: Props) {
+export function ProfilePage({ store, target, round = null }: Props) {
   const [games, setGames] = useState<GameRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -54,7 +57,7 @@ export function ProfilePage({ store, target }: Props) {
       </main>
     );
   }
-  return games && <Profile games={games} target={target} />;
+  return games && <Profile games={games} target={target} round={round} />;
 }
 
 /** The same page for a simulated player. Its games stay in this component, out of the store. */
@@ -82,12 +85,14 @@ export function ExamplePage() {
   }
   return (
     <PersonContext value={EXAMPLE}>
-      <Profile games={games} target={TEMPERS[0].target} />
+      <Profile games={games} target={TEMPERS[0].target} round={null} />
     </PersonContext>
   );
 }
 
-function Profile({ games, target }: { games: readonly GameRecord[]; target: number }) {
+type ProfileProps = { games: readonly GameRecord[]; target: number; round: NextRound | null };
+
+function Profile({ games, target, round }: ProfileProps) {
   const person = usePerson();
   const { name, they, their } = person;
   const example = person === EXAMPLE;
@@ -172,7 +177,7 @@ function Profile({ games, target }: { games: readonly GameRecord[]; target: numb
             <StuckChart games={games} />
           </div>
 
-          <Next games={games} target={target} />
+          <Next games={games} target={target} round={round} />
         </>
       )}
 
@@ -199,22 +204,33 @@ function Profile({ games, target }: { games: readonly GameRecord[]; target: numb
   );
 }
 
-/** From what it knows to what it does: the kind of puzzle it looks for next. */
-function Next({ games, target }: { games: readonly GameRecord[]; target: number }) {
+/** From what it knows to what it does: the puzzle it has picked, or the kind it looks for. */
+function Next({ games, target, round }: ProfileProps) {
   const person = usePerson();
   const { they, them, their } = person;
-  const chances = chancesFor(games);
-  const { id, chance } = TECHNIQUES.map((t) => ({ id: t.id, chance: chances[t.id] })).reduce(
-    (a, b) => (Math.abs(b.chance - target) < Math.abs(a.chance - target) ? b : a),
-  );
+  const found = (): string => {
+    if (round?.choice.trying) {
+      const moves = round.choice.trying.map((id) => MOVES[id].one);
+      return `This time I picked one to see ${them} try something new: ${list(moves)}.`;
+    }
+    const known = `I give ${them}`;
+    if (round) {
+      const { technique, chance } = round.choice;
+      return `The best one I have found turns on ${MOVES[technique].one}: ${known} ${formatPercent(chance)}.`;
+    }
+    const chances = chancesFor(games);
+    const { id } = TECHNIQUES.reduce((a, b) =>
+      Math.abs(chances[b.id] - target) < Math.abs(chances[a.id] - target) ? b : a,
+    );
+    return `Right now ${MOVES[id].one} comes closest: ${known} ${formatPercent(chances[id])}.`;
+  };
   return (
     <section className={`${styles.section} ${styles.next}`} aria-labelledby="next">
       <Doku look={{ x: 0.7, y: 0.2 }} />
       <div>
         <h2 id="next">So {their} next round</h2>
         <p>
-          I look for a puzzle whose trickiest move {they} get right {timesInTen(target)}. Right now{' '}
-          {MOVES[id].one} comes closest: I give {them} {formatPercent(chance)}.
+          I look for a puzzle whose trickiest move {they} get right {timesInTen(target)}. {found()}
         </p>
         <a href="#" className="button primary">
           {person === EXAMPLE ? 'Play a round of your own' : 'Play the next round'}
