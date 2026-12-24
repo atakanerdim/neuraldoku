@@ -2,8 +2,8 @@
 
     uv run python -m sudoku_ml.player_report records/people/*/*.json --by-folder --invited 12
 
-The files are the ones players download from the game's Records page, in one folder per person. The
-report answers:
+The files are the ones players download from the game's page "Your games", in one folder per person.
+The report answers:
 - Do people come back, and which games do they give up? (coming_back.py)
 - Which model predicts these players best, and is its lead more than chance?
 - What do the parameters look like when learned from them, next to the hand-picked ones that the
