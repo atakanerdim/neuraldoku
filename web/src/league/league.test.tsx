@@ -243,6 +243,8 @@ test('a league game runs on the server’s clock and ends with the server’s re
   expect(await screen.findByText(/^In the league:/)).toHaveTextContent(
     'In the league: 12:34 with 1 hint. It counts for the ranking.',
   );
+  // The browser's own time would only compete with it.
+  expect(screen.queryByText(/You took/)).not.toBeInTheDocument();
   const [sent] = server.bodies(`POST /games/${server.game}`);
   expect(sent!.left).toBe(false);
   expect(sent!.moves).toHaveLength(PUZZLE.givens.filter((digit) => digit === 0).length);

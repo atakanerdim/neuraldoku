@@ -38,7 +38,9 @@ function titleOf(ending: Ending | null): string {
 }
 
 /** Its words before the cards turn over. */
-function opening({ race, forecast }: GameRecord, time: number): string {
+function opening({ race, forecast, league }: GameRecord, time: number): string {
+  // The server's time is on the screen already, and it can differ by a second.
+  if (league) return 'Now let us see what I had guessed about your moves.';
   const took = `You took ${formatTime(time)}`;
   if (race || !forecast) return `${took}. Now let us see what I had guessed about your moves.`;
   const { expected, low, high } = forecast;
