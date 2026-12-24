@@ -1,10 +1,24 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties } from 'react';
-import { colOf, conflictsIn, digitsIn, has, PEERS, rowOf, ROWS, sees, UNITS } from '../engine/grid';
+import type { CSSProperties, RefObject } from 'react';
+import {
+  CELLS,
+  colOf,
+  completeAt,
+  conflictsIn,
+  digitsIn,
+  has,
+  PEERS,
+  rowOf,
+  ROWS,
+  sees,
+  UNITS,
+} from '../engine/grid';
+import type { Grid } from '../engine/grid';
 import type { Step } from '../engine/techniques';
 import type { HintStage } from '../game/events';
 import type { GameState } from '../game/state';
 import { cellName } from './labels';
+import { isStill } from './motion';
 import type { Reasons } from './reasons';
 
 export type Highlight = {
@@ -37,7 +51,9 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
   const grid = useRef<HTMLDivElement>(null);
   const { values, givens, notes } = state;
   // What a digit known to be wrong clashes with is not to blame.
-  const conflicts = conflictsIn(values.map((digit, cell) => (wrong.includes(cell) ? 0 : digit)));
+  const known = values.map((digit, cell) => (wrong.includes(cell) ? 0 : digit));
+  const conflicts = conflictsIn(known);
+  useWave(grid, known, !!solved);
   const activeDigit = values[selected]!;
   const area = highlight && areaOf(highlight.step);
 
@@ -147,6 +163,34 @@ export function Board({ state, selected, onSelect, wrong, highlight, solved }: P
       {highlight && highlight.reasons.beams.length > 0 && <Beams {...highlight.reasons} />}
     </div>
   );
+}
+
+/**
+ * The last digit completed a box, a row or a column, or is the ninth of its kind: those tiles hop,
+ * the nearest first. It says that they are full, and not that they are right.
+ */
+function useWave(board: RefObject<HTMLElement | null>, values: Grid, solved: boolean) {
+  const before = useRef(values);
+  useEffect(() => {
+    const placed = values.findIndex((digit, cell) => digit !== 0 && digit !== before.current[cell]);
+    before.current = values;
+    if (placed < 0 || solved || isStill() || !('animate' in Element.prototype)) return;
+    const alike = CELLS.filter((cell) => values[cell] === values[placed]);
+    const full = completeAt(values, placed).flatMap(({ cells }) => cells);
+    for (const cell of new Set([...full, ...(alike.length === 9 ? alike : [])])) {
+      const tile = board.current?.querySelector(`[data-cell="${cell}"]`);
+      const steps = Math.max(
+        Math.abs(rowOf(cell) - rowOf(placed)),
+        Math.abs(colOf(cell) - colOf(placed)),
+      );
+      const timing = { duration: 480, delay: 50 * steps };
+      const lit = (look: Keyframe) => [{}, { ...look, offset: 0.12 }, { ...look, offset: 0.7 }, {}];
+      const top = { offset: 0.35, transform: 'translateY(-20%)', easing: 'ease-in' };
+      tile?.animate([{ easing: 'ease-out' }, top, {}], timing);
+      tile?.animate(lit({ color: 'var(--dark)' }), timing);
+      tile?.animate(lit({ background: 'var(--mint)' }), { ...timing, pseudoElement: '::before' });
+    }
+  });
 }
 
 /** Lines from the digits that are the reason to the cells they block. */

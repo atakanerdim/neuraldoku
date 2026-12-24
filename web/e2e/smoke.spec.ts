@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { completeAt } from '../src/engine/grid';
+import { solveUnique } from '../src/engine/solver';
 import type { LogExport } from '../src/game/events';
 import {
   errorsOf,
@@ -89,6 +91,32 @@ test('the round on the slip is the one that is played, and its record says what 
   await page.getByRole('link', { name: 'Back to the start page' }).click();
   const { games } = await exportLog(page);
   expect(games[0]!.choice).toMatchObject({ model: 'vote', target: 0.85 });
+});
+
+test('the tiles that a digit fills up hop, and no others', async ({ page }) => {
+  await page.getByRole('button', { name: /^Easy(?!\+)/ }).click();
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await fillByKeyboard(page, 2);
+  const read = async () => (await page.getByRole('gridcell').allTextContents()).map(Number);
+  const before = await read();
+  const cell = before.indexOf(0);
+  await page.getByRole('gridcell').nth(cell).click();
+  const digits = page.getByRole('group', { name: 'Digits' }).getByRole('button');
+  const digit = digits.nth(solveUnique(before)![cell]! - 1);
+  const hopped = await digit.evaluate(async (button: HTMLElement) => {
+    const earlier = new Set(document.getAnimations());
+    button.click();
+    await new Promise(requestAnimationFrame);
+    const now = document.getAnimations().filter((motion) => !earlier.has(motion));
+    return now.flatMap(({ effect }) => {
+      const { target } = effect as KeyframeEffect;
+      return target?.matches('.cell') ? [Number(target.getAttribute('data-cell'))] : [];
+    });
+  });
+  const after = await read();
+  const full = completeAt(after, cell).flatMap(({ cells }) => cells);
+  const alike = after.flatMap((d, other) => (d === after[cell] ? [other] : []));
+  expect(new Set(hopped)).toEqual(new Set([...full, ...(alike.length === 9 ? alike : [])]));
 });
 
 test('the pictures on the start page play when someone gets to them', async ({ page }) => {

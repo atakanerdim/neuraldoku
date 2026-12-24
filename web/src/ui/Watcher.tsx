@@ -12,11 +12,11 @@ import type { Pace, Tempo } from '../predict/stuck';
 import styles from './GameScreen.module.css';
 import { formatMinutes, formatRange } from './labels';
 import { useClock } from './Lanes';
-import { hasAlready, MOVES, plural, standing } from './words';
+import { filledUp, hasAlready, MOVES, plural, standing } from './words';
 
 /**
- * About the pace of the last move only. A word about right or wrong would give a mistake away, so
- * there is one only for a digit that the board already marks. Who is ahead is another matter.
+ * About the pace of the last move. A word about right or wrong would give a mistake away, so there
+ * is one only for a digit that the board already marks.
  */
 const LINES: Record<Tempo, readonly string[]> = {
   quick: [
@@ -104,6 +104,8 @@ export function Watcher(props: Props) {
     const lead = leadAt(record, rival, filled, elapsed);
     if (filled % 5 === 0 && lead !== null && Math.abs(lead) > 1)
       return [lead > 0 ? 'hmm' : 'smug', standing(lead)];
+    const feat = filledUp(known, last.cell);
+    if (feat) return ['wow', feat];
     const tempo = lastTempo(record, pace) ?? 'usual';
     return [MOODS[tempo], LINES[tempo][placed.length % LINES[tempo].length]!];
   };

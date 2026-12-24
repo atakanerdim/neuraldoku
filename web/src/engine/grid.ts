@@ -72,6 +72,12 @@ export function clash(grid: Grid, cell: number, digit: number) {
   return null;
 }
 
+/** Which of the box, row and column of a cell have every digit. */
+export const completeAt = (grid: Grid, cell: number) =>
+  UNITS.filter(
+    ({ cells }) => cells.includes(cell) && DIGITS.every((d) => cells.some((c) => grid[c] === d)),
+  );
+
 /** Cells whose digit repeats within a unit. */
 export function conflictsIn(grid: Grid): Set<number> {
   return new Set(
